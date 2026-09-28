@@ -2,19 +2,20 @@ import * as XLSX from 'xlsx';
 import { koreanHoliday } from './korean-holidays';
 
 export type ProgressRow = { studentId: string; name: string; courseId: string; time: number; attendance: string; source: string; sourceStudentId?: string };
-export type PlanDay = { date: string; kind: 'lesson' | 'test'; time: number; volume: number };
+export type PlanDay = { date: string; kind: 'lesson' | 'test'; time: number; volume: number; makeupFor?: string };
+export type HolidayDecision = { kind: 'class' | 'makeup'; makeupDate?: string };
 export type Snapshot = { date: string; rows: ProgressRow[]; filename: string; unmatchedRows?: ProgressRow[]; scheduleDays?: number[] };
 export type ManualPlan = { courseId: string; time: number; date: string };
 export type RosterIdentity = { id: string; name: string };
 export type ImportDecision = { kind: 'match'; studentId: string } | { kind: 'skip' };
-export type ProgressData = { plan?: Snapshot; actual?: Snapshot; planHistory: Snapshot[]; actualHistory: Snapshot[]; manualPlans: Record<string, ManualPlan>; weekdays: number[]; studentWeekdays: Record<string, number[]>; textbook: TextbookEntry[]; tests: VolumeTestEntry[] };
+export type ProgressData = { plan?: Snapshot; actual?: Snapshot; planHistory: Snapshot[]; actualHistory: Snapshot[]; manualPlans: Record<string, ManualPlan>; weekdays: number[]; studentWeekdays: Record<string, number[]>; holidayDecisions: Record<string, HolidayDecision>; textbook: TextbookEntry[]; tests: VolumeTestEntry[] };
 export type TextbookEntry = { studentId: string; courseId: string; volume: number; targetDate: string; completedDate?: string };
 export type VolumeTestEntry = { studentId: string; courseId: string; volume: number; testDate: string; computerScore: number | null; paperScore: number | null };
 
 export const PROGRESS_KEY = 'gongter-lms-progress-v1';
 export const DEFAULT_WEEKDAYS = [1, 3, 5];
 export const VOLUME_ENDS = [12, 24, 35];
-export const emptyProgress = (): ProgressData => ({ weekdays: DEFAULT_WEEKDAYS, studentWeekdays: {}, planHistory: [], actualHistory: [], manualPlans: {}, textbook: [], tests: [] });
+export const emptyProgress = (): ProgressData => ({ weekdays: DEFAULT_WEEKDAYS, studentWeekdays: {}, holidayDecisions: {}, planHistory: [], actualHistory: [], manualPlans: {}, textbook: [], tests: [] });
 
 export const normalizeStudentName = (name: string) => name.replace(/\s/g, '').toLocaleLowerCase();
 
@@ -176,24 +177,45 @@ function addDay(date: string, count = 1) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export function makeMonthlyPlan(startDate: string, startTime: number, weekdays: number[]): PlanDay[] {
+export function makeupCandidates(holidayDate: string): string[] {
+  if (!validDate(holidayDate) || !koreanHoliday(holidayDate)) return [];
+  const weekStart = addDay(holidayDate, -((new Date(`${holidayDate}T12:00:00`).getDay() + 6) % 7));
+  const candidates: string[] = [];
+  for (let offset = 0; offset < 6; offset++) {
+    const date = addDay(weekStart, offset);
+    if (date !== holidayDate && !koreanHoliday(date)) candidates.push(date);
+  }
+  return candidates;
+}
+
+export function makeMonthlyPlan(startDate: string, startTime: number, weekdays: number[], holidayDecisions: Record<string, HolidayDecision> = {}): PlanDay[] {
   if (!validDate(startDate) || !weekdays.length || startTime < 1 || startTime > 36) return [];
   const endDate = getPlanCoverageEnd(startDate.slice(0, 7));
   const result: PlanDay[] = [];
   let nextTime = startTime;
   let testVolume = 0;
+  const makeupByDate = new Map<string, string[]>();
+  for (const [holidayDate, decision] of Object.entries(holidayDecisions)) {
+    if (decision.kind !== 'makeup' || !decision.makeupDate || holidayDate < startDate || holidayDate > endDate) continue;
+    if (!weekdays.includes(new Date(`${holidayDate}T12:00:00`).getDay()) || !makeupCandidates(holidayDate).includes(decision.makeupDate)) continue;
+    if (decision.makeupDate < startDate || decision.makeupDate > endDate) continue;
+    makeupByDate.set(decision.makeupDate, [...(makeupByDate.get(decision.makeupDate) ?? []), holidayDate]);
+  }
   for (let day = startDate; day <= endDate; day = addDay(day)) {
-    if (!weekdays.includes(new Date(`${day}T12:00:00`).getDay()) || koreanHoliday(day)) continue;
-    if (testVolume && VOLUME_ENDS[testVolume - 1] === nextTime - 1) {
-      result.push({ date: day, kind: 'test', time: nextTime - 1, volume: testVolume });
-      testVolume = 0;
-      continue;
+    const regularClass = weekdays.includes(new Date(`${day}T12:00:00`).getDay()) && (!koreanHoliday(day) || holidayDecisions[day]?.kind === 'class');
+    const slots = [...(regularClass ? [undefined] : []), ...(makeupByDate.get(day) ?? [])];
+    for (const makeupFor of slots) {
+      if (testVolume && VOLUME_ENDS[testVolume - 1] === nextTime - 1) {
+        result.push({ date: day, kind: 'test', time: nextTime - 1, volume: testVolume, makeupFor });
+        testVolume = 0;
+        continue;
+      }
+      if (nextTime > 35) return result;
+      const volume = volumeFor(nextTime);
+      result.push({ date: day, kind: 'lesson', time: nextTime, volume, makeupFor });
+      if (VOLUME_ENDS.includes(nextTime)) testVolume = volume;
+      nextTime++;
     }
-    if (nextTime > 35) break;
-    const volume = volumeFor(nextTime);
-    result.push({ date: day, kind: 'lesson', time: nextTime, volume });
-    if (VOLUME_ENDS.includes(nextTime)) testVolume = volume;
-    nextTime++;
   }
   return result;
 }
@@ -220,20 +242,21 @@ export function getPlanCoverageEnd(month: string) {
   return getCalendarWeeks(month, true).at(-1)?.end ?? '';
 }
 
-export function getMonthStudyWeeks(month: string, weekdays = DEFAULT_WEEKDAYS, includeNextWeek = false) {
+export function getMonthStudyWeeks(month: string, weekdays = DEFAULT_WEEKDAYS, includeNextWeek = false, extraDates: string[] = []) {
   return getCalendarWeeks(month, includeNextWeek).map(week => {
     const dates: string[] = [];
     for (let date = week.start; date <= week.end; date = addDay(date)) {
-      if (date >= `${month}-01` && (includeNextWeek || date.startsWith(month)) && weekdays.includes(new Date(`${date}T12:00:00`).getDay())) dates.push(date);
+      if (date >= `${month}-01` && (includeNextWeek || date.startsWith(month)) && (weekdays.includes(new Date(`${date}T12:00:00`).getDay()) || extraDates.includes(date))) dates.push(date);
     }
     return { ...week, dates };
   }).filter(week => week.dates.length > 0);
 }
 
-export function actualSnapshotForStudyDate(snapshots: Snapshot[], studyDate: string, month: string): Snapshot | null {
+export function actualSnapshotForStudyDate(snapshots: Snapshot[], studyDate: string, month: string, holidayDecisions: Record<string, HolidayDecision> = {}, extraDates: string[] = []): Snapshot | null {
   const week = getCalendarWeeks(month, true).find(item => studyDate >= item.start && studyDate <= item.end);
   if (!week) return null;
-  const studyDates = (getMonthStudyWeeks(month, DEFAULT_WEEKDAYS, true).find(item => item.start === week.start)?.dates ?? []).filter(date => !koreanHoliday(date));
+  const makeupDates = Object.values(holidayDecisions).filter(decision => decision.kind === 'makeup' && decision.makeupDate).map(decision => decision.makeupDate!);
+  const studyDates = (getMonthStudyWeeks(month, DEFAULT_WEEKDAYS, true, [...extraDates, ...makeupDates]).find(item => item.start === week.start)?.dates ?? []).filter(date => !koreanHoliday(date) || holidayDecisions[date]?.kind === 'class');
   const matching = snapshots.filter(snapshot => {
     if (snapshot.date < `${month}-01` || snapshot.date < week.start || snapshot.date > week.end) return false;
     const assignedDate = [...studyDates].reverse().find(date => date <= snapshot.date) ?? studyDates[0];
@@ -246,10 +269,10 @@ function localDate(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-export function expectedTimeOn(plan: Snapshot | undefined, studentId: string, weekdays: number[], date: string) {
+export function expectedTimeOn(plan: Snapshot | undefined, studentId: string, weekdays: number[], date: string, holidayDecisions: Record<string, HolidayDecision> = {}) {
   const base = plan?.rows.find(r => r.studentId === studentId);
   if (!base || !plan || date < plan.date || date > getPlanCoverageEnd(plan.date.slice(0, 7))) return null;
-  const timeline = makeMonthlyPlan(plan.date, base.time, weekdays);
+  const timeline = makeMonthlyPlan(plan.date, base.time, weekdays, holidayDecisions);
   const reached = timeline.filter(item => item.date <= date && item.kind === 'lesson');
   return reached.length ? reached[reached.length - 1].time : base.time;
 }
@@ -259,7 +282,7 @@ export function loadProgress(): ProgressData {
   try {
     const parsed = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null') as ProgressData | null;
     return parsed && Array.isArray(parsed.weekdays) && Array.isArray(parsed.textbook)
-      ? { ...emptyProgress(), ...parsed, planHistory: parsed.planHistory || (parsed.plan ? [parsed.plan] : []), actualHistory: parsed.actualHistory || (parsed.actual ? [parsed.actual] : []), manualPlans: parsed.manualPlans || {}, studentWeekdays: parsed.studentWeekdays || {}, tests: parsed.tests || [] } : emptyProgress();
+      ? { ...emptyProgress(), ...parsed, planHistory: parsed.planHistory || (parsed.plan ? [parsed.plan] : []), actualHistory: parsed.actualHistory || (parsed.actual ? [parsed.actual] : []), manualPlans: parsed.manualPlans || {}, studentWeekdays: parsed.studentWeekdays || {}, holidayDecisions: parsed.holidayDecisions || {}, tests: parsed.tests || [] } : emptyProgress();
   } catch { return emptyProgress(); }
 }
 

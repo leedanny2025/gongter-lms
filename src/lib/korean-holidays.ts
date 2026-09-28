@@ -36,3 +36,13 @@ export function koreanHoliday(date: string): string | null {
 export function hasKoreanHolidayYear(year: string): boolean {
   return Object.hasOwn(HOLIDAYS, year);
 }
+
+export function koreanHolidaysBetween(start: string, end: string): { date: string; name: string }[] {
+  const result: { date: string; name: string }[] = [];
+  for (let day = new Date(`${start}T12:00:00`); day <= new Date(`${end}T12:00:00`); day.setDate(day.getDate() + 1)) {
+    const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    const name = koreanHoliday(date);
+    if (name) result.push({ date, name });
+  }
+  return result;
+}
