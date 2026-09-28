@@ -2,7 +2,7 @@ import * as XLSX from 'xlsx';
 
 export type ProgressRow = { studentId: string; name: string; courseId: string; time: number; attendance: string; source: string; sourceStudentId?: string };
 export type PlanDay = { date: string; kind: 'lesson' | 'test'; time: number; volume: number };
-export type Snapshot = { date: string; rows: ProgressRow[]; filename: string; unmatchedRows?: ProgressRow[] };
+export type Snapshot = { date: string; rows: ProgressRow[]; filename: string; unmatchedRows?: ProgressRow[]; scheduleDays?: number[] };
 export type ManualPlan = { courseId: string; time: number; date: string };
 export type RosterIdentity = { id: string; name: string };
 export type ImportDecision = { kind: 'match'; studentId: string } | { kind: 'skip' };
@@ -89,9 +89,43 @@ export function matchSnapshotRow(student: RosterIdentity, roster: RosterIdentity
 
 export function volumeFor(time: number) { return time <= 12 ? 1 : time <= 24 ? 2 : 3; }
 export function labelFor(row: ProgressRow) { return `${row.courseId} · TIME ${String(row.time).padStart(2, '0')} · Vol ${volumeFor(row.time)}`; }
-export function validDate(value: string) { return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T12:00:00`)); }
+export function validDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const parsed = new Date(year, month - 1, day, 12);
+  return parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day;
+}
 
-export function parseProgressWorkbook(buffer: ArrayBuffer): { rows: ProgressRow[]; warnings: string[] } {
+function parseDateValue(value: unknown): string | null {
+  if (typeof value === 'number') {
+    const parsed = XLSX.SSF.parse_date_code(value);
+    const date = parsed && `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`;
+    return date && validDate(date) ? date : null;
+  }
+  const text = String(value ?? '').trim();
+  const match = text.match(/^(20\d{2})[.\-/년\s]+(\d{1,2})[.\-/월\s]+(\d{1,2})일?\.?$/);
+  if (match) {
+    const date = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+    return validDate(date) ? date : null;
+  }
+  const compact = text.match(/^(20\d{2})(\d{2})(\d{2})$/);
+  if (compact) {
+    const date = `${compact[1]}-${compact[2]}-${compact[3]}`;
+    return validDate(date) ? date : null;
+  }
+  return null;
+}
+
+export function dateFromProgressFilename(filename: string): string | null {
+  const name = filename.replace(/\.(xls|xlsx|csv)$/i, '');
+  const match = name.match(/(?:^|\D)(20\d{2}|\d{2})(\d{2})(\d{2})(?=\D|$)/);
+  if (!match) return null;
+  const year = match[1].length === 2 ? `20${match[1]}` : match[1];
+  const date = `${year}-${match[2]}-${match[3]}`;
+  return validDate(date) ? date : null;
+}
+
+export function parseProgressWorkbook(buffer: ArrayBuffer, filename = ''): { rows: ProgressRow[]; warnings: string[]; date: string | null; dateSource: 'sheet' | 'filename' | null } {
   const book = XLSX.read(buffer, { type: 'array', cellDates: false });
   const sheet = book.Sheets[book.SheetNames[0]];
   if (!sheet) throw new Error('읽을 수 있는 시트가 없습니다.');
@@ -104,6 +138,7 @@ export function parseProgressWorkbook(buffer: ArrayBuffer): { rows: ProgressRow[
   const levelCol = find('현재레벨', '단계', 'course_id');
   const timeCol = find('현재타임', '진도', 'lesson_id');
   const attendanceCol = find('출석');
+  const dateCol = find('기준일', '작성일', '등록일', '일자', '날짜', '조회일');
   if (!idCol || !levelCol || !timeCol) throw new Error('원생ID·현재레벨·현재타임 열이 필요합니다.');
   const rows: ProgressRow[] = [];
   const warnings: string[] = [];
@@ -127,7 +162,11 @@ export function parseProgressWorkbook(buffer: ArrayBuffer): { rows: ProgressRow[
     rows.push({ studentId, name, courseId, time, attendance: String(raw[attendanceCol] ?? '').trim(), source: level });
   });
   if (!rows.length) throw new Error('유효한 학생 진도 행이 없습니다.');
-  return { rows, warnings };
+  const sheetDates = dateCol ? [...new Set(data.map(raw => parseDateValue(raw[dateCol])).filter((value): value is string => Boolean(value)))] : [];
+  if (sheetDates.length > 1) warnings.push('엑셀 날짜 열에 서로 다른 날짜가 있습니다. 기준일을 직접 확인해 주세요.');
+  const sheetDate = sheetDates.length === 1 ? sheetDates[0] : null;
+  const filenameDate = dateFromProgressFilename(filename);
+  return { rows, warnings, date: sheetDate ?? filenameDate, dateSource: sheetDate ? 'sheet' : filenameDate ? 'filename' : null };
 }
 
 function addDay(date: string, count = 1) {
@@ -170,6 +209,28 @@ export function getCalendarWeeks(month: string) {
     weeks.push({ start: day, end: addDay(day, 6), label: `${index}주` });
   }
   return weeks;
+}
+
+export function getMonthStudyWeeks(month: string, weekdays = DEFAULT_WEEKDAYS) {
+  return getCalendarWeeks(month).map(week => {
+    const dates: string[] = [];
+    for (let date = week.start; date <= week.end; date = addDay(date)) {
+      if (date.startsWith(month) && weekdays.includes(new Date(`${date}T12:00:00`).getDay())) dates.push(date);
+    }
+    return { ...week, dates };
+  }).filter(week => week.dates.length > 0);
+}
+
+export function actualSnapshotForStudyDate(snapshots: Snapshot[], studyDate: string, month: string): Snapshot | null {
+  const week = getCalendarWeeks(month).find(item => studyDate >= item.start && studyDate <= item.end);
+  if (!week) return null;
+  const studyDates = getMonthStudyWeeks(month).find(item => item.start === week.start)?.dates ?? [];
+  const matching = snapshots.filter(snapshot => {
+    if (!snapshot.date.startsWith(month) || snapshot.date < week.start || snapshot.date > week.end) return false;
+    const assignedDate = [...studyDates].reverse().find(date => date <= snapshot.date) ?? studyDates[0];
+    return assignedDate === studyDate;
+  });
+  return matching.sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
 }
 
 function localDate(date: Date) {
