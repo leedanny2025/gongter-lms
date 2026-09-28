@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, Calendar, BookOpen, ClipboardCheck, DollarSign, Settings, GraduationCap, LogOut, QrCode, Star, Undo2, FileText } from 'lucide-react';
+import { LayoutDashboard, Users, Calendar, BookOpen, ClipboardCheck, DollarSign, Settings, GraduationCap, LogOut, QrCode, Star, Undo2, FileText, TrendingUp } from 'lucide-react';
 import AdminAuthScreen, { useAdminAuth } from '@/components/AdminAuth';
 import { useStore } from '@/lib/store';
 
@@ -11,6 +11,7 @@ const navItems = [
   { href: '/admin/weekly-notice', label: '주간 공지', icon: FileText },
   { href: '/admin',            label: '대시보드', icon: LayoutDashboard },
   { href: '/admin/students',   label: '학생',     icon: Users },
+  { href: '/admin/progress',   label: '진도 관리', icon: TrendingUp },
   { href: '/admin/attendance', label: '출석',     icon: Calendar },
   { href: '/admin/homework',   label: '숙제',     icon: BookOpen },
   { href: '/admin/tests',      label: '시험',     icon: ClipboardCheck },
