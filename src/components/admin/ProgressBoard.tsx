@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { actualSnapshotForStudyDate, emptyProgress, expectedTimeOn, getMonthStudyWeeks, labelFor, loadProgress, makeMonthlyPlan, matchSnapshotRow, parseProgressWorkbook, resolveImportRows, saveProgress, suggestProgressStudents, validDate, type ImportDecision, type ManualPlan, type ProgressData, type ProgressRow, type RosterIdentity, type Snapshot } from '@/lib/course-progress';
+import { actualSnapshotForStudyDate, emptyProgress, expectedTimeOn, getMonthStudyWeeks, getPlanCoverageEnd, labelFor, loadProgress, makeMonthlyPlan, matchSnapshotRow, parseProgressWorkbook, resolveImportRows, saveProgress, suggestProgressStudents, validDate, type ImportDecision, type ManualPlan, type ProgressData, type ProgressRow, type RosterIdentity, type Snapshot } from '@/lib/course-progress';
+import { hasKoreanHolidayYear, koreanHoliday } from '@/lib/korean-holidays';
 import { numberedScheduleDays, resolveScheduleDays } from '@/lib/schedule-days';
 import { useStore } from '@/lib/store';
 import styles from './progress-board.module.css';
@@ -70,7 +71,7 @@ function StudentDetail({ card, data, comparisonDate, onSaveManual, onClearManual
     {formError && <p role="alert" className={styles.error}>{formError}</p>}
     {card.planSource === 'manual' && <button className={styles.subtleButton} type="button" onClick={() => onClearManual(card.id)}>수동 계획 해제 · 엑셀 계획 보기</button>}
     <h4>주간 출석 예정 요일 ({weekdays.length}일)</h4><p className={styles.scheduleSource}>{card.weekdaySource === 'lms' ? 'LMS 학생 기본 정보와 연동 중' : card.weekdaySource === 'local' ? '이 화면에서 변경한 로컬 요일 적용 중' : '기본 정보에 요일이 없어 공통 기본값 적용 중'}</p><div className={styles.days}>{weekDays.map(day => <button key={day.n} type="button" className={weekdays.includes(day.n) ? styles.dayOn : ''} onClick={() => onToggleDay(card.id, day.n, weekdays)} aria-pressed={weekdays.includes(day.n)}>{day.label}</button>)}</div>{card.weekdaySource === 'local' && !card.isTest && <button className={styles.subtleButton} type="button" onClick={() => onResetDays(card.id, card.plan?.studentId)}>LMS 기본 정보 요일로 되돌리기</button>}
-    <h4>월간 컴퓨터 진도</h4>{timeline.length ? <div className={styles.timeline}>{timeline.map(item => <div key={item.date}><time>{item.date}</time><span>{item.kind === 'test' ? `Vol ${item.volume} 컴퓨터 + 종이 테스트` : `Vol ${item.volume} · TIME ${String(item.time).padStart(2,'0')}`}</span></div>)}</div> : <p className={styles.muted}>단계와 TIME을 등록하면 월간 일정이 표시됩니다.</p>}
+    <h4>월간 컴퓨터 진도 · 다음 달 첫 주까지</h4>{timeline.length ? <div className={styles.timeline}>{timeline.map(item => <div key={item.date}><time>{item.date}</time><span>{item.kind === 'test' ? `Vol ${item.volume} 컴퓨터 + 종이 테스트` : `Vol ${item.volume} · TIME ${String(item.time).padStart(2,'0')}`}</span></div>)}</div> : <p className={styles.muted}>단계와 TIME을 등록하면 월간 일정이 표시됩니다.</p>}
     <h4>교재 완료 · 테스트 입력</h4>{!textbook.length && !tests.length ? <p className={styles.muted}>학생이 입력한 교재 일정이나 테스트 점수가 없습니다.</p> : <div className={styles.studentEntries}>{textbook.map(entry => <div key={`book-${entry.courseId}-${entry.volume}`}>{entry.courseId} Vol {entry.volume} 교재 · 예정 {entry.targetDate} · {entry.completedDate ? `완료 ${entry.completedDate}` : '미완료'}</div>)}{tests.map(entry => <div key={`test-${entry.courseId}-${entry.volume}`}>{entry.courseId} Vol {entry.volume} · {entry.testDate} · 컴퓨터 {entry.computerScore ?? '—'}점 / 종이 {entry.paperScore ?? '—'}점 <em>학생 입력 · 미확인</em></div>)}</div>}
   </div>;
 }
@@ -82,32 +83,41 @@ function MonthlyProgressTable({ cards, data, month, onMonthChange, onSelect }: {
   onMonthChange: (month: string) => void;
   onSelect: (id: string) => void;
 }) {
-  const weeks = getMonthStudyWeeks(month);
-  const planSnapshot = [...data.planHistory, ...(data.plan ? [data.plan] : [])]
-    .filter(snapshot => snapshot.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const weeks = getMonthStudyWeeks(month, [1, 3, 5], true);
+  const endDate = weeks.at(-1)?.end ?? `${month}-01`;
+  const previous = new Date(`${month}-01T12:00:00`);
+  previous.setMonth(previous.getMonth() - 1);
+  const previousMonth = `${previous.getFullYear()}-${String(previous.getMonth() + 1).padStart(2, '0')}`;
+  const planSnapshots = [...data.planHistory, ...(data.plan ? [data.plan] : [])];
+  const planSnapshot = planSnapshots.filter(snapshot => snapshot.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date))[0]
+    ?? planSnapshots.filter(snapshot => snapshot.date.startsWith(previousMonth) && getPlanCoverageEnd(previousMonth) >= `${month}-01`).sort((a, b) => b.date.localeCompare(a.date))[0];
   const actualSnapshots = [...data.actualHistory, ...(data.actual ? [data.actual] : [])]
-    .filter((snapshot, index, all) => snapshot.date.startsWith(month) && all.findLastIndex(item => item.date === snapshot.date) === index);
+    .filter((snapshot, index, all) => snapshot.date >= `${month}-01` && snapshot.date <= endDate && all.findLastIndex(item => item.date === snapshot.date) === index);
   const identities = cards.map(card => ({ id: card.id, name: card.name }));
   const studyDates = weeks.flatMap(week => week.dates);
-  const plannedCount = cards.filter(card => (card.planSource === 'manual' && card.startDate.startsWith(month)) || matchSnapshotRow(card, identities, planSnapshot)).length;
+  const plannedCount = cards.filter(card => (card.planSource === 'manual' && card.startDate <= endDate && getPlanCoverageEnd(card.startDate.slice(0, 7)) >= `${month}-01`) || matchSnapshotRow(card, identities, planSnapshot)).length;
+  const holidays = studyDates.filter(date => koreanHoliday(date));
+  const uncoveredYears = [...new Set(studyDates.map(date => date.slice(0, 4)))].filter(year => !hasKoreanHolidayYear(year));
   return <section className={styles.card} aria-label="월간 진도표">
-    <div className={styles.sectionHead}><div><span className={styles.eyebrow}>MONTHLY PROGRESS GRID</span><h2>월간 진도표</h2><p>월·수·금 수업일마다 계획과 실제 진도를 함께 확인합니다.</p></div><label className={styles.monthPicker}>표시 월 <input aria-label="진도표 표시 월" type="month" value={month} onChange={event => onMonthChange(event.target.value)} /></label></div>
-    <div className={styles.monthSummary}><span><b>{month} 계획</b> {planSnapshot ? `${planSnapshot.date} 기준 · ${plannedCount}명` : `${plannedCount}명`}</span><span><b>월·수·금</b> {studyDates.length}일</span><span><b>실제 확인</b> {actualSnapshots.length}회 업로드</span></div>
-    <p className={styles.tableHint}>각 날짜의 실제 TIME은 해당 날짜에 업로드된 기록만 표시합니다. 화·목·주말 업로드는 그 주의 직전 수업일에 ‘기준일’을 붙여 표시합니다. <a href="#progress-upload">진도 엑셀 올리기 ↓</a></p>
-    <div className={styles.tableScroll}><table className={styles.progressTable}><thead><tr><th scope="col" rowSpan={2}>학생</th><th scope="col" rowSpan={2}>월간 계획</th>{weeks.map(week => <th scope="colgroup" colSpan={week.dates.length} key={week.start}>{week.label}<small>{week.dates[0]?.slice(5)}~{week.dates.at(-1)?.slice(5)}</small></th>)}<th scope="col" rowSpan={2}>교재 예정</th></tr><tr>{weeks.flatMap(week => week.dates.map(date => <th scope="col" key={date}>{date.slice(5)} {['일', '월', '화', '수', '목', '금', '토'][new Date(`${date}T12:00:00`).getDay()]}</th>))}</tr></thead><tbody>{cards.map(card => {
+    <div className={styles.sectionHead}><div><span className={styles.eyebrow}>MONTHLY PROGRESS GRID</span><h2>월간 진도표</h2><p>월·수·금 계획을 다음 달 첫 주까지 표시하고, 한국 공휴일은 수업 없이 넘깁니다.</p></div><label className={styles.monthPicker}>표시 월 <input aria-label="진도표 표시 월" type="month" value={month} onChange={event => onMonthChange(event.target.value)} /></label></div>
+    <div className={styles.monthSummary}><span><b>{month} 계획</b> {planSnapshot ? `${planSnapshot.date} 기준 · ${plannedCount}명` : `${plannedCount}명`}</span><span><b>수업일</b> {studyDates.length - holidays.length}일 · 공휴일 휴강 {holidays.length}일</span><span><b>다음 달</b> {endDate.slice(5)}까지</span><span><b>실제 확인</b> {actualSnapshots.length}회 업로드</span></div>
+    {uncoveredYears.length > 0 && <p className={styles.warning}>{uncoveredYears.join(', ')}년 공휴일 자료는 아직 등록되지 않았습니다. 계획을 적용하기 전에 휴강일을 확인해 주세요.</p>}
+    <p className={styles.tableHint}>공휴일에는 예정 TIME을 배정하지 않고 다음 수업일로 넘깁니다. 실제 TIME은 업로드된 기록만 표시합니다. 수업일이 아닌 날의 업로드는 그 주의 가까운 수업일에 기준일을 붙입니다. <a href="#progress-upload">진도 엑셀 올리기 ↓</a></p>
+    <div className={styles.tableScroll}><table className={styles.progressTable}><thead><tr><th scope="col" rowSpan={2}>학생</th><th scope="col" rowSpan={2}>월간 계획</th>{weeks.map(week => <th scope="colgroup" colSpan={week.dates.length} key={week.start}>{week.label}<small>{week.dates[0]?.slice(5)}~{week.dates.at(-1)?.slice(5)}</small></th>)}<th scope="col" rowSpan={2}>교재 예정</th></tr><tr>{weeks.flatMap(week => week.dates.map(date => <th scope="col" key={date} className={koreanHoliday(date) ? styles.holidayHeader : date.startsWith(month) ? '' : styles.nextMonthHeader}>{date.slice(5)} {['일', '월', '화', '수', '목', '금', '토'][new Date(`${date}T12:00:00`).getDay()]}{koreanHoliday(date) && <small>{koreanHoliday(date)} · 휴강</small>}</th>))}</tr></thead><tbody>{cards.map(card => {
       const manual = data.manualPlans[card.id];
-      const manualInMonth = Boolean(manual?.date.startsWith(month));
+      const manualInMonth = Boolean(manual && manual.date <= endDate && getPlanCoverageEnd(manual.date.slice(0, 7)) >= `${month}-01`);
       const excelPlan = matchSnapshotRow(card, identities, planSnapshot);
       const plan = manualInMonth ? card.plan : excelPlan;
       const startDate = manualInMonth ? manual!.date : excelPlan ? planSnapshot?.date ?? '' : '';
       const scheduleDays = manualInMonth ? card.weekdays : planSnapshot?.scheduleDays ?? card.weekdays;
       const timeline = plan && startDate ? makeMonthlyPlan(startDate, plan.time, scheduleDays) : [];
-      const book = data.textbook.find(entry => entry.studentId === card.id && entry.targetDate.startsWith(month));
+      const book = data.textbook.find(entry => entry.studentId === card.id && entry.targetDate >= `${month}-01` && entry.targetDate <= endDate);
       return <tr key={card.id}><th scope="row"><button type="button" onClick={() => onSelect(card.id)}>{card.name}</button><small>{card.group || '반 미등록'}</small></th><td>{plan ? <><strong>{plan.courseId}</strong><small>{startDate.slice(5)} · TIME {String(plan.time).padStart(2,'0')} 시작</small><small>예정 {timeline.filter(item => item.kind === 'lesson').length}회 · 시험 {timeline.filter(item => item.kind === 'test').length}회</small></> : <span className={styles.tableMissing}>계획 미등록</span>}</td>{studyDates.map(studyDate => {
+        const holiday = koreanHoliday(studyDate);
         const scheduled = timeline.find(item => item.date === studyDate);
         const report = actualSnapshotForStudyDate(actualSnapshots, studyDate, month);
         const actual = matchSnapshotRow(card, identities, report ?? undefined);
-        return <td key={studyDate} className={styles.dailyCell}><span className={styles.dailyLabel}>예정</span>{scheduled ? <span className={scheduled.kind === 'test' ? styles.testChip : styles.timeChip}>{scheduled.kind === 'test' ? `Vol ${scheduled.volume} 시험` : `TIME ${String(scheduled.time).padStart(2, '0')}`}</span> : <span className={styles.tableDash}>—</span>}<span className={styles.dailyLabel}>실제</span>{actual ? <><strong>TIME {String(actual.time).padStart(2, '0')}</strong><small>{report?.date.slice(5)} 기준</small></> : <span className={styles.tableMissing}>미기록</span>}</td>;
+        return <td key={studyDate} className={`${styles.dailyCell} ${holiday ? styles.holidayCell : ''}`}><span className={styles.dailyLabel}>예정</span>{holiday ? <span className={styles.holidayText}>{holiday} · 휴강</span> : scheduled ? <span className={scheduled.kind === 'test' ? styles.testChip : styles.timeChip}>{scheduled.kind === 'test' ? `Vol ${scheduled.volume} 시험` : `TIME ${String(scheduled.time).padStart(2, '0')}`}</span> : <span className={styles.tableDash}>—</span>}<span className={styles.dailyLabel}>실제</span>{actual ? <><strong>TIME {String(actual.time).padStart(2, '0')}</strong><small>{report?.date.slice(5)} 기준</small></> : <span className={styles.tableMissing}>미기록</span>}</td>;
       })}<td>{book ? <><strong>Vol {book.volume}</strong><small>{book.targetDate.slice(5)} 예정</small></> : <span className={styles.tableDash}>—</span>}</td></tr>;
     })}</tbody></table></div>
   </section>;
@@ -285,7 +295,7 @@ export default function ProgressBoard() {
           <button type="button" aria-pressed={mode === 'plan'} className={mode === 'plan' ? styles.active : ''} onClick={() => { setMode('plan'); setPreview([]); setFilename(''); }}>진도 예정 계획용</button>
           <button type="button" aria-pressed={mode === 'actual'} className={mode === 'actual' ? styles.active : ''} onClick={() => { setMode('actual'); setPreview([]); setFilename(''); }}>실제 진도 업로드용</button>
         </div>
-        <p className={styles.muted}>{mode === 'plan' ? '엑셀 기준일부터 그달의 월·수·금에 TIME을 순서대로 배정합니다. 화요일 기준 파일이면 같은 주 수·금부터 시작합니다.' : mode === 'actual' ? '업로드 기준일의 실제 TIME을 기록합니다. 날짜별 기록은 누적되어 표에 표시됩니다.' : '업로드 종류를 선택하면 파일을 고를 수 있습니다.'}</p>
+        <p className={styles.muted}>{mode === 'plan' ? '엑셀 기준일부터 월·수·금에 TIME을 순서대로 배정하고 다음 달 첫 주까지 이어집니다. 한국 공휴일에는 배정하지 않습니다. 화요일 기준 파일이면 같은 주 수·금부터 시작합니다.' : mode === 'actual' ? '업로드 기준일의 실제 TIME을 기록합니다. 날짜별 기록은 누적되어 표에 표시됩니다.' : '업로드 종류를 선택하면 파일을 고를 수 있습니다.'}</p>
         <label className={styles.field}>엑셀 기준일 <input type="date" value={date} onChange={event => { setDate(event.target.value); setDateSource('manual'); }} /></label>
         {filename && <p className={styles.dateSource}>{dateSource === 'sheet' ? '엑셀 날짜 열에서 읽었습니다.' : dateSource === 'filename' ? '파일명 날짜에서 읽었습니다. 이 파일에는 날짜 열이 없어 적용 전 확인해 주세요.' : dateSource === 'manual' ? '직접 선택한 날짜입니다.' : '날짜를 찾지 못했습니다. 기준일을 직접 선택해 주세요.'}</p>}
         <label className={styles.upload}>엑셀 선택 (.xls / .xlsx / .csv)<input type="file" accept=".xls,.xlsx,.csv" disabled={!mode} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void readFile(file); }} /></label>

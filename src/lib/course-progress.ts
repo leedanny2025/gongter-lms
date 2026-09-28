@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { koreanHoliday } from './korean-holidays';
 
 export type ProgressRow = { studentId: string; name: string; courseId: string; time: number; attendance: string; source: string; sourceStudentId?: string };
 export type PlanDay = { date: string; kind: 'lesson' | 'test'; time: number; volume: number };
@@ -177,12 +178,12 @@ function addDay(date: string, count = 1) {
 
 export function makeMonthlyPlan(startDate: string, startTime: number, weekdays: number[]): PlanDay[] {
   if (!validDate(startDate) || !weekdays.length || startTime < 1 || startTime > 36) return [];
-  const month = startDate.slice(0, 7);
+  const endDate = getPlanCoverageEnd(startDate.slice(0, 7));
   const result: PlanDay[] = [];
   let nextTime = startTime;
   let testVolume = 0;
-  for (let day = startDate; day.startsWith(month); day = addDay(day)) {
-    if (!weekdays.includes(new Date(`${day}T12:00:00`).getDay())) continue;
+  for (let day = startDate; day <= endDate; day = addDay(day)) {
+    if (!weekdays.includes(new Date(`${day}T12:00:00`).getDay()) || koreanHoliday(day)) continue;
     if (testVolume && VOLUME_ENDS[testVolume - 1] === nextTime - 1) {
       result.push({ date: day, kind: 'test', time: nextTime - 1, volume: testVolume });
       testVolume = 0;
@@ -197,7 +198,7 @@ export function makeMonthlyPlan(startDate: string, startTime: number, weekdays: 
   return result;
 }
 
-export function getCalendarWeeks(month: string) {
+export function getCalendarWeeks(month: string, includeNextWeek = false) {
   if (!/^\d{4}-\d{2}$/.test(month)) return [];
   const [year, number] = month.split('-').map(Number);
   if (number < 1 || number > 12) return [];
@@ -208,25 +209,33 @@ export function getCalendarWeeks(month: string) {
   for (let day = localDate(first), index = 1; day <= localDate(last); day = addDay(day, 7), index++) {
     weeks.push({ start: day, end: addDay(day, 6), label: `${index}주` });
   }
+  if (includeNextWeek && weeks.length) {
+    const start = addDay(weeks[weeks.length - 1].start, 7);
+    weeks.push({ start, end: addDay(start, 6), label: `${weeks.length + 1}주 · 다음 달` });
+  }
   return weeks;
 }
 
-export function getMonthStudyWeeks(month: string, weekdays = DEFAULT_WEEKDAYS) {
-  return getCalendarWeeks(month).map(week => {
+export function getPlanCoverageEnd(month: string) {
+  return getCalendarWeeks(month, true).at(-1)?.end ?? '';
+}
+
+export function getMonthStudyWeeks(month: string, weekdays = DEFAULT_WEEKDAYS, includeNextWeek = false) {
+  return getCalendarWeeks(month, includeNextWeek).map(week => {
     const dates: string[] = [];
     for (let date = week.start; date <= week.end; date = addDay(date)) {
-      if (date.startsWith(month) && weekdays.includes(new Date(`${date}T12:00:00`).getDay())) dates.push(date);
+      if (date >= `${month}-01` && (includeNextWeek || date.startsWith(month)) && weekdays.includes(new Date(`${date}T12:00:00`).getDay())) dates.push(date);
     }
     return { ...week, dates };
   }).filter(week => week.dates.length > 0);
 }
 
 export function actualSnapshotForStudyDate(snapshots: Snapshot[], studyDate: string, month: string): Snapshot | null {
-  const week = getCalendarWeeks(month).find(item => studyDate >= item.start && studyDate <= item.end);
+  const week = getCalendarWeeks(month, true).find(item => studyDate >= item.start && studyDate <= item.end);
   if (!week) return null;
-  const studyDates = getMonthStudyWeeks(month).find(item => item.start === week.start)?.dates ?? [];
+  const studyDates = (getMonthStudyWeeks(month, DEFAULT_WEEKDAYS, true).find(item => item.start === week.start)?.dates ?? []).filter(date => !koreanHoliday(date));
   const matching = snapshots.filter(snapshot => {
-    if (!snapshot.date.startsWith(month) || snapshot.date < week.start || snapshot.date > week.end) return false;
+    if (snapshot.date < `${month}-01` || snapshot.date < week.start || snapshot.date > week.end) return false;
     const assignedDate = [...studyDates].reverse().find(date => date <= snapshot.date) ?? studyDates[0];
     return assignedDate === studyDate;
   });
@@ -239,7 +248,7 @@ function localDate(date: Date) {
 
 export function expectedTimeOn(plan: Snapshot | undefined, studentId: string, weekdays: number[], date: string) {
   const base = plan?.rows.find(r => r.studentId === studentId);
-  if (!base || !plan || date < plan.date || date.slice(0, 7) !== plan.date.slice(0, 7)) return null;
+  if (!base || !plan || date < plan.date || date > getPlanCoverageEnd(plan.date.slice(0, 7))) return null;
   const timeline = makeMonthlyPlan(plan.date, base.time, weekdays);
   const reached = timeline.filter(item => item.date <= date && item.kind === 'lesson');
   return reached.length ? reached[reached.length - 1].time : base.time;
