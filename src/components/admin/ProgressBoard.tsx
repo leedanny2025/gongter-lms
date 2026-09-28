@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { emptyProgress, expectedTimeOn, getCalendarWeeks, labelFor, loadProgress, makeMonthlyPlan, matchSnapshotRow, parseProgressWorkbook, saveProgress, type ManualPlan, type ProgressData, type ProgressRow, type RosterIdentity, type Snapshot } from '@/lib/course-progress';
+import { emptyProgress, expectedTimeOn, getCalendarWeeks, labelFor, loadProgress, makeMonthlyPlan, matchSnapshotRow, parseProgressWorkbook, resolveImportRows, saveProgress, suggestProgressStudents, type ImportDecision, type ManualPlan, type ProgressData, type ProgressRow, type RosterIdentity, type Snapshot } from '@/lib/course-progress';
 import { numberedScheduleDays, resolveScheduleDays } from '@/lib/schedule-days';
 import { useStore } from '@/lib/store';
 import styles from './progress-board.module.css';
@@ -91,9 +91,51 @@ function MonthlyProgressTable({ cards, data, month, onMonthChange, onSelect }: {
       const timeline = hasPlan && card.plan ? makeMonthlyPlan(card.startDate, card.plan.time, card.weekdays) : [];
       const actualInMonth = data.actual?.date.startsWith(month) ? card.actual : null;
       const book = data.textbook.find(entry => entry.studentId === card.id && entry.targetDate.startsWith(month));
-      return <tr key={card.id}><th scope="row"><button type="button" onClick={() => onSelect(card.id)}>{card.name}</button><small>{card.group || '반 미등록'}</small></th><td><strong>주 {card.weekdays.length}일</strong><small>{card.weekdaySource === 'lms' ? 'LMS 기본 정보' : card.weekdaySource === 'local' ? '로컬 변경' : '공통 예비값'}</small></td><td>{hasPlan && card.plan ? <><strong>{card.plan.courseId}</strong><small>TIME {String(card.plan.time).padStart(2,'0')}부터</small></> : <span className={styles.tableMissing}>계획 미등록</span>}</td>{weeks.map(week => { const scheduled = timeline.filter(item => item.date >= week.start && item.date <= week.end); const lessons = scheduled.filter(item => item.kind === 'lesson'); const tests = scheduled.filter(item => item.kind === 'test'); return <td key={week.start}>{lessons.length > 0 && <span className={styles.timeChip}>TIME {lessons.map(item => String(item.time).padStart(2,'0')).join('·')}</span>}{tests.map(test => <span key={test.volume} className={styles.testChip}>Vol {test.volume} 시험</span>)}{!scheduled.length && <span className={styles.tableDash}>—</span>}</td>; })}<td>{actualInMonth ? <><strong>{actualInMonth.courseId}</strong><small>TIME {String(actualInMonth.time).padStart(2,'0')}</small></> : <span className={styles.tableMissing}>업로드 대기</span>}</td><td>{book ? <><strong>Vol {book.volume}</strong><small>{book.targetDate.slice(5)} 예정</small></> : <span className={styles.tableDash}>—</span>}</td><td><span className={styles.tableStatus}>{!hasPlan ? '계획 미등록' : !actualInMonth ? '실제 대기' : card.status}</span></td></tr>;
+      return <tr key={card.id}><th scope="row"><button type="button" onClick={() => onSelect(card.id)}>{card.name}</button><small>{card.group || '반 미등록'}</small></th><td><strong>주 {card.weekdays.length}일</strong><small>{card.weekdaySource === 'lms' ? 'LMS 기본 정보' : card.weekdaySource === 'local' ? '로컬 변경' : '공통 예비값'}</small></td><td>{hasPlan && card.plan ? <><strong>{card.plan.courseId}</strong><small>TIME {String(card.plan.time).padStart(2,'0')}부터</small></> : <span className={styles.tableMissing}>계획 미등록</span>}</td>{weeks.map(week => { const scheduled = timeline.filter(item => item.date >= week.start && item.date <= week.end); const lessons = scheduled.filter(item => item.kind === 'lesson'); const tests = scheduled.filter(item => item.kind === 'test'); return <td key={week.start}>{lessons.length > 0 && <span className={styles.timeChip}>TIME {lessons.map(item => String(item.time).padStart(2,'0')).join('·')}</span>}{tests.map(test => <span key={test.volume} className={styles.testChip}>Vol {test.volume} 시험</span>)}{!scheduled.length && <span className={styles.tableDash}>—</span>}</td>; })}<td>{actualInMonth ? <><strong>{actualInMonth.courseId}</strong><small>TIME {String(actualInMonth.time).padStart(2,'0')}</small></> : <span className={styles.tableMissing}>업로드 대기</span>}</td><td>{book ? <><strong>Vol {book.volume}</strong><small>{book.targetDate.slice(5)} 예정</small></> : <span className={styles.tableDash}>—</span>}</td><td><span className={styles.tableStatus}>{actualInMonth && !hasPlan ? '실제 등록 · 계획 미등록' : !hasPlan ? '계획 미등록' : !actualInMonth ? '실제 대기' : card.status}</span></td></tr>;
     })}</tbody></table></div>
   </section>;
+}
+
+function ImportReview({ rows, originalRows, roster, decisions, choices, pendingIds, onChoice, onDecision, onNameChange }: {
+  rows: ProgressRow[];
+  originalRows: ProgressRow[];
+  roster: RosterIdentity[];
+  decisions: Record<string, ImportDecision>;
+  choices: Record<string, string>;
+  pendingIds: string[];
+  onChoice: (rowId: string, studentId: string) => void;
+  onDecision: (rowId: string, decision: ImportDecision | undefined) => void;
+  onNameChange: (rowId: string, name: string) => void;
+}) {
+  const reviewRows = rows.filter(row => pendingIds.includes(row.studentId) || decisions[row.studentId]);
+  if (!reviewRows.length) return <p className={styles.matchGood}>모든 유효 행이 LMS 학생과 연결됩니다.</p>;
+  return <div className={styles.matchReview}>
+    <h3>이름 확인 · 수정 / 확정</h3>
+    <p>엑셀 ID는 LMS ID와 다를 수 있습니다. 이름이 정확히 일치하지 않으면 자동 연결하지 않습니다. 이름을 고치거나 학생을 선택한 뒤 확정하세요.</p>
+    {reviewRows.map(row => {
+      const original = originalRows.find(item => item.studentId === row.studentId);
+      const suggested = suggestProgressStudents(row.name, roster);
+      const other = roster.filter(student => !suggested.some(candidate => candidate.id === student.id));
+      const decision = decisions[row.studentId];
+      const selected = choices[row.studentId] ?? suggested[0]?.id ?? '';
+      return <div className={styles.matchRow} key={row.studentId}>
+        <div><strong>엑셀 ID {row.studentId}</strong><span>{row.courseId} · TIME {String(row.time).padStart(2, '0')}</span></div>
+        <label>엑셀 이름 수정<input value={row.name} onChange={event => onNameChange(row.studentId, event.target.value)} aria-label={`엑셀 ID ${row.studentId} 이름 수정`} /></label>
+        {original && original.name !== row.name && <small>원본 이름: {original.name}</small>}
+        <label>LMS 학생 선택<select value={selected} onChange={event => onChoice(row.studentId, event.target.value)} aria-label={`엑셀 ID ${row.studentId} 학생 선택`}>
+          <option value="">학생을 선택하세요</option>
+          {suggested.length > 0 && <optgroup label="추천 후보">{suggested.map(student => <option key={student.id} value={student.id}>{student.name}</option>)}</optgroup>}
+          <optgroup label="전체 학생">{other.map(student => <option key={student.id} value={student.id}>{student.name}</option>)}</optgroup>
+        </select></label>
+        <div className={styles.matchActions}>
+          <button type="button" disabled={!selected} onClick={() => onDecision(row.studentId, { kind: 'match', studentId: selected })}>이 학생으로 확정</button>
+          <button type="button" onClick={() => onDecision(row.studentId, { kind: 'skip' })}>명단에 없음 · 제외</button>
+          {decision && <button type="button" onClick={() => onDecision(row.studentId, undefined)}>결정 취소</button>}
+        </div>
+        {decision && <p className={styles.matchStatus}>{pendingIds.includes(row.studentId) ? '같은 학생이 다른 행에도 연결돼 있습니다. 다른 학생을 선택하거나 제외해 주세요.' : decision.kind === 'skip' ? '이 행은 저장에서 제외됩니다.' : `연결 확정: ${roster.find(student => student.id === decision.studentId)?.name || '학생 확인 필요'}`}</p>}
+      </div>;
+    })}
+  </div>;
 }
 
 export default function ProgressBoard() {
@@ -103,9 +145,13 @@ export default function ProgressBoard() {
   const [mode, setMode] = useState<Mode>('plan');
   const [date, setDate] = useState(today);
   const [preview, setPreview] = useState<ProgressRow[]>([]);
+  const [nameCorrections, setNameCorrections] = useState<Record<string, string>>({});
+  const [choices, setChoices] = useState<Record<string, string>>({});
+  const [decisions, setDecisions] = useState<Record<string, ImportDecision>>({});
   const [filename, setFilename] = useState('');
   const [warnings, setWarnings] = useState<string[]>([]);
   const [error, setError] = useState('');
+  const [saveNotice, setSaveNotice] = useState('');
   const [query, setQuery] = useState('');
   const [tableMonth, setTableMonth] = useState(today().slice(0, 7));
   const [filter, setFilter] = useState<Filter>('all');
@@ -119,17 +165,30 @@ export default function ProgressBoard() {
   function persist(next: ProgressData) { saveProgress(next); setData(next); }
   async function readFile(file?: File) {
     if (!file) return;
-    setError(''); setWarnings([]); setPreview([]);
+    setError(''); setSaveNotice(''); setWarnings([]); setPreview([]); setNameCorrections({}); setChoices({}); setDecisions({});
     if (!/\.(xls|xlsx|csv)$/i.test(file.name) || file.size > 2_000_000) { setError('2MB 이하 .xls, .xlsx, .csv 파일만 선택하세요.'); return; }
     try { const parsed = parseProgressWorkbook(await file.arrayBuffer()); setPreview(parsed.rows); setWarnings(parsed.warnings); setFilename(file.name); }
     catch (e) { setError(e instanceof Error ? e.message : '파일을 읽지 못했습니다.'); }
   }
   function commit() {
     if (!preview.length || !date) return;
-    const snapshot: Snapshot = { date, rows: preview, filename };
+    if (importResolution.pendingRows.length) { setError(`${importResolution.pendingRows.length}행의 학생 연결을 확정하거나 제외해 주세요.`); return; }
+    if (!importResolution.matchedRows.length) { setError('연결된 LMS 학생이 없어 저장할 진도가 없습니다.'); return; }
+    const snapshot: Snapshot = { date, rows: importResolution.matchedRows, unmatchedRows: importResolution.skippedRows, filename };
     const historyKey = mode === 'plan' ? 'planHistory' : 'actualHistory';
     const history = [...data[historyKey].filter(item => item.date !== date), snapshot].sort((a,b) => a.date.localeCompare(b.date));
-    persist({ ...data, [mode]: snapshot, [historyKey]: history }); setPreview([]); setFilename('');
+    persist({ ...data, [mode]: snapshot, [historyKey]: history });
+    setTableMonth(date.slice(0, 7));
+    setSaveNotice(`${mode === 'plan' ? '월간 계획' : '실제 진도'}: ${importResolution.matchedRows.length}명 반영, ${importResolution.skippedRows.length}행 제외 · ${date}`);
+    setPreview([]); setFilename(''); setError('');
+  }
+  function setDecision(rowId: string, decision: ImportDecision | undefined) {
+    setDecisions(current => { const next = { ...current }; if (decision) next[rowId] = decision; else delete next[rowId]; return next; });
+    setError('');
+  }
+  function setCorrectedName(rowId: string, name: string) {
+    setNameCorrections(current => ({ ...current, [rowId]: name }));
+    setDecision(rowId, undefined);
   }
   function toggleDay(day: number) {
     const weekdays = data.weekdays.includes(day) ? data.weekdays.filter(d => d !== day) : [...data.weekdays, day].sort();
@@ -159,6 +218,8 @@ export default function ProgressBoard() {
   function clearManual(id: string) { const manualPlans = { ...data.manualPlans }; delete manualPlans[id]; persist({ ...data, manualPlans }); }
 
   const identities = roster;
+  const importRows = preview.map(row => ({ ...row, name: nameCorrections[row.studentId] ?? row.name }));
+  const importResolution = resolveImportRows(importRows, identities, decisions);
   const comparisonDate = data.actual?.date ?? today();
   const cards: StudentCard[] = identities.map(student => {
     const manual = data.manualPlans[student.id];
@@ -180,10 +241,10 @@ export default function ProgressBoard() {
   const realCards = cards;
   const matchedPlanIds = new Set(cards.map(card => matchSnapshotRow({ id: card.id, name: card.name }, identities, data.plan)?.studentId).filter(Boolean));
   const matchedActualIds = new Set(cards.map(card => matchSnapshotRow({ id: card.id, name: card.name }, identities, data.actual)?.studentId).filter(Boolean));
-  const unmatched = [...(data.plan?.rows.filter(row => !matchedPlanIds.has(row.studentId)).map(row => ({ ...row, kind: '계획' })) ?? []), ...(data.actual?.rows.filter(row => !matchedActualIds.has(row.studentId)).map(row => ({ ...row, kind: '실제' })) ?? [])];
+  const unmatched = [...(data.plan?.rows.filter(row => !matchedPlanIds.has(row.studentId)).map(row => ({ ...row, kind: '계획' })) ?? []), ...(data.plan?.unmatchedRows?.map(row => ({ ...row, kind: '계획 제외' })) ?? []), ...(data.actual?.rows.filter(row => !matchedActualIds.has(row.studentId)).map(row => ({ ...row, kind: '실제' })) ?? []), ...(data.actual?.unmatchedRows?.map(row => ({ ...row, kind: '실제 제외' })) ?? [])];
   const visibleRealIds = filtered.filter(card => !card.isTest).map(card => card.id);
   const stat = { planned: realCards.filter(card => card.plan).length, delayed: realCards.filter(card => card.status.includes('지연')).length, review: realCards.filter(card => ['계획 기준일 확인', '단계 확인', '범위 확인'].includes(card.status)).length };
-  const previewMatched = preview.filter(row => identities.filter(student => student.id === row.studentId || student.name.replace(/\s/g,'') === row.name.replace(/\s/g,'')).length === 1).length;
+  const previewMatched = importResolution.matchedRows.length;
 
   return <div className={styles.page}>
     <div className={styles.banner}>LMS 학생 기본 정보 연동 · 진도 계획과 엑셀 업로드 결과는 현재 브라우저에만 저장됩니다.</div>
@@ -196,9 +257,35 @@ export default function ProgressBoard() {
       <div className={styles.board}><div className={styles.list}>{!filtered.length ? <p className={styles.empty}>조건에 맞는 학생이 없습니다.</p> : filtered.map(card => <div className={styles.studentRow} key={card.id}><input aria-label={`${card.name} 선택`} type="checkbox" disabled={card.isTest} checked={checked.includes(card.id)} onChange={event => setChecked(current => event.target.checked ? [...current, card.id] : current.filter(id => id !== card.id))} /><button type="button" className={selected?.id === card.id ? styles.selected : ''} onClick={() => setSelectedId(card.id)} aria-pressed={selected?.id === card.id}><strong>{card.name}</strong><span>{card.group || '반 미등록'} · {card.plan ? labelFor(card.plan) : card.actual ? `${labelFor(card.actual)} (실제)` : '계획 미등록'}</span><small>{card.status} · 주 {card.weekdays.length}일 {card.weekdaySource === 'lms' ? '(LMS)' : card.weekdaySource === 'local' ? '(로컬 변경)' : '(공통 기본)'}</small></button></div>)}</div>{selected ? <StudentDetail key={selected.id} card={selected} data={data} comparisonDate={comparisonDate} onSaveManual={saveManual} onClearManual={clearManual} onToggleDay={toggleStudentDay} onResetDays={resetStudentDays} /> : <div className={styles.detail}><p>학생을 선택하세요.</p></div>}</div>
     </section>
     <div className={styles.grid}>
-      <section id="progress-upload" className={styles.card}><h2>월간 계획 · 월요일 실제 파일</h2><p>원생ID·현재레벨·현재타임 형식의 엑셀을 올립니다. 현재타임은 기준일의 첫 예정 TIME으로 계산합니다.</p><div className={styles.segment}><button className={mode === 'plan' ? styles.active : ''} onClick={() => setMode('plan')}>월간 계획</button><button className={mode === 'actual' ? styles.active : ''} onClick={() => setMode('actual')}>실제 진도</button></div><label className={styles.field}>기준일 <input type="date" value={date} onChange={event => setDate(event.target.value)} /></label><label className={styles.upload}>엑셀 선택 (.xls / .xlsx / .csv)<input type="file" accept=".xls,.xlsx,.csv" onChange={event => void readFile(event.target.files?.[0])} /></label>{error && <p role="alert" className={styles.error}>{error}</p>}{preview.length > 0 && <div className={styles.preview}><strong>{filename} · {preview.length}행</strong><p>LMS 명단 유일 일치 {previewMatched}명 · 확인 필요 {preview.length - previewMatched}행</p><div className={styles.previewList}>{preview.slice(0, 7).map(row => <div key={row.studentId}>{row.name || row.studentId} · {labelFor(row)}</div>)}{preview.length > 7 && <span>외 {preview.length - 7}행</span>}</div>{warnings.map((warning,index) => <p key={index} className={styles.warning}>{warning}</p>)}<button className={styles.primary} type="button" onClick={commit}>{mode === 'plan' ? '월간 계획 저장' : '실제 진도 저장'}</button></div>}<div className={styles.saved}><span>계획: {data.plan ? `${data.plan.date} · ${data.plan.rows.length}행` : '없음'}</span><span>실제: {data.actual ? `${data.actual.date} · ${data.actual.rows.length}행` : '없음'}</span></div>{(data.planHistory.length > 0 || data.actualHistory.length > 0) && <div className={styles.history}><b>업로드 이력</b><div>{data.planHistory.map(item => <button key={`p-${item.date}`} type="button" onClick={() => setData(current => ({ ...current, plan: item }))}>계획 {item.date}</button>)}{data.actualHistory.map(item => <button key={`a-${item.date}`} type="button" onClick={() => setData(current => ({ ...current, actual: item }))}>실제 {item.date}</button>)}</div></div>}</section>
+      <section id="progress-upload" className={styles.card}>
+        <h2>월간 계획 · 월요일 실제 파일</h2>
+        <p>원생ID·현재레벨·현재타임 형식의 엑셀을 올립니다. 파일 선택 후 학생 연결을 검토하고 아래 적용 버튼을 눌러야 표에 반영됩니다.</p>
+        <div className={styles.segment} role="group" aria-label="업로드 종류">
+          <button type="button" className={mode === 'plan' ? styles.active : ''} onClick={() => setMode('plan')}>월간 계획</button>
+          <button type="button" className={mode === 'actual' ? styles.active : ''} onClick={() => setMode('actual')}>실제 진도</button>
+        </div>
+        <p className={styles.muted}>현재 선택: <strong>{mode === 'plan' ? '월간 계획' : '실제 진도'}</strong> · 업로드 날짜의 진도가 해당 표에 표시됩니다.</p>
+        <label className={styles.field}>기준일 <input type="date" value={date} onChange={event => setDate(event.target.value)} /></label>
+        <label className={styles.upload}>엑셀 선택 (.xls / .xlsx / .csv)<input type="file" accept=".xls,.xlsx,.csv" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void readFile(file); }} /></label>
+        {error && <p role="alert" className={styles.error}>{error}</p>}
+        {saveNotice && <p role="status" className={styles.matchGood}>{saveNotice}. 위 월간 진도표에 반영했습니다.</p>}
+        {preview.length > 0 && <div className={styles.preview}>
+          <strong>{filename} · 유효 진도 {preview.length}행</strong>
+          <p>연결 {previewMatched}명 · 확인 필요 {importResolution.pendingRows.length}행 · 제외 {importResolution.skippedRows.length}행</p>
+          <ImportReview rows={importRows} originalRows={preview} roster={identities} decisions={decisions} choices={choices} pendingIds={importResolution.pendingRows.map(row => row.studentId)}
+            onChoice={(rowId, studentId) => { setChoices(current => ({ ...current, [rowId]: studentId })); setDecision(rowId, undefined); }}
+            onDecision={setDecision} onNameChange={setCorrectedName} />
+          {warnings.map((warning, index) => <p key={index} className={styles.warning}>{warning}</p>)}
+          <button className={styles.primary} type="button" onClick={commit} disabled={importResolution.pendingRows.length > 0 || previewMatched === 0}>
+            {mode === 'plan' ? '월간 계획' : '실제 진도'} {previewMatched}명 표에 적용·저장
+          </button>
+          {importResolution.pendingRows.length > 0 && <p className={styles.muted}>이름 확인이 필요한 {importResolution.pendingRows.length}행을 확정하거나 제외하면 적용할 수 있습니다.</p>}
+        </div>}
+        <div className={styles.saved}><span>계획: {data.plan ? `${data.plan.date} · ${data.plan.rows.length}명` : '없음'}</span><span>실제: {data.actual ? `${data.actual.date} · ${data.actual.rows.length}명` : '없음'}</span></div>
+        {(data.planHistory.length > 0 || data.actualHistory.length > 0) && <div className={styles.history}><b>업로드 이력</b><div>{data.planHistory.map(item => <button key={`p-${item.date}`} type="button" onClick={() => setData(current => ({ ...current, plan: item }))}>계획 {item.date}</button>)}{data.actualHistory.map(item => <button key={`a-${item.date}`} type="button" onClick={() => setData(current => ({ ...current, actual: item }))}>실제 {item.date}</button>)}</div></div>}
+      </section>
       <section className={styles.card}><h2>공통 예비 요일</h2><p>LMS 기본 정보에 수업 요일이 없는 학생에게만 적용합니다. 학생의 기본 요일이 우선합니다.</p><div className={styles.days}>{weekDays.map(day => <button key={day.n} type="button" className={data.weekdays.includes(day.n) ? styles.dayOn : ''} onClick={() => toggleDay(day.n)} aria-pressed={data.weekdays.includes(day.n)}>{day.label}</button>)}</div><p className={styles.muted}>예비 {data.weekdays.length}일/주 · 학생별 로컬 변경은 학생 상세에서 관리</p><div className={styles.volumes}><div><b>Vol 1</b><span>TIME 01–12</span></div><div><b>Vol 2</b><span>TIME 13–24</span></div><div><b>Vol 3</b><span>TIME 25–35</span></div></div><p className={styles.testNote}>Vol 종료 후 다음 수업일에 컴퓨터 테스트와 종이 테스트를 함께 배정합니다.</p></section>
     </div>
-    {unmatched.length > 0 && <section className={styles.card}><h2>엑셀 명단 확인 필요 · {unmatched.length}행</h2><p>동명이인 또는 LMS 명단과 일치하지 않는 행입니다. 자동으로 다른 학생에게 연결하지 않았습니다.</p><div className={styles.studentEntries}>{unmatched.map(row => <div key={`${row.kind}-${row.studentId}`}><b>{row.kind}</b> · {row.name || row.studentId} · {labelFor(row)}</div>)}</div></section>}
+    {unmatched.length > 0 && <section className={styles.card}><h2>엑셀 명단 확인·제외 · {unmatched.length}행</h2><p>LMS 학생과 연결하지 않은 행입니다. 이전 업로드에서 남은 행은 파일을 다시 올려 수정·확정할 수 있습니다.</p><div className={styles.studentEntries}>{unmatched.map(row => <div key={`${row.kind}-${row.studentId}`}><b>{row.kind}</b> · {row.name || row.studentId} · {labelFor(row)}</div>)}</div></section>}
   </div>;
 }

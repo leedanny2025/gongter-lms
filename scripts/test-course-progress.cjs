@@ -6,7 +6,7 @@ const source = fs.readFileSync(path.join(__dirname, '../src/lib/course-progress.
 const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
 const moduleBox = { exports: {} };
 new Function('require', 'module', 'exports', code)(require, moduleBox, moduleBox.exports);
-const { parseProgressWorkbook, makeMonthlyPlan, expectedTimeOn, matchSnapshotRow, getCalendarWeeks } = moduleBox.exports;
+const { parseProgressWorkbook, makeMonthlyPlan, expectedTimeOn, matchSnapshotRow, getCalendarWeeks, exactProgressStudent, suggestProgressStudents, resolveImportRows } = moduleBox.exports;
 const scheduleSource = fs.readFileSync(path.join(__dirname, '../src/lib/schedule-days.ts'), 'utf8');
 const scheduleCode = ts.transpileModule(scheduleSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
 const scheduleModule = { exports: {} };
@@ -39,6 +39,21 @@ assert.equal(weeks.at(-1).end, '2026-10-04');
 const differentIds = { date: '2026-09-02', filename: 'test.xls', rows: [{ ...snapshot.rows[0], studentId: 'excel-01', name: '홍 길 동' }] };
 assert.equal(matchSnapshotRow({ id: 'lms-01', name: '홍길동' }, [{ id: 'lms-01', name: '홍길동' }], differentIds)?.studentId, 'excel-01');
 assert.equal(matchSnapshotRow({ id: 'lms-01', name: '홍길동' }, [{ id: 'lms-01', name: '홍길동' }, { id: 'lms-02', name: '홍길동' }], differentIds), null);
+const roster = [{ id: 'lms-01', name: '홍길동' }, { id: 'lms-02', name: '김하늘' }];
+const importRows = [
+  { ...snapshot.rows[0], studentId: 'excel-01', name: '홍길동' },
+  { ...snapshot.rows[0], studentId: 'excel-02', name: '김하늘 (Sky)' },
+];
+assert.equal(exactProgressStudent(importRows[0], roster)?.id, 'lms-01');
+assert.equal(exactProgressStudent(importRows[1], roster), null);
+assert.equal(suggestProgressStudents(importRows[1].name, roster)[0].id, 'lms-02');
+assert.deepEqual(resolveImportRows(importRows, roster, {}).pendingRows.map(row => row.studentId), ['excel-02']);
+const confirmed = resolveImportRows(importRows, roster, { 'excel-02': { kind: 'match', studentId: 'lms-02' } });
+assert.equal(confirmed.matchedRows.length, 2);
+assert.equal(confirmed.matchedRows[1].studentId, 'lms-02');
+assert.equal(confirmed.matchedRows[1].sourceStudentId, 'excel-02');
+assert.equal(resolveImportRows(importRows, roster, { 'excel-02': { kind: 'match', studentId: 'lms-01' } }).pendingRows.length, 1);
+assert.equal(resolveImportRows(importRows, roster, { 'excel-02': { kind: 'skip' } }).skippedRows.length, 1);
 assert.deepEqual(cleanScheduleDays(['fri', 'mon', 'mon', 'bad', 5]), ['mon', 'fri']);
 assert.deepEqual(numberedScheduleDays(['wed', 'mon']), [1, 3]);
 assert.deepEqual(resolveScheduleDays(undefined, [1, 2, 4, 5], [1, 3, 5]), { days: [1, 2, 4, 5], source: 'lms' });

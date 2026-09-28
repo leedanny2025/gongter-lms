@@ -1,10 +1,11 @@
 import * as XLSX from 'xlsx';
 
-export type ProgressRow = { studentId: string; name: string; courseId: string; time: number; attendance: string; source: string };
+export type ProgressRow = { studentId: string; name: string; courseId: string; time: number; attendance: string; source: string; sourceStudentId?: string };
 export type PlanDay = { date: string; kind: 'lesson' | 'test'; time: number; volume: number };
-export type Snapshot = { date: string; rows: ProgressRow[]; filename: string };
+export type Snapshot = { date: string; rows: ProgressRow[]; filename: string; unmatchedRows?: ProgressRow[] };
 export type ManualPlan = { courseId: string; time: number; date: string };
 export type RosterIdentity = { id: string; name: string };
+export type ImportDecision = { kind: 'match'; studentId: string } | { kind: 'skip' };
 export type ProgressData = { plan?: Snapshot; actual?: Snapshot; planHistory: Snapshot[]; actualHistory: Snapshot[]; manualPlans: Record<string, ManualPlan>; weekdays: number[]; studentWeekdays: Record<string, number[]>; textbook: TextbookEntry[]; tests: VolumeTestEntry[] };
 export type TextbookEntry = { studentId: string; courseId: string; volume: number; targetDate: string; completedDate?: string };
 export type VolumeTestEntry = { studentId: string; courseId: string; volume: number; testDate: string; computerScore: number | null; paperScore: number | null };
@@ -15,6 +16,65 @@ export const VOLUME_ENDS = [12, 24, 35];
 export const emptyProgress = (): ProgressData => ({ weekdays: DEFAULT_WEEKDAYS, studentWeekdays: {}, planHistory: [], actualHistory: [], manualPlans: {}, textbook: [], tests: [] });
 
 export const normalizeStudentName = (name: string) => name.replace(/\s/g, '').toLocaleLowerCase();
+
+export function exactProgressStudent(row: ProgressRow, roster: RosterIdentity[]): RosterIdentity | null {
+  const byId = roster.filter(student => student.id === row.studentId);
+  if (byId.length === 1) return byId[0];
+  const name = normalizeStudentName(row.name);
+  if (!name) return null;
+  const byName = roster.filter(student => normalizeStudentName(student.name) === name);
+  return byName.length === 1 ? byName[0] : null;
+}
+
+function nameDistance(left: string, right: string): number {
+  const previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= left.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= right.length; j++) {
+      current[j] = Math.min(current[j - 1] + 1, previous[j] + 1, previous[j - 1] + (left[i - 1] === right[j - 1] ? 0 : 1));
+    }
+    previous.splice(0, previous.length, ...current);
+  }
+  return previous[right.length];
+}
+
+export function suggestProgressStudents(name: string, roster: RosterIdentity[]): RosterIdentity[] {
+  const full = normalizeStudentName(name);
+  const base = normalizeStudentName(name.replace(/\s*[（(].*?[）)]/g, ''));
+  if (!base) return [];
+  return roster.map(student => {
+    const candidate = normalizeStudentName(student.name);
+    const distance = Math.min(nameDistance(base, candidate), nameDistance(full, candidate));
+    const score = distance / Math.max(base.length, candidate.length, 1);
+    return { student, score };
+  }).filter(item => item.score <= 0.5)
+    .sort((a, b) => a.score - b.score || a.student.name.localeCompare(b.student.name, 'ko'))
+    .slice(0, 3).map(item => item.student);
+}
+
+export function resolveImportRows(rows: ProgressRow[], roster: RosterIdentity[], decisions: Record<string, ImportDecision>) {
+  const matchedRows: ProgressRow[] = [];
+  const skippedRows: ProgressRow[] = [];
+  const pendingRows: ProgressRow[] = [];
+  const usedStudents = new Set<string>();
+  const exactOwners = new Map<string, string>();
+  for (const row of rows) {
+    if (decisions[row.studentId]) continue;
+    const student = exactProgressStudent(row, roster);
+    if (student && !exactOwners.has(student.id)) exactOwners.set(student.id, row.studentId);
+  }
+  for (const row of rows) {
+    const decision = decisions[row.studentId];
+    if (decision?.kind === 'skip') { skippedRows.push(row); continue; }
+    const student = decision?.kind === 'match'
+      ? roster.find(person => person.id === decision.studentId)
+      : exactProgressStudent(row, roster);
+    if (!student || usedStudents.has(student.id) || (exactOwners.has(student.id) && exactOwners.get(student.id) !== row.studentId)) { pendingRows.push(row); continue; }
+    usedStudents.add(student.id);
+    matchedRows.push({ ...row, studentId: student.id, name: student.name, sourceStudentId: row.studentId });
+  }
+  return { matchedRows, skippedRows, pendingRows };
+}
 
 // Excel IDs differ from LMS IDs. Match by ID first, or a name unique in both sources.
 export function matchSnapshotRow(student: RosterIdentity, roster: RosterIdentity[], snapshot?: Snapshot): ProgressRow | null {
@@ -56,6 +116,7 @@ export function parseProgressWorkbook(buffer: ArrayBuffer): { rows: ProgressRow[
     const courseId = level.match(/\b(?:GK|GR)\d{3}\b/)?.[0] || '';
     const time = Number(timeText.match(/(?:TIME\s*)?(\d{1,2})\b/i)?.[1] ?? NaN);
     if (!studentId && !courseId && !timeText) return;
+    if (!timeText) { warnings.push(`${index + 2}행: 현재타임이 비어 있어 제외했습니다.`); return; }
     if (!studentId || !courseId || !Number.isInteger(time) || time < 1 || time > 36) {
       warnings.push(`${index + 2}행: 학생 ID·단계·TIME 중 확인이 필요한 값이 있어 제외했습니다.`);
       return;
