@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useParams } from 'next/navigation';
 import { useStore } from '@/lib/store';
-import { Home, BookOpen, ClipboardCheck, QrCode, ArrowLeft, CalendarClock } from 'lucide-react';
+import { Home, BookOpen, ClipboardCheck, QrCode, ArrowLeft, CalendarClock, TrendingUp } from 'lucide-react';
 
 export default function StudentIdLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -18,6 +18,7 @@ export default function StudentIdLayout({ children }: { children: React.ReactNod
     { href: `/student/${id}`, label: '홈', icon: Home },
     { href: `/student/${id}/homework`, label: '숙제 제출', icon: BookOpen },
     { href: `/student/${id}/tests`, label: '시험 점수', icon: ClipboardCheck },
+    { href: `/student/${id}/progress`, label: '나의 진도', icon: TrendingUp },
     { href: `/student/${id}/attendance`, label: '출석 체크', icon: QrCode },
     { href: `/student/${id}/makeup`, label: '보충신청', icon: CalendarClock, badge: pendingMakeup },
   ];

@@ -197,7 +197,7 @@ function StudentScoreModal({ student, onClose }: {
 }) {
   const { state, dispatch } = useStore();
 
-  const records = state.testRecords.filter(t => t.studentId === student.id);
+  const records = state.testRecords.filter(t => t.studentId === student.id && t.kind !== 'course-progress');
   const sorted = [...records].sort((a, b) => b.date.localeCompare(a.date));
   const confirmed = sorted.filter(r => r.status === 'confirmed' && r.score !== null);
   const avg = confirmed.length > 0
@@ -401,7 +401,7 @@ export default function TestsPage() {
   });
   const classGroups = ['전체', ...new Set(state.students.map(s => s.classGroup))];
 
-  const weekRecords = state.testRecords.filter(t =>
+  const weekRecords = state.testRecords.filter(t => t.kind !== 'course-progress' &&
     (t.week === viewWeek || viewWeekDates.includes(t.date)) &&
     (classFilter === '전체' || state.students.find(s => s.id === t.studentId)?.classGroup === classFilter));
   const records = weekRecords.filter(t => filter === 'all' || t.status === filter);

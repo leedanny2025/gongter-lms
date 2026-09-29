@@ -20,7 +20,7 @@ export default function StudentTestPage() {
   const student = state.students.find(s => s.id === id);
   const [selectedWeek, setSelectedWeek] = useSelectedWeek();
   const week = selectedWeek;
-  const myTests = state.testRecords.filter(t => t.studentId === id);
+  const myTests = state.testRecords.filter(t => t.studentId === id && t.kind !== 'course-progress');
   const latestTest = myTests[myTests.length - 1];
 
   const [step, setStep] = useState<SubmitStep>('form');

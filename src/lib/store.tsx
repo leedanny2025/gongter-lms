@@ -397,7 +397,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       case 'SET_ATTITUDE_SETTINGS':
         fbSet('lms/settings/attitudeDollar', action.payload); break;
       case 'ADD_TEST':
-        fbSet(`lms/tests/${action.payload.id}`, action.payload); sheetsSync.test(action.payload); break;
+        fbSet(`lms/tests/${action.payload.id}`, action.payload);
+        if (action.payload.kind !== 'course-progress') sheetsSync.test(action.payload);
+        break;
       case 'UPDATE_TEST':
         fbSet(`lms/tests/${action.payload.id}`, action.payload); break;
       case 'CONFIRM_TEST': {

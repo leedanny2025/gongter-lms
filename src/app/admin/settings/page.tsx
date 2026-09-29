@@ -247,7 +247,7 @@ export default function SettingsPage() {
             {
               label: '시험 점수',
               color: '#f59e0b',
-              fn: () => downloadCSV('시험점수.csv', state.testRecords.map(t => ({
+              fn: () => downloadCSV('시험점수.csv', state.testRecords.filter(t => t.kind !== 'course-progress').map(t => ({
                 학생: t.studentName, 시험명: t.subject, 날짜: t.date,
                 점수: t.score ?? '', 만점: t.maxScore,
                 상태: STATUS_KO[t.status] || t.status,

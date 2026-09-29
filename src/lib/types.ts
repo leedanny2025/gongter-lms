@@ -63,6 +63,15 @@ export interface TestRecord {
   week: string;
   date: string;
   day?: string;
+  // Separate course-progress submissions from weekly tests and reward calculations.
+  kind?: 'course-progress';
+  courseId?: string;
+  time?: number;
+  volume?: 1 | 2 | 3;
+  computerScore?: number | null;
+  paperScore?: number | null;
+  submittedAt?: string;
+  reviewNote?: string;
 }
 
 export interface MakeupRequest {

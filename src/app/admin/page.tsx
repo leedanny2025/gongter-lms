@@ -330,7 +330,7 @@ export default function AdminDashboard() {
   });
 
   const weekHW = state.dayHomeworks.filter(h => h.week === week);
-  const weekTests = state.testRecords.filter(t => weekDates.includes(t.date));
+  const weekTests = state.testRecords.filter(t => t.kind !== 'course-progress' && weekDates.includes(t.date));
   const weekAtt = state.attendanceRecords.filter(a => weekDates.includes(a.date));
   const todayAtt = state.attendanceRecords.filter(a => a.date === todayStr);
 

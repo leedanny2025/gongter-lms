@@ -1,10 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { initialData } from '@/lib/mockData';
 
 const SB_URL = process.env.SUPABASE_URL || '';
 const SB_KEY = process.env.SUPABASE_KEY || '';
 const FB_URL = 'https://gongteo--lms-default-rtdb.firebaseio.com';
 
 const TABLES = ['students', 'attendance', 'homework', 'tests', 'attitude', 'conditions', 'makeup', 'settings'];
+const mockMode = process.env.NODE_ENV !== 'production' && process.env.LMS_MOCK_MODE === '1';
+let mockDb: Record<string, Record<string, unknown>> | null = null;
+
+function developmentDb() {
+  if (!mockDb) {
+    const byId = (items: { id: string }[]) => Object.fromEntries(items.map(item => [item.id, item]));
+    mockDb = {
+      students: byId(initialData.students), attendance: byId(initialData.attendanceRecords),
+      homework: byId(initialData.dayHomeworks), tests: byId(initialData.testRecords),
+      attitude: byId(initialData.attitudeRecords), conditions: byId(initialData.dollarConditions),
+      makeup: byId(initialData.makeupRequests), settings: { attitudeDollar: initialData.attitudeDollarSettings },
+      reports: {}, awardRecords: {}, shopItems: byId(initialData.shopItems), purchases: byId(initialData.purchases),
+    };
+  }
+  return mockDb;
+}
 
 function sbHeaders(extra?: Record<string, string>) {
   return {
@@ -22,6 +39,12 @@ async function fbFallback(path: string) {
 
 export async function GET(req: NextRequest) {
   const path = new URL(req.url).searchParams.get('path') || 'lms';
+
+  if (mockMode) {
+    const parts = path.split('/').filter(Boolean);
+    const db = developmentDb();
+    return NextResponse.json(parts.length <= 1 ? db : parts.length === 2 ? db[parts[1]] ?? null : db[parts[1]]?.[parts[2]] ?? null);
+  }
 
   if (!SB_URL) return fbFallback(path);
 
@@ -58,6 +81,16 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const body = await req.json();
   const { path, data, method } = body;
+
+  if (mockMode) {
+    const parts = typeof path === 'string' ? path.split('/').filter(Boolean) : [];
+    if (parts.length !== 3 || parts[0] !== 'lms') return NextResponse.json({ ok: false }, { status: 400 });
+    const db = developmentDb();
+    db[parts[1]] ??= {};
+    if (method === 'DELETE') delete db[parts[1]][parts[2]];
+    else db[parts[1]][parts[2]] = data;
+    return NextResponse.json({ ok: true });
+  }
 
   const fbWrite = async () => {
     const res = await fetch(`${FB_URL}/${path}.json`, {

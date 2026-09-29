@@ -7,6 +7,7 @@ import { getWeeklyProgress as calculateWeeklyProgress } from '@/lib/weekly-progr
 import { useStore } from '@/lib/store';
 import { getWeekKey, localDateStr, getWeekDateRange, koreanDateStr } from '@/lib/utils';
 import { BookOpen, ClipboardCheck, Calendar, CheckCircle, XCircle, Clock, TrendingUp, Award } from 'lucide-react';
+import type { HomeworkDay } from '@/lib/types';
 
 export default function StudentDashboard() {
   const params = useParams();
@@ -21,7 +22,7 @@ export default function StudentDashboard() {
   const todayStr = koreanDateStr();
 
   const weekHomework = state.dayHomeworks.filter(h => h.studentId === id && h.week === week);
-  const weekTests = state.testRecords.filter(t => t.studentId === id && t.week === week);
+  const weekTests = state.testRecords.filter(t => t.studentId === id && t.week === week && t.kind !== 'course-progress');
   const weekAttendance = state.attendanceRecords.filter(a => a.studentId === id && a.date >= progress.range.start && a.date <= progress.range.end);
   const todayAttendance = state.attendanceRecords.find(a => a.studentId === id && a.date === todayStr);
 
@@ -45,9 +46,9 @@ export default function StudentDashboard() {
     const hw = state.dayHomeworks.find(h =>
       h.studentId === id &&
       h.week === week &&
-      h.day === (todayScheduled as any)
+      h.day === (todayScheduled as HomeworkDay)
     );
-    const test = state.testRecords.find(t => t.studentId === id && t.date === todayStr);
+    const test = state.testRecords.find(t => t.studentId === id && t.date === todayStr && t.kind !== 'course-progress');
 
     return {
       attendance: att,
@@ -74,9 +75,9 @@ export default function StudentDashboard() {
       const hw = state.dayHomeworks.find(h =>
         h.studentId === id &&
         h.week === week &&
-        h.day === (scheduledDay as any)
+        h.day === (scheduledDay as HomeworkDay)
       );
-      const test = state.testRecords.find(t => t.studentId === id && t.date === dateStr);
+      const test = state.testRecords.find(t => t.studentId === id && t.date === dateStr && t.kind !== 'course-progress');
 
       const dayName = ['일', '월', '화', '수', '목', '금', '토'][taskDate.getDay()];
 
@@ -160,6 +161,8 @@ export default function StudentDashboard() {
           </div>
         </div>
       )}
+
+      <Link href={`/student/${id}/progress`} style={{ display: 'block', background: '#eef2ff', border: '1px solid #c7d2fe', borderRadius: 16, padding: 18, textDecoration: 'none', color: '#1e1b4b', marginTop: 16 }}><strong>📈 나의 컴퓨터 진도 · 단계별 시험</strong><div style={{ fontSize: 13, marginTop: 5, color: '#3730a3' }}>현재 TIME과 컴퓨터·종이 시험 점수를 제출하고 선생님 확인 상태를 볼 수 있어요 →</div></Link>
 
       {/* 주간 진행 상황 표 */}
       {weeklyProgress.length > 0 && (

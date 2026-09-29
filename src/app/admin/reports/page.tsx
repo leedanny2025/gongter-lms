@@ -430,7 +430,7 @@ function WeeklyReport({ studentId, week, sections, printRef }: {
   const { label: weekLabel, start, end } = getWeekDateRange(week);
   const attRecs = state.attendanceRecords.filter(r => r.studentId === studentId && weekOfDate(r.date) === week);
   const hwRecs = state.dayHomeworks.filter(h => h.studentId === studentId && h.week === week);
-  const testRecs = state.testRecords.filter(t => t.studentId === studentId && t.week === week);
+  const testRecs = state.testRecords.filter(t => t.kind !== 'course-progress' && t.studentId === studentId && t.week === week);
   const attitudeRecs = state.attitudeRecords.filter(a => a.studentId === studentId && a.week === week);
   const scheduledDays = (student.scheduleDays && student.scheduleDays.length > 0)
     ? student.scheduleDays
@@ -662,7 +662,7 @@ function MonthlyReport({ studentId, monthKey, sections, printRef }: {
   const weekData = weeks.map(week => {
     const att = state.attendanceRecords.filter(r => r.studentId === studentId && weekOfDate(r.date) === week);
     const hw = state.dayHomeworks.filter(h => h.studentId === studentId && h.week === week);
-    const tests = state.testRecords.filter(t => t.studentId === studentId && t.week === week);
+    const tests = state.testRecords.filter(t => t.kind !== 'course-progress' && t.studentId === studentId && t.week === week);
     const attitude = state.attitudeRecords.filter(a => a.studentId === studentId && a.week === week);
     const presentDays = att.filter(r => r.status === 'present' || r.status === 'late').length;
     const hwDone = hw.filter(h => h.status === 'confirmed' || h.status === 'approved').length;
