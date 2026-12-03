@@ -1,4 +1,5 @@
 import type { HolidayDecision } from './course-progress';
+import { isBookProgressSubmission } from './course-progress-record';
 import { koreanHoliday } from './korean-holidays';
 
 export const VOLUME_ENDS = [
@@ -72,6 +73,48 @@ export function progressPosition(computerTime: number | null, bookTime: number |
   if (computerTime === null) return bookTime;
   if (!sameCourse || bookTime === null) return computerTime;
   return Math.min(computerTime, bookTime);
+}
+
+export type ExamSourceRecord = {
+  studentId: string;
+  status?: string;
+  subject?: string;
+  time: number;
+  courseId: string;
+  bookCourseId?: string | null;
+  bookTime?: number | null;
+  date: string;
+  submittedAt?: string;
+  confirmedAt?: string;
+};
+
+// Latest confirmed computer TIME, held back by an approved book TIME on the same course.
+// Pending and rejected submissions do not move the exam date.
+export function confirmedProgressTime(records: ExamSourceRecord[], studentId: string) {
+  const confirmed = records
+    .filter(record => record.studentId === studentId && record.status === 'confirmed')
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.confirmedAt ?? b.submittedAt ?? '').localeCompare(a.confirmedAt ?? a.submittedAt ?? ''));
+  const computer = confirmed.find(record => !isBookProgressSubmission(record)) ?? null;
+  const book = confirmed.find(record => record.bookTime != null) ?? null;
+  const sameCourse = !computer || !book || (book.bookCourseId || book.courseId) === computer.courseId;
+  return progressPosition(computer?.time ?? null, book?.bookTime ?? null, sameCourse);
+}
+
+export function examsForStudent(input: {
+  today: string;
+  records: ExamSourceRecord[];
+  studentId: string;
+  weekdays: number[];
+  holidayDecisions?: Record<string, HolidayDecision>;
+  absenceDates?: string[];
+}) {
+  return estimateVolumeExams({
+    today: input.today,
+    currentTime: confirmedProgressTime(input.records, input.studentId),
+    weekdays: input.weekdays,
+    holidayDecisions: input.holidayDecisions,
+    absenceDates: input.absenceDates,
+  });
 }
 
 export function examLabel(exam: VolumeExam) {

@@ -53,7 +53,12 @@ export function useSharedCalendar() {
       } catch { localHolidays = {}; }
       setHolidays(Object.keys(remoteHolidays).length ? remoteHolidays : localHolidays);
       const plan = planNode as Partial<ProgressData> | null;
-      setPlans(plan && Array.isArray(plan.weekdays) ? { ...emptyProgress(), ...plan } : null);
+      let localPlans: ProgressData | null = null;
+      try {
+        const saved = JSON.parse(localStorage.getItem('gongter-lms-progress-v1') || 'null') as Partial<ProgressData> | null;
+        localPlans = saved && Array.isArray(saved.weekdays) ? { ...emptyProgress(), ...saved } : null;
+      } catch { localPlans = null; }
+      setPlans(plan && Array.isArray(plan.weekdays) ? { ...emptyProgress(), ...plan } : localPlans);
     });
     return () => { cancel = true; };
   }, []);

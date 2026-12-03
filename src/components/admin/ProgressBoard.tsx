@@ -6,7 +6,9 @@ import { koreanHolidaysBetween } from '@/lib/korean-holidays';
 import { numberedScheduleDays, resolveScheduleDays } from '@/lib/schedule-days';
 import { useStore } from '@/lib/store';
 import { isBookProgressSubmission, isCourseProgressRecord, volumeForTime, type CourseProgressRecord } from '@/lib/course-progress-record';
-import { estimateVolumeExams, progressPosition } from '@/lib/exam-schedule';
+import { examsForStudent } from '@/lib/exam-schedule';
+import { mondayOf } from '@/lib/weekly-schedule';
+import WeeklySchedule from './WeeklySchedule';
 import { useSharedCalendar } from '@/lib/use-shared-calendar';
 import type { PlannedAbsence } from '@/lib/types';
 import { progressAtRecordDate, textbookDifference } from '@/lib/course-progress-overview';
@@ -153,6 +155,8 @@ function MonthlyProgressTable({ cards, data, approvedRecords, absences, month, o
 }) {
   const [holidayOpen, setHolidayOpen] = useState(false);
   const [closedDate, setClosedDate] = useState(today());
+  const [range, setRange] = useState<'week' | 'month'>('month');
+  const [weekStart, setWeekStart] = useState(() => mondayOf(today()));
   const endDate = getPlanCoverageEnd(month);
   const currentDate = today();
   const coverageStart = getCalendarWeeks(month, true)[0]?.start ?? `${month}-01`;
@@ -219,9 +223,7 @@ function MonthlyProgressTable({ cards, data, approvedRecords, absences, month, o
       return recorded ? [{ date, courseId: recorded.courseId, time: recorded.time }] : [];
     });
     const absenceDates = absences.filter(item => item.studentId === card.id && item.status !== 'rejected').map(item => item.date);
-    const sameCourse = !actual || !book || (book.bookCourseId || book.courseId) === actual.courseId;
-    const position = progressPosition(actual?.time ?? null, book?.bookTime ?? null, sameCourse);
-    const exams = estimateVolumeExams({ today: currentDate, currentTime: position, weekdays: card.weekdays, holidayDecisions: data.holidayDecisions, absenceDates });
+    const exams = examsForStudent({ today: currentDate, records: approvedRecords, studentId: card.id, weekdays: card.weekdays, holidayDecisions: data.holidayDecisions, absenceDates });
     return {
       id: card.id, name: card.name, group: card.group, weekdays: card.weekdays, timeline, planCourseId: plan?.courseId ?? null,
       actuals, expected: compared.expected, actualTime: actual?.time ?? null, actualCourseId: actual?.courseId ?? null, actualDate,
@@ -231,7 +233,16 @@ function MonthlyProgressTable({ cards, data, approvedRecords, absences, month, o
     };
   });
 
-  return <MonthlyProgressGrid
+  const rangeSwitch = <div className={styles.rangeSwitch} role="tablist" aria-label="일정 범위">
+    <button type="button" role="tab" id="progress-range-week" aria-controls="progress-range-panel" aria-selected={range === 'week'} onClick={() => setRange('week')}>주간</button>
+    <button type="button" role="tab" id="progress-range-month" aria-controls="progress-range-panel" aria-selected={range === 'month'} onClick={() => setRange('month')}>월간</button>
+  </div>;
+  return <>
+    {rangeSwitch}
+    {range === 'week' ? <div id="progress-range-panel" role="tabpanel" aria-labelledby="progress-range-week">
+      <WeeklySchedule monday={weekStart} today={currentDate} rows={rows} holidayDecisions={data.holidayDecisions} onWeekChange={setWeekStart} />
+    </div> : <div id="progress-range-panel" role="tabpanel" aria-labelledby="progress-range-month">
+    <MonthlyProgressGrid
     month={month} today={currentDate} rows={rows} weekdays={scheduledDays} holidayDecisions={data.holidayDecisions}
     extraDates={extraDates} makeupDates={makeupDates} onMonthChange={onMonthChange} onSelect={onSelect}
     holidayOpen={holidayOpen} onToggleHoliday={() => setHolidayOpen(open => !open)}
@@ -243,7 +254,9 @@ function MonthlyProgressTable({ cards, data, approvedRecords, absences, month, o
       </form>
     </>}
     renderAbsenceTools={studentId => <AbsenceTools studentId={studentId} name={cards.find(card => card.id === studentId)?.name ?? ''} absences={absences.filter(item => item.studentId === studentId)} onAdd={onAddAbsence} onUpdate={onUpdateAbsence} />}
-  />;
+    />
+    </div>}
+  </>;
 }
 
 
@@ -407,27 +420,28 @@ export default function ProgressBoard() {
     persist({ ...data, holidayDecisions });
   }
 
+  const viewData = { ...data, holidayDecisions: calendar.holidays ?? data.holidayDecisions };
   const identities = roster;
   const importRows = preview.map(row => ({ ...row, name: nameCorrections[row.studentId] ?? row.name }));
   const importResolution = resolveImportRows(importRows, identities, decisions);
   const cards: StudentCard[] = identities.map(student => {
-    const manual = data.manualPlans[student.id];
-    const excelPlan = matchSnapshotRow(student, identities, data.plan);
-    const excelActual = matchSnapshotRow(student, identities, data.actual);
+    const manual = viewData.manualPlans[student.id];
+    const excelPlan = matchSnapshotRow(student, identities, viewData.plan);
+    const excelActual = matchSnapshotRow(student, identities, viewData.actual);
     const latestApproved = approvedRecords.filter(record => record.studentId === student.id && !isBookProgressSubmission(record)).sort((a, b) => b.date.localeCompare(a.date) || (b.confirmedAt || '').localeCompare(a.confirmedAt || ''))[0];
-    const excelActualDate = excelActual ? data.actual?.date ?? '' : '';
+    const excelActualDate = excelActual ? viewData.actual?.date ?? '' : '';
     const useApproval = latestApproved && latestApproved.date >= excelActualDate;
     const actual = useApproval ? { studentId: student.id, name: student.name, courseId: latestApproved.courseId, time: latestApproved.time, attendance: '', source: '교사 승인' } : excelActual;
     const actualDate = useApproval ? latestApproved.date : excelActualDate;
     const plan = manual ? { studentId: student.id, name: student.name, courseId: manual.courseId, time: manual.time, attendance: '', source: '수동 계획' } : excelPlan;
-    const startDate = manual?.date ?? (excelPlan ? data.plan?.date : undefined) ?? '';
+    const startDate = manual?.date ?? (excelPlan ? viewData.plan?.date : undefined) ?? '';
     const basicDays = numberedScheduleDays(student.scheduleDays);
-    const resolved = resolveScheduleDays(data.studentWeekdays[student.id] ?? (excelPlan ? data.studentWeekdays[excelPlan.studentId] : undefined), basicDays, data.weekdays);
+    const resolved = resolveScheduleDays(viewData.studentWeekdays[student.id] ?? (excelPlan ? viewData.studentWeekdays[excelPlan.studentId] : undefined), basicDays, viewData.weekdays);
     const schedule = weekDays.filter(day => resolved.days.includes(day.n)).map(day => ({
       day: day.label,
       time: student.scheduleTimes?.[day.key] || (!student.scheduleTimes && basicDays.includes(day.n) ? student.scheduleTime || '' : ''),
     }));
-    return { id: student.id, name: student.name, group: student.classGroup, isTest: false, plan, actual, actualDate, startDate, planSource: manual ? 'manual' : excelPlan ? 'excel' : 'none', weekdays: resolved.days, schedule, weekdaySource: resolved.source, status: classify(plan, actual, startDate, actualDate || today(), resolved.days, data.holidayDecisions) };
+    return { id: student.id, name: student.name, group: student.classGroup, isTest: false, plan, actual, actualDate, startDate, planSource: manual ? 'manual' : excelPlan ? 'excel' : 'none', weekdays: resolved.days, schedule, weekdaySource: resolved.source, status: classify(plan, actual, startDate, actualDate || today(), resolved.days, viewData.holidayDecisions) };
   });
   const groups = [...new Set(roster.map(student => student.classGroup).filter(Boolean))].sort();
   const filtered = cards.filter(card => {
@@ -457,7 +471,7 @@ export default function ProgressBoard() {
       </div>
     </header>
     <div hidden={pageTab !== 'monthly'}>
-      <MonthlyProgressTable cards={cards} data={data} approvedRecords={approvedRecords} absences={calendar.absences} month={tableMonth} onMonthChange={setTableMonth} onSelect={id => { setGroup('all'); setFilter('all'); setQuery(''); setSelectedId(id); }} onHolidayDecision={setHolidayDecision} onAddAbsence={addAbsence} onUpdateAbsence={updateAbsence} />
+      <MonthlyProgressTable cards={cards} data={viewData} approvedRecords={approvedRecords} absences={calendar.absences} month={tableMonth} onMonthChange={setTableMonth} onSelect={id => { setGroup('all'); setFilter('all'); setQuery(''); setSelectedId(id); }} onHolidayDecision={setHolidayDecision} onAddAbsence={addAbsence} onUpdateAbsence={updateAbsence} />
     </div>
     <section className={styles.card} hidden={pageTab !== 'students'}><div className={styles.sectionHead}><div><h2>학생 전체 목록</h2><p>LMS 학생 {roster.length}명 · 수업 요일은 학생 기본 정보에서 불러옵니다.</p></div><button type="button" className={styles.refreshButton} onClick={() => void refresh()}>기본 정보 새로고침</button></div>
       <div className={styles.toolbar}><input aria-label="학생 검색" placeholder="이름·반·단계 검색" value={query} onChange={event => setQuery(event.target.value)} /><select aria-label="반 필터" value={group} onChange={event => setGroup(event.target.value)}><option value="all">전체 반</option>{groups.map(value => <option key={value}>{value}</option>)}</select><select aria-label="상태 필터" value={filter} onChange={event => setFilter(event.target.value as Filter)}><option value="all">전체 상태</option><option value="unplanned">계획 미등록</option><option value="on-track">계획대로</option><option value="delayed">지연</option><option value="ahead">앞섬</option><option value="review">확인 필요</option></select></div>

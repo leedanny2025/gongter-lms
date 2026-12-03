@@ -4,10 +4,10 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { getWeekKey, koreanDateStr } from '@/lib/utils';
-import { isBookProgressSubmission, isCourseProgressRecord, parseScore, validProgress, volumeForTime } from '@/lib/course-progress-record';
+import { isCourseProgressRecord, parseScore, validProgress, volumeForTime } from '@/lib/course-progress-record';
 import type { CourseProgressRecord } from '@/lib/course-progress-record';
-import { estimateVolumeExams, examLabel, progressPosition } from '@/lib/exam-schedule';
-import { numberedScheduleDays } from '@/lib/schedule-days';
+import { examsForStudent, examLabel } from '@/lib/exam-schedule';
+import { numberedScheduleDays, resolveScheduleDays } from '@/lib/schedule-days';
 import { useSharedCalendar } from '@/lib/use-shared-calendar';
 import styles from './progress.module.css';
 
@@ -109,13 +109,16 @@ export default function StudentProgressPage() {
   }
 
   if (!student) return <div className={styles.panel}>학생 정보를 찾을 수 없습니다.</div>;
-  const computer = records.find(record => record.status === 'confirmed' && !isBookProgressSubmission(record));
-  const bookRecord = records.find(record => record.status === 'confirmed' && record.bookTime != null);
-  const sameCourse = !computer || !bookRecord || (bookRecord.bookCourseId || bookRecord.courseId) === computer.courseId;
-  const exams = estimateVolumeExams({
+  const weekdays = resolveScheduleDays(
+    calendar.plans?.studentWeekdays?.[id],
+    numberedScheduleDays(student.scheduleDays),
+    calendar.plans?.weekdays?.length ? calendar.plans.weekdays : [1, 3, 5],
+  ).days;
+  const exams = examsForStudent({
     today: koreanDateStr(),
-    currentTime: progressPosition(computer?.time ?? null, bookRecord?.bookTime ?? null, sameCourse),
-    weekdays: numberedScheduleDays(student.scheduleDays).length ? numberedScheduleDays(student.scheduleDays) : [1, 3, 5],
+    records,
+    studentId: id,
+    weekdays,
     holidayDecisions: calendar.holidays ?? {},
     absenceDates: calendar.absences.filter(item => item.studentId === id && item.status !== 'rejected').map(item => item.date),
   });

@@ -27,7 +27,7 @@ Module.prototype.require = function patched(id) {
   return original.apply(this, arguments);
 };
 
-const { estimateVolumeExams, isStudyDay, progressPosition } = loadTs(path.join(__dirname, '../src/lib/exam-schedule.ts'));
+const { estimateVolumeExams, examsForStudent, isStudyDay, progressPosition } = loadTs(path.join(__dirname, '../src/lib/exam-schedule.ts'));
 const weekdays = [1, 3, 5];
 
 const december = estimateVolumeExams({ today: '2026-12-23', currentTime: 11, weekdays });
@@ -59,6 +59,24 @@ const lunar = estimateVolumeExams({ today: '2026-02-13', currentTime: 12, weekda
 assert.notEqual(lunar.find(item => item.volume === 1).date, '2026-02-16');
 assert.equal(isStudyDay('2026-02-16', weekdays, {}, new Set()), false);
 assert.equal(isStudyDay('2026-09-25', weekdays, {}, new Set()), false);
+
+const kimCheolsu = {
+  today: '2026-12-03', currentTime: 3, weekdays,
+  absenceDates: ['2026-12-09'], holidayDecisions: { '2026-12-28': { kind: 'closed' } },
+};
+const bothSkips = estimateVolumeExams(kimCheolsu);
+assert.deepEqual(bothSkips.map(item => item.date), ['2027-01-04', '2027-02-01', '2027-03-03']);
+const absenceOnly = estimateVolumeExams({ today: '2026-12-03', currentTime: 3, weekdays, absenceDates: ['2026-12-09'] });
+assert.deepEqual(absenceOnly.map(item => item.date), ['2026-12-30', '2027-01-29', '2027-02-26']);
+const shared = examsForStudent({
+  today: '2026-12-03', studentId: 'student-001', weekdays,
+  holidayDecisions: kimCheolsu.holidayDecisions, absenceDates: kimCheolsu.absenceDates,
+  records: [
+    { studentId: 'student-001', status: 'confirmed', subject: '컴퓨터 진도', courseId: 'GK003', time: 3, date: '2026-12-03' },
+    { studentId: 'student-001', status: 'pending', subject: '책 진도', courseId: 'GK003', time: 1, bookTime: 1, date: '2026-12-03' },
+  ],
+});
+assert.deepEqual(shared.map(item => item.date), bothSkips.map(item => item.date));
 
 assert.equal(progressPosition(29, 27, true), 27);
 assert.equal(progressPosition(29, 31, true), 29);
