@@ -5,7 +5,7 @@ export { normalizeStudentName } from './student-name';
 
 export type ProgressRow = { studentId: string; name: string; courseId: string; time: number; attendance: string; source: string; sourceStudentId?: string };
 export type PlanDay = { date: string; kind: 'lesson' | 'test'; time: number; volume: number; makeupFor?: string };
-export type HolidayDecision = { kind: 'class' | 'makeup'; makeupDate?: string };
+export type HolidayDecision = { kind: 'class' | 'makeup' | 'closed'; makeupDate?: string };
 export type Snapshot = { date: string; rows: ProgressRow[]; filename: string; unmatchedRows?: ProgressRow[]; scheduleDays?: number[] };
 export type ManualPlan = { courseId: string; time: number; date: string };
 export type RosterIdentity = { id: string; name: string };
@@ -202,7 +202,8 @@ export function makeMonthlyPlan(startDate: string, startTime: number, weekdays: 
     makeupByDate.set(decision.makeupDate, [...(makeupByDate.get(decision.makeupDate) ?? []), holidayDate]);
   }
   for (let day = startDate; day <= endDate; day = addDay(day)) {
-    const regularClass = weekdays.includes(new Date(`${day}T12:00:00`).getDay()) && (!koreanHoliday(day) || holidayDecisions[day]?.kind === 'class');
+    const decision = holidayDecisions[day];
+    const regularClass = weekdays.includes(new Date(`${day}T12:00:00`).getDay()) && decision?.kind !== 'closed' && (!koreanHoliday(day) || decision?.kind === 'class');
     const slots = [...(regularClass ? [undefined] : []), ...(makeupByDate.get(day) ?? [])];
     for (const makeupFor of slots) {
       if (testVolume && VOLUME_ENDS[testVolume - 1] === nextTime - 1) {

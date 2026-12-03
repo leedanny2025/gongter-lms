@@ -11,6 +11,7 @@ export default function ProgressApproval() {
   const records = state.testRecords.filter(isCourseProgressRecord).sort((a, b) => (b.submittedAt || b.date).localeCompare(a.submittedAt || a.date));
   const pending = records.filter(record => record.status === 'pending');
   const approved = records.filter(record => record.status === 'confirmed');
+  const rejected = records.filter(record => record.status === 'rejected');
   const [selectedId, setSelectedId] = useState('');
   const [studentId, setStudentId] = useState('');
   const [courseId, setCourseId] = useState('GK003');
@@ -36,7 +37,7 @@ export default function ProgressApproval() {
     setSelectedId(''); setStudentId(''); setCourseId('GK003'); setTime('3'); setBookCourseId('GK003'); setBookTime('');
     setComputerScore(''); setPaperScore(''); setUnitAssessmentScore(''); setReviewNote(''); setError('');
   }
-  function save(approve: boolean) {
+  function save(approve: boolean, reject = false) {
     const student = state.students.find(item => item.id === studentId);
     const normalizedCourse = courseId.trim().toUpperCase();
     const nextTime = Number(time);
@@ -54,23 +55,24 @@ export default function ProgressApproval() {
       courseId: normalizedCourse, time: nextTime, volume: volumeForTime(nextTime),
       bookCourseId: nextBookTime === null ? null : normalizedBookCourse, bookTime: nextBookTime,
       computerScore: computer, paperScore: paper, unitAssessmentScore: unitAssessment, reviewNote: reviewNote.trim(),
-      subject: '컴퓨터 진도 · 단계별 시험', score: null, maxScore: 100,
+      subject: selected?.subject === '책 진도' ? '책 진도' : '컴퓨터 진도 · 단계별 시험', score: null, maxScore: 100,
       submittedByStudent: selected?.submittedByStudent ?? false,
-      status: approve ? 'confirmed' : 'pending',
+      status: reject ? 'rejected' : approve ? 'confirmed' : 'pending',
       confirmedAt: approve ? new Date().toISOString() : undefined,
       week: selected?.week || getWeekKey(), date: selected?.date || koreanDateStr(),
       submittedAt: selected?.submittedAt || new Date().toISOString(),
     };
     dispatch({ type: selected ? 'UPDATE_TEST' : 'ADD_TEST', payload: record });
     reset();
-    setNotice(approve ? `${student.name} 학생 기록을 확정했습니다.` : '수정 내용을 승인 대기 상태로 저장했습니다.');
+    setNotice(reject ? `${student.name} 학생 기록을 거절했습니다.` : approve ? `${student.name} 학생 기록을 확정했습니다.` : '수정 내용을 승인 대기 상태로 저장했습니다.');
   }
   return <section className={styles.panel} aria-label="학생 진도와 단계별 시험 승인">
     <div className={styles.heading}><div><span>TEACHER REVIEW</span><h2>학생 진도 · 단계별 시험 승인</h2><p>학생 제출은 승인 전까지 최종 진도에 반영되지 않습니다. 시험 점수는 100점 만점으로 기록합니다.</p></div><strong>{pending.length}건 대기</strong></div>
     <div className={styles.layout}>
       <div className={styles.list}>
-        <h3>승인 대기</h3>{pending.length ? pending.map(record => <button type="button" key={record.id} className={selectedId === record.id ? styles.selected : ''} onClick={() => choose(record)}><strong>{record.studentName} · 컴퓨터 {record.courseId} TIME {String(record.time).padStart(2, '0')}</strong><small>책 {record.bookTime != null ? `${record.bookCourseId || record.courseId} TIME ${String(record.bookTime).padStart(2, '0')}` : '—'} · 시험 컴퓨터 {record.computerScore ?? '—'} / 종이 {record.paperScore ?? '—'} / 단원 평가 {record.unitAssessmentScore ?? '—'}점 · {record.date}</small></button>) : <p>대기 중인 제출이 없습니다.</p>}
-        <h3>확정 기록 · {approved.length}건</h3>{approved.map(record => <button type="button" key={record.id} className={selectedId === record.id ? styles.selected : ''} onClick={() => choose(record)}><strong>{record.studentName} · 컴퓨터 {record.courseId} TIME {String(record.time).padStart(2, '0')}</strong><small>책 {record.bookTime != null ? `${record.bookCourseId || record.courseId} TIME ${String(record.bookTime).padStart(2, '0')}` : '—'} · 시험 컴퓨터 {record.computerScore ?? '—'} / 종이 {record.paperScore ?? '—'} / 단원 평가 {record.unitAssessmentScore ?? '—'}점 · {record.date}</small></button>)}
+        <h3>승인 대기</h3>{pending.length ? pending.map(record => <button type="button" key={record.id} className={selectedId === record.id ? styles.selected : ''} onClick={() => choose(record)}><strong>{record.studentName} · {record.subject === '책 진도' ? `책 ${record.bookCourseId || record.courseId} TIME ${String(record.bookTime ?? record.time).padStart(2, '0')}` : `컴퓨터 ${record.courseId} TIME ${String(record.time).padStart(2, '0')}`}</strong><small>{record.subject === '책 진도' ? `메모 ${record.reviewNote || '없음'}` : `책 ${record.bookTime != null ? `${record.bookCourseId || record.courseId} TIME ${String(record.bookTime).padStart(2, '0')}` : '—'}`} · {record.date}</small></button>) : <p>대기 중인 제출이 없습니다.</p>}
+        <h3>확정 기록 · {approved.length}건</h3>{approved.map(record => <button type="button" key={record.id} className={selectedId === record.id ? styles.selected : ''} onClick={() => choose(record)}><strong>{record.studentName} · {record.subject === '책 진도' ? '책' : '컴퓨터'} {record.subject === '책 진도' ? record.bookCourseId || record.courseId : record.courseId} TIME {String(record.subject === '책 진도' ? record.bookTime || record.time : record.time).padStart(2, '0')}</strong><small>책 {record.bookTime != null ? `${record.bookCourseId || record.courseId} TIME ${String(record.bookTime).padStart(2, '0')}` : '—'} · {record.reviewNote || '메모 없음'} · {record.date}</small></button>)}
+        <h3>거절 · {rejected.length}건</h3>{rejected.map(record => <button type="button" key={record.id} className={selectedId === record.id ? styles.selected : ''} onClick={() => choose(record)}><strong>{record.studentName} · 거절</strong><small>{record.reviewNote || '메모 없음'} · {record.date}</small></button>)}
       </div>
       <div className={styles.editor}>
         <div className={styles.editorHeading}><h3>{selected ? `${selected.studentName} 기록 확인·수정` : '관리자 직접 등록'}</h3>{selected && <button type="button" onClick={reset}>새 기록</button>}</div>
@@ -86,7 +88,7 @@ export default function ProgressApproval() {
           <label className={styles.full}>선생님 메모<input value={reviewNote} onChange={event => setReviewNote(event.target.value)} placeholder="수정 사유 또는 확인 메모" /></label>
         </div>
         {error && <p role="alert" className={styles.error}>{error}</p>}{notice && <p role="status" className={styles.notice}>{notice}</p>}
-        <div className={styles.actions}>{selected && <button type="button" className={styles.save} onClick={() => save(false)}>수정만 저장 · 승인 대기</button>}<button type="button" className={styles.approve} onClick={() => save(true)}>{selected?.status === 'confirmed' ? '수정 후 확정' : selected ? '수정 후 승인' : '관리자 입력 · 확정'}</button></div>
+        <div className={styles.actions}>{selected && <button type="button" className={styles.save} onClick={() => save(false)}>수정만 저장 · 승인 대기</button>}{selected && selected.status !== 'rejected' && <button type="button" className={styles.reject} onClick={() => save(false, true)}>거절</button>}<button type="button" className={styles.approve} onClick={() => save(true)}>{selected?.status === 'confirmed' ? '수정 후 확정' : selected ? '수정 후 승인' : '관리자 입력 · 확정'}</button></div>
       </div>
     </div>
   </section>;

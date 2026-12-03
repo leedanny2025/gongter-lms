@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { volumeFor, type HolidayDecision, type PlanDay } from '@/lib/course-progress';
+import { examLabel, type VolumeExam } from '@/lib/exam-schedule';
 import {
   actualLine, bucketFor, columnX, formatDelta, formatMonthDay, formatMonthTitle, heatLabel, lineSegments,
   monthGridColumns, nextVolumeAssessment, planLine, sessionTone, shiftMonth, statusWord, timeScale, timeTop,
@@ -25,6 +26,10 @@ export type MonthlyGridRow = {
   status: 'on-track' | 'ahead' | 'delayed' | 'review';
   bookGap: string | null;
   bookLabel: string | null;
+  bookTime: number | null;
+  progressLabel: string;
+  exams: VolumeExam[];
+  absenceDates: string[];
 };
 
 type Presented = ReturnType<typeof presentRow>;
@@ -112,17 +117,18 @@ function TrackSvg({ columns, planSegments, actualSegments, bands }: {
   </svg>;
 }
 
-function TrackView({ columns, presented, referenceDate, actualDate, expected, actualTime, spark = false }: {
+function TrackView({ columns, presented, referenceDate, actualDate, expected, actualTime, bookTime, spark = false }: {
   columns: GridColumn[];
   presented: Presented;
   referenceDate: string;
   actualDate: string;
   expected: number | null;
   actualTime: number | null;
+  bookTime: number | null;
   spark?: boolean;
 }) {
   const count = columns.length;
-  const scale = timeScale([...presented.plan, ...presented.actual, expected, actualTime].filter((value): value is number => value !== null));
+  const scale = timeScale([...presented.plan, ...presented.actual, expected, actualTime, bookTime].filter((value): value is number => value !== null));
   // A one-TIME gap is only a few pixels on the month-long scale, so the actual
   // mark lifts off the plan line by a fixed step. The heatmap still uses the real difference.
   const lift = (time: number, planned: number | null) => {
@@ -131,7 +137,7 @@ function TrackView({ columns, presented, referenceDate, actualDate, expected, ac
   };
   const planSegments = lineSegments(presented.plan, count, scale);
   const actualSegments = segmentsAt(presented.actual.map((time, index) => time === null ? null : lift(time, presented.plan[index])), count);
-  const blank = presented.plan.every(value => value === null) && presented.actual.every(value => value === null) && actualTime === null && expected === null;
+  const blank = presented.plan.every(value => value === null) && presented.actual.every(value => value === null) && actualTime === null && expected === null && bookTime === null;
   const referenceIndex = columns.findIndex(column => column.date === referenceDate);
   const firstActual = presented.actual.findIndex(value => value !== null);
   const snapped = columns.findLastIndex(column => column.date <= (actualDate || referenceDate));
@@ -139,6 +145,11 @@ function TrackView({ columns, presented, referenceDate, actualDate, expected, ac
   const planAtMarker = markerIndex >= 0 ? presented.plan[markerIndex] : null;
   const planTop = expected === null ? null : timeTop(planAtMarker ?? expected, scale);
   const actualTop = actualTime === null || markerIndex < 0 ? null : lift(actualTime, planAtMarker);
+  const bookAnchor = markerIndex >= 0 ? markerIndex : snapped;
+  const bookTop = bookTime === null || bookAnchor < 0 ? null : lift(bookTime, actualTime ?? planAtMarker);
+  const bookWhisker = bookTop !== null && actualTop !== null && bookTop !== actualTop;
+  const bookWhiskerTop = bookWhisker ? Math.min(bookTop, actualTop) : 0;
+  const bookWhiskerHeight = bookWhisker ? Math.abs(bookTop - actualTop) : 0;
   const showStart = firstActual >= 0 && firstActual !== markerIndex;
   const showWhisker = planTop !== null && actualTop !== null && planTop !== actualTop;
   const whiskerTop = showWhisker ? Math.min(planTop, actualTop) : 0;
@@ -152,25 +163,56 @@ function TrackView({ columns, presented, referenceDate, actualDate, expected, ac
     {showWhisker && <i className={styles.whisker} style={{ left: `${columnX(markerIndex, count)}%`, top: `${whiskerTop}%`, height: `${whiskerHeight}%` }} />}
     {planTop !== null && markerIndex >= 0 && <i className={`${styles.marker} ${styles.markerPlan}`} style={{ left: `${columnX(markerIndex, count)}%`, top: `${planTop}%` }} />}
     {showStart && <i className={`${styles.marker} ${styles.markerStart}`} style={{ left: `${columnX(firstActual, count)}%`, top: `${lift(presented.actual[firstActual] ?? 0, presented.plan[firstActual])}%` }} />}
-    {actualTop !== null && <i className={`${styles.marker} ${styles.markerActual}`} style={{ left: `${columnX(markerIndex, count)}%`, top: `${actualTop}%` }} />}
+    {bookWhisker && <i className={`${styles.whisker} ${styles.whiskerBook}`} style={{ left: `${columnX(bookAnchor, count)}%`, top: `${bookWhiskerTop}%`, height: `${bookWhiskerHeight}%` }} />}
+    {actualTop !== null && <i className={`${styles.marker} ${styles.markerActual}`} title={`컴퓨터 TIME ${actualTime}`} style={{ left: `${columnX(markerIndex, count)}%`, top: `${actualTop}%` }} />}
+    {bookTop !== null && <i className={`${styles.marker} ${styles.markerBook}`} title={`교재 TIME ${bookTime}`} style={{ left: `${columnX(bookAnchor, count)}%`, top: `${bookTop}%` }} />}
   </div>;
 }
 
-function Heatmap({ columns, presented }: { columns: GridColumn[]; presented: Presented }) {
-  return <div className={styles.heat} style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
-    {presented.cells.map((cell, index) => <div key={columns[index].date} className={`${styles.heatCell} ${cell.tone === 'holiday' ? styles.heatHoli : ''}`} title={cell.label}>
-      {cell.tone !== 'holiday' && cell.tone !== 'off' && <i className={`${styles.sw} ${SWATCH[cell.tone]}`} />}
-    </div>)}
+function dayMark(column: GridColumn, row: MonthlyGridRow) {
+  const weekday = new Date(`${column.date}T12:00:00`).getDay();
+  if (row.absenceDates.includes(column.date)) return { text: '결석', kind: 'absence' as const };
+  if (column.cancelled) return { text: '휴강', kind: 'holiday' as const };
+  if (row.weekdays.includes(weekday)) return { text: '수업', kind: 'class' as const };
+  return { text: '', kind: 'off' as const };
+}
+
+function Heatmap({ columns, presented, row }: { columns: GridColumn[]; presented: Presented; row: MonthlyGridRow }) {
+  return <div>
+    <div className={styles.heat} style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
+      {presented.cells.map((cell, index) => {
+        const mark = dayMark(columns[index], row);
+        return <div key={columns[index].date} className={`${styles.heatCell} ${cell.tone === 'holiday' || mark.kind === 'holiday' ? styles.heatHoli : ''} ${mark.kind === 'absence' ? styles.heatAbsence : ''} ${mark.kind === 'class' ? styles.heatClass : ''}`} title={`${cell.label}${mark.text ? ` · ${mark.text}` : ''}`}>
+          {cell.tone !== 'holiday' && cell.tone !== 'off' && mark.kind !== 'absence' && <i className={`${styles.sw} ${SWATCH[cell.tone]}`} />}
+          {mark.kind === 'absence' && <b className={styles.markAbs}>결</b>}
+        </div>;
+      })}
+    </div>
+    <div className={styles.markRow} style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
+      {columns.map(column => {
+        const mark = dayMark(column, row);
+        return <span key={column.date} className={mark.kind === 'absence' ? styles.markAbs : mark.kind === 'holiday' ? styles.markOff : mark.kind === 'class' ? styles.markOn : undefined}>{mark.text}</span>;
+      })}
+    </div>
   </div>;
 }
 
-function Detail({ row, presented, columns, referenceDate, sheet = false, onClose }: {
+function ExamLine({ exams }: { exams: VolumeExam[] }) {
+  return <p className={styles.examLine}>{exams.map(exam => examLabel(exam)).join(' · ')}</p>;
+}
+
+function ProgressCaption({ label }: { label: string }) {
+  return <p className={`${styles.progressLine} ${label.includes('승인 대기') ? styles.progressPending : ''}`}>{label}</p>;
+}
+
+function Detail({ row, presented, columns, referenceDate, sheet = false, onClose, absenceTools }: {
   row: MonthlyGridRow;
   presented: Presented;
   columns: GridColumn[];
   referenceDate: string;
   sheet?: boolean;
   onClose?: () => void;
+  absenceTools?: ReactNode;
 }) {
   const assessment = nextVolumeAssessment(presented.displayTime);
   const goal = [...presented.plan].reverse().find((value): value is number => value !== null);
@@ -198,11 +240,14 @@ function Detail({ row, presented, columns, referenceDate, sheet = false, onClose
       <div className={styles.kpi}><div className={styles.kpiKey}>차이</div><div className={`${styles.kpiValue} ${deltaClass ?? ''}`}>{presented.difference === null ? '—' : formatDelta(presented.difference)}</div></div>
     </div>
     {presented.word === '확인' && <p className={styles.bookLine}>{row.label}</p>}
-    {(row.bookLabel || row.bookGap) && <p className={styles.bookLine}>{[row.bookLabel ? `교재 ${row.bookLabel}` : null, row.bookGap?.replace(/^교재 /, '')].filter(Boolean).join(' · ')}</p>}
+    <ProgressCaption label={row.progressLabel} />
+    {row.bookGap && <p className={styles.bookLine}>{row.bookGap}</p>}
+    <ExamLine exams={row.exams} />
+    {absenceTools}
     {hasTrack && columns.length > 0 && <div className={styles.block}>
       <h3>이번 달 흐름</h3>
       <div className={styles.spark}>
-        <TrackView columns={columns} presented={presented} referenceDate={referenceDate} actualDate={row.actualDate} expected={row.expected} actualTime={row.actualTime} spark />
+        <TrackView columns={columns} presented={presented} referenceDate={referenceDate} actualDate={row.actualDate} expected={row.expected} actualTime={row.actualTime} bookTime={row.bookTime} spark />
         <div className={styles.sparkCaption}>
           <span>{formatMonthDay(columns[0].date)}</span>
           <span>{goal !== undefined ? `계획 목표 TIME ${goal}` : '계획 없음'}</span>
@@ -236,8 +281,10 @@ function SwatchRow({ row, presented, columns, referenceDate }: {
       <span className={`${styles.chip} ${TONE_CLASS[presented.bucket]}`}>{presented.difference === null ? presented.word === '확인' ? '확인' : '미기록' : formatDelta(presented.difference)}</span>
     </div>
     <div className={styles.mid}>
-      <TrackView columns={columns} presented={presented} referenceDate={referenceDate} actualDate={row.actualDate} expected={row.expected} actualTime={row.actualTime} />
-      <Heatmap columns={columns} presented={presented} />
+      <TrackView columns={columns} presented={presented} referenceDate={referenceDate} actualDate={row.actualDate} expected={row.expected} actualTime={row.actualTime} bookTime={row.bookTime} />
+      <Heatmap columns={columns} presented={presented} row={row} />
+      <ProgressCaption label={row.progressLabel} />
+      <ExamLine exams={row.exams} />
     </div>
     <div className={styles.right}>
       <div className={styles.state} data-tone={presented.bucket}>{presented.word}</div>
@@ -247,7 +294,7 @@ function SwatchRow({ row, presented, columns, referenceDate }: {
   </>;
 }
 
-export default function MonthlyProgressGrid({ month, today, rows, weekdays, holidayDecisions, extraDates, makeupDates, onMonthChange, onSelect, holidayOpen, onToggleHoliday, holidayPanel }: {
+export default function MonthlyProgressGrid({ month, today, rows, weekdays, holidayDecisions, extraDates, makeupDates, onMonthChange, onSelect, holidayOpen, onToggleHoliday, holidayPanel, renderAbsenceTools }: {
   month: string;
   today: string;
   rows: MonthlyGridRow[];
@@ -260,6 +307,7 @@ export default function MonthlyProgressGrid({ month, today, rows, weekdays, holi
   holidayOpen: boolean;
   onToggleHoliday: () => void;
   holidayPanel: ReactNode;
+  renderAbsenceTools?: (studentId: string) => ReactNode;
 }) {
   const [query, setQuery] = useState('');
   const [bucket, setBucket] = useState<GridBucket | 'all'>('all');
@@ -343,9 +391,9 @@ export default function MonthlyProgressGrid({ month, today, rows, weekdays, holi
         <div className={styles.meta}>기준일 <b>{formatMonthDay(basis)}</b> · 지난 수업 <b>{pastLessons}</b>회 · 남은 수업 <b>{remainingLessons}</b>회</div>
         <div className={styles.spacer} />
         <div className={styles.legend} aria-hidden="true">
-          <span><i className={styles.lineKey} />실제</span>
+          <span><i className={styles.lineKey} />컴퓨터</span>
+          <span><i className={styles.bookKey} />교재</span>
           <span><i className={styles.lineKeyPlan} />계획</span>
-          <span>◇ 그날의 계획값</span>
         </div>
         <input className={styles.search} type="search" aria-label="진도 현황 학생 검색" placeholder="이름·반·단계 검색" value={query} onChange={event => setQuery(event.target.value)} />
         <button type="button" className={styles.holidayBtn} aria-expanded={holidayOpen} onClick={onToggleHoliday}>공휴일 설정 {cancelled > 0 && <span className={styles.holidayCount}>휴강 {cancelled}</span>}</button>
@@ -369,6 +417,7 @@ export default function MonthlyProgressGrid({ month, today, rows, weekdays, holi
                 {columns.map(column => <div key={column.date} className={`${styles.dh} ${column.cancelled ? styles.dhHoli : ''} ${column.date === referenceDate ? styles.dhRef : ''}`} title={column.holidayName ? `${column.holidayName}${column.cancelled ? ' · 휴강' : ' · 수업'}` : column.makeup ? '보충 수업' : undefined}>
                   <span className={styles.dayNum}>{formatMonthDay(column.date)}</span>
                   <span className={styles.dayName}>{column.cancelled && column.holidayName ? column.holidayName : column.makeup ? '보충' : column.weekday}</span>
+                  <span className={styles.dayKind}>{column.cancelled ? '휴강' : '수업'}</span>
                 </div>)}
               </div>
               <div className={styles.statusHead}>상태</div>
@@ -384,7 +433,7 @@ export default function MonthlyProgressGrid({ month, today, rows, weekdays, holi
           </div>
         </div>
         {selected && selectedView && <aside className={`${styles.panel} ${styles.desktopOnly}`} aria-label={`${selected.name} 진도 상세`}>
-          <Detail row={selected} presented={selectedView} columns={columns} referenceDate={referenceDate} />
+          <Detail row={selected} presented={selectedView} columns={columns} referenceDate={referenceDate} absenceTools={renderAbsenceTools?.(selected.id)} />
         </aside>}
       </div>
       <div className={styles.mobileList}>
@@ -396,8 +445,10 @@ export default function MonthlyProgressGrid({ month, today, rows, weekdays, holi
               <div className={styles.whoMeta}><div className={styles.name}>{row.name}</div><div className={styles.className}>{[row.group || '반 미등록', presented.displayCourse].filter(Boolean).join(' · ')}</div></div>
               <span className={`${styles.chip} ${TONE_CLASS[presented.bucket]}`}>{presented.difference === null ? presented.word === '확인' ? '확인' : '미기록' : formatDelta(presented.difference)}</span>
             </div>
-            <TrackView columns={columns} presented={presented} referenceDate={referenceDate} actualDate={row.actualDate} expected={row.expected} actualTime={row.actualTime} />
-            <Heatmap columns={columns} presented={presented} />
+            <TrackView columns={columns} presented={presented} referenceDate={referenceDate} actualDate={row.actualDate} expected={row.expected} actualTime={row.actualTime} bookTime={row.bookTime} />
+            <Heatmap columns={columns} presented={presented} row={row} />
+            <ProgressCaption label={row.progressLabel} />
+            <ExamLine exams={row.exams} />
           </button>;
         })}
         {!visible.length && <p className={styles.empty}>{rows.length ? '선택한 조건에 맞는 학생이 없습니다.' : 'LMS에 등록된 학생이 없습니다.'}</p>}
@@ -407,7 +458,7 @@ export default function MonthlyProgressGrid({ month, today, rows, weekdays, holi
       <button type="button" className={styles.backdrop} aria-label="상세 닫기" onClick={() => setSheetId(null)} />
       <div ref={dialogRef} className={styles.sheet} role="dialog" aria-modal="true" aria-label={`${sheetRow.name} 진도 상세`} tabIndex={-1}>
         <div className={styles.handle} />
-        <Detail row={sheetRow} presented={sheetView} columns={columns} referenceDate={referenceDate} sheet onClose={() => setSheetId(null)} />
+        <Detail row={sheetRow} presented={sheetView} columns={columns} referenceDate={referenceDate} sheet onClose={() => setSheetId(null)} absenceTools={renderAbsenceTools?.(sheetRow.id)} />
         <button type="button" className={styles.confirm} onClick={() => setSheetId(null)}>확인</button>
       </div>
     </>}

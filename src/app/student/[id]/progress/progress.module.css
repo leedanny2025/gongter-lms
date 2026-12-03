@@ -8,6 +8,8 @@
 .currentGrid>div{display:grid;gap:7px;min-width:0;background:white;border-radius:15px;padding:14px 15px;color:#312e81}
 .currentGrid span{font-size:12px;font-weight:700;color:#475569}
 .currentGrid strong{font-size:17px;overflow-wrap:anywhere}
+.pendingBook{color:#92400e}
+.progressMatch{margin:12px 0 0;background:#eef2ff;color:#312e81;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:800}
 .panel{background:#fff;border:1px solid #e2e8f0}
 .formIntro h2,.historyTitle{font-size:20px;margin:0 0 5px;letter-spacing:-.02em}
 .formIntro p{font-size:14px;color:#64748b;margin:0 0 18px}
@@ -35,6 +37,11 @@
 .error,.notice{border-radius:12px;padding:11px 13px;font-size:14px;font-weight:700;margin:0 0 12px}
 .error{background:#fef2f2;color:#b91c1c}.notice{background:#ecfdf5;color:#047857}
 .empty{color:#64748b;font-size:14px;margin:12px 0 0}
+.examList{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.examList li{background:#f8fafc;border-radius:10px;padding:10px 12px;font-weight:800}
+.noteField{display:grid;gap:7px;margin:12px 0;color:#334155;font-size:14px;font-weight:800}
+.noteField input{min-height:52px;border:1.5px solid #b8c4d5;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px}
+.rejected{background:#fff1f2;color:#9f1239}
 .records{display:grid;gap:10px;margin-top:15px}
 .records article{display:grid;gap:9px;border:1px solid #e2e8f0;border-radius:14px;padding:14px}
 .recordTop{display:flex;justify-content:space-between;align-items:center;gap:8px}

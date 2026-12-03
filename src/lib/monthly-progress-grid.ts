@@ -62,7 +62,7 @@ export function monthGridColumns(
       date,
       weekday: WEEKDAYS[day],
       holidayName,
-      cancelled: Boolean(holidayName && holidayDecisions[date]?.kind !== 'class'),
+      cancelled: holidayDecisions[date]?.kind === 'closed' || Boolean(holidayName && holidayDecisions[date]?.kind !== 'class'),
       makeup: makeups.has(date),
       inMonth: date.startsWith(month),
     });
