@@ -3,11 +3,13 @@
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import WeeklyAchievementNotice from '@/components/WeeklyAchievementNotice';
+import StudentRecordingLink from '@/components/StudentRecordingLink';
 import { getWeeklyProgress as calculateWeeklyProgress } from '@/lib/weekly-progress';
 import { useStore } from '@/lib/store';
 import { getWeekKey, localDateStr, getWeekDateRange, koreanDateStr } from '@/lib/utils';
-import { BookOpen, ClipboardCheck, Calendar, CheckCircle, XCircle, Clock, TrendingUp, Award } from 'lucide-react';
+import { BookOpen, ClipboardCheck, Calendar, CheckCircle, XCircle, Clock, TrendingUp, Award, ShoppingBag } from 'lucide-react';
 import type { HomeworkDay } from '@/lib/types';
+import { testScoreSummary } from '@/lib/test-score-summary';
 
 export default function StudentDashboard() {
   const params = useParams();
@@ -22,14 +24,12 @@ export default function StudentDashboard() {
   const todayStr = koreanDateStr();
 
   const weekHomework = state.dayHomeworks.filter(h => h.studentId === id && h.week === week);
-  const weekTests = state.testRecords.filter(t => t.studentId === id && t.week === week && t.kind !== 'course-progress');
+  const weekTests = state.testRecords.filter(t => t.studentId === id && t.week === week && t.kind !== 'course-progress' && t.kind !== 'quiz-practice');
   const weekAttendance = state.attendanceRecords.filter(a => a.studentId === id && a.date >= progress.range.start && a.date <= progress.range.end);
   const todayAttendance = state.attendanceRecords.find(a => a.studentId === id && a.date === todayStr);
 
-  const confirmedTests = state.testRecords.filter(t => t.studentId === id && t.status === 'confirmed' && t.score !== null);
-  const avgScore = confirmedTests.length > 0
-    ? Math.round(confirmedTests.reduce((s, t) => s + (t.score! / t.maxScore) * 100, 0) / confirmedTests.length)
-    : null;
+  const scoreSummary = testScoreSummary(state.testRecords, id);
+  const avgScore = scoreSummary.average;
 
   // 오늘 할 일 + 주간 진행 상황
   const dayMap: { [key: string]: number } = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 0 };
@@ -48,7 +48,7 @@ export default function StudentDashboard() {
       h.week === week &&
       h.day === (todayScheduled as HomeworkDay)
     );
-    const test = state.testRecords.find(t => t.studentId === id && t.date === todayStr && t.kind !== 'course-progress');
+    const test = state.testRecords.find(t => t.studentId === id && t.date === todayStr && t.kind !== 'course-progress' && t.kind !== 'quiz-practice');
 
     return {
       attendance: att,
@@ -77,7 +77,7 @@ export default function StudentDashboard() {
         h.week === week &&
         h.day === (scheduledDay as HomeworkDay)
       );
-      const test = state.testRecords.find(t => t.studentId === id && t.date === dateStr && t.kind !== 'course-progress');
+      const test = state.testRecords.find(t => t.studentId === id && t.date === dateStr && t.kind !== 'course-progress' && t.kind !== 'quiz-practice');
 
       const dayName = ['일', '월', '화', '수', '목', '금', '토'][taskDate.getDay()];
 
@@ -110,6 +110,7 @@ export default function StudentDashboard() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <StudentRecordingLink />
       <WeeklyAchievementNotice student={student} progress={progress} />
       {/* 오늘 할 일 */}
       {todayTasks && (
@@ -162,7 +163,9 @@ export default function StudentDashboard() {
         </div>
       )}
 
-      <Link href={`/student/${id}/progress`} style={{ display: 'block', background: '#eef2ff', border: '1px solid #c7d2fe', borderRadius: 16, padding: 18, textDecoration: 'none', color: '#1e1b4b', marginTop: 16 }}><strong>📈 나의 컴퓨터 진도 · 단계별 시험</strong><div style={{ fontSize: 13, marginTop: 5, color: '#3730a3' }}>현재 TIME과 컴퓨터·종이 시험 점수를 제출하고 선생님 확인 상태를 볼 수 있어요 →</div></Link>
+      <Link href={`/student/${id}/progress`} style={{ display: 'block', background: '#eef2ff', border: '1px solid #c7d2fe', borderRadius: 16, padding: 18, textDecoration: 'none', color: '#1e1b4b', marginTop: 16 }}><strong>📈 나의 컴퓨터·책 진도</strong><div style={{ fontSize: 13, marginTop: 5, color: '#3730a3' }}>컴퓨터와 책에서 끝낸 TIME을 적고 시험 점수도 함께 보낼 수 있어요 →</div></Link>
+
+      <Link href={`/student/${id}/practice`} style={{ display: 'block', background: '#fff', border: '1px solid #c7d2fe', borderRadius: 16, padding: 18, textDecoration: 'none', color: '#1e1b4b' }}><strong>🎯 15문제 연습 퀴즈</strong><div style={{ fontSize: 13, marginTop: 5, color: '#475569' }}>퀴즈 풀기 · 내 점수와 오답 확인하기 →</div></Link>
 
       {/* 주간 진행 상황 표 */}
       {weeklyProgress.length > 0 && (
@@ -226,6 +229,7 @@ export default function StudentDashboard() {
           </div>
         </div>
         <div style={{ marginTop: 18 }}>
+          <Link href={`/student/${id}/shop`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'white', color: '#4f46e5', borderRadius: 9, padding: '8px 12px', textDecoration: 'none', fontWeight: 800, fontSize: 13, marginBottom: 14 }}><ShoppingBag size={15} /> 달러 구매 요청</Link>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'rgba(255,255,255,0.75)', marginBottom: 5 }}>
             <span>이번 주 달러 달성률</span>
             <span>${weeklyDollars} / ${maxDollars}</span>
@@ -301,10 +305,11 @@ export default function StudentDashboard() {
           <div style={{ background: '#f3e8ff', borderRadius: 10, width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
             <TrendingUp size={20} color="#8b5cf6" />
           </div>
-          <div style={{ fontWeight: 700, fontSize: 14 }}>평균 점수</div>
+          <div style={{ fontWeight: 700, fontSize: 14 }}>전체 시험 평균</div>
           <div style={{ fontSize: 18, fontWeight: 800, marginTop: 3, color: avgScore !== null ? gradeColor(avgScore) : '#94a3b8' }}>
             {avgScore !== null ? `${avgScore}점` : '-'}
           </div>
+          <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>확정된 일반·단계별 시험 {scoreSummary.scores.length}개 점수</div>
         </div>
       </div>
 

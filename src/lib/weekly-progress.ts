@@ -8,7 +8,7 @@ export function getWeeklyProgress(state: AppData, student: Student, week: string
   // Latest record per date/day wins; repeated entries cannot inflate a weekly reward.
   const attendance = new Map(state.attendanceRecords.filter(r => r.studentId === student.id && inWeek(r.date)).map(r => [r.date, r]));
   const homework = new Map(state.dayHomeworks.filter(r => r.studentId === student.id && r.week === week).map(r => [r.day, r]));
-  const tests = new Map(state.testRecords.filter(r => r.studentId === student.id && inWeek(r.date)).map(r => [`${r.date}/${r.subject}`, r]));
+  const tests = new Map(state.testRecords.filter(r => r.studentId === student.id && r.kind !== 'course-progress' && r.kind !== 'quiz-practice' && inWeek(r.date)).map(r => [`${r.date}/${r.subject}`, r]));
   const attendanceCount = Math.min(total, [...attendance.values()].filter(r => r.status === 'present' || r.status === 'late').length);
   const homeworkCount = Math.min(total, [...homework.values()].filter(r => r.status === 'confirmed' || r.status === 'approved').length);
   const testCount = Math.min(total, new Set([...tests.values()].filter(r => r.status === 'confirmed' && r.score !== null && r.maxScore > 0).map(r => r.date)).size);

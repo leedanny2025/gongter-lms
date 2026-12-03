@@ -1,62 +1,50 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ShieldCheck, KeyRound, Eye, EyeOff } from 'lucide-react';
-
-const ADMIN_PIN = '8552';
-const SESSION_KEY = 'admin_auth_v2';
+import { ShieldCheck, Eye, EyeOff } from 'lucide-react';
 
 export function useAdminAuth() {
   const [authed, setAuthed] = useState(false);
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    // 초기화: sessionStorage에서 인증 상태 읽기
-    const stored = sessionStorage.getItem(SESSION_KEY);
-    const isAuthed = stored === 'authenticated_8552';
-    setAuthed(isAuthed);
-    setChecked(true);
+    fetch('/api/admin-session', { cache: 'no-store' })
+      .then(response => response.json())
+      .then(data => setAuthed(data.authenticated === true))
+      .catch(() => setAuthed(false))
+      .finally(() => setChecked(true));
   }, []);
 
-  const login = (pin: string): boolean => {
-    // PIN 길이 확인
-    if (!pin || typeof pin !== 'string' || pin.length !== 4) {
-      return false;
-    }
-
-    // PIN 값 확인 (반드시 '8552'여야 함)
-    if (pin !== '8552') {
-      return false;
-    }
-
-    // 로그인 성공
-    sessionStorage.setItem(SESSION_KEY, 'authenticated_8552');
+  const login = async (pin: string): Promise<boolean> => {
+    const response = await fetch('/api/admin-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) }).catch(() => null);
+    if (!response?.ok) return false;
     setAuthed(true);
     return true;
   };
 
-  const logout = () => {
-    sessionStorage.removeItem(SESSION_KEY);
+  const logout = async () => {
+    await fetch('/api/admin-session', { method: 'DELETE' });
     setAuthed(false);
+    window.location.assign('/admin');
   };
 
   return { authed, checked, login, logout };
 }
 
-export default function AdminAuthScreen({ onAuth }: { onAuth: (pin: string) => boolean }) {
+export default function AdminAuthScreen({ onAuth }: { onAuth: (pin: string) => Promise<boolean> }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState(false);
   const [shake, setShake] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!password || password.length === 0) {
       setError(true);
       setShake(true);
       setTimeout(() => { setShake(false); setError(false); }, 600);
       return;
     }
-    const result = onAuth(password);
+    const result = await onAuth(password);
     if (result) {
       setPassword('');
     } else {

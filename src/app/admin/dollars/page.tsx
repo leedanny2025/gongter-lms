@@ -9,14 +9,16 @@ import { useStore } from '@/lib/store';
 import { DollarSign, Award, CheckCircle, XCircle, Star, X, ShoppingCart, Plus, Trash2, Package } from 'lucide-react';
 import WeekSelector from '@/components/WeekSelector';
 import { ShopItem } from '@/lib/types';
+import PurchaseRequestBoard from '@/components/admin/PurchaseRequestBoard';
 import { getWeekDateRange, getLearningWeekRange, koreanDateStr, localDateStr, getPrevWeek } from '@/lib/utils';
+import { learningWeekLabel } from '@/lib/director-report-weeks';
 
 type AwardEntry = { name: string; amount: number };
 type Tab = 'award' | 'shop';
 type ViewMode = 'card' | 'table';
 
 export default function DollarsPage() {
-  const { state, dispatch } = useStore();
+  const { state, dispatch, refresh } = useStore();
   const [tab, setTab] = useState<Tab>('award');
   const [viewMode, setViewMode] = useState<ViewMode>('table');
 
@@ -463,7 +465,7 @@ export default function DollarsPage() {
                     <th style={{ padding: '12px 14px', textAlign: 'right', fontWeight: 700, color: '#16a34a', fontSize: 13 }}>이번 주</th>
                     <th style={{ padding: '12px 14px', textAlign: 'right', fontWeight: 700, color: '#8b5cf6', fontSize: 13 }}>지난 주</th>
                     <th style={{ padding: '12px 14px', textAlign: 'right', fontWeight: 700, color: '#059669', fontSize: 13 }}>월별 누적</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'right', fontWeight: 700, color: '#0ea5e9', fontSize: 13, background: '#f0f9ff' }}>💰 지급 예정<br/><span style={{ fontSize: 11, fontWeight: 400, color: '#0284c7' }}>(금요일 자정)</span></th>
+                    <th style={{ padding: '12px 14px', textAlign: 'right', fontWeight: 700, color: '#0ea5e9', fontSize: 13, background: '#f0f9ff' }}>💰 지급 예정<br/><span style={{ fontSize: 11, fontWeight: 400, color: '#0284c7' }}>(금요일 종료 후 자동 지급)</span></th>
                     <th style={{ padding: '12px 14px', textAlign: 'right', fontWeight: 700, color: '#7c3aed', fontSize: 13 }}>총 보유</th>
                   </tr>
                 </thead>
@@ -668,6 +670,8 @@ export default function DollarsPage() {
 
       {/* ── 달러 구매 탭 ── */}
       {tab === 'shop' && (
+        <>
+        <PurchaseRequestBoard />
         <div className="shop-layout">
 
           {/* 좌측: 상품 관리 + 구매 처리 */}
@@ -954,9 +958,15 @@ export default function DollarsPage() {
                           <div style={{ fontSize: 11, color: '#94a3b8' }}>{new Date(p.purchasedAt).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
                         </div>
                         <button
-                          onClick={() => {
+                          onClick={async () => {
                             if (confirm(`${p.studentName}의 ${p.itemName} 구매를 취소하시겠습니까?\n(+$${p.cost} 환급)`)) {
-                              dispatch({ type: 'DELETE_PURCHASE', payload: p.id });
+                              if (p.id.startsWith('request-')) {
+                                const response = await fetch('/api/purchase-requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'revoke', id: p.id.slice(8) }) });
+                                if (!response.ok) { const result = await response.json(); alert(result.error || '구매 취소에 실패했습니다.'); return; }
+                                await refresh();
+                              } else {
+                                dispatch({ type: 'DELETE_PURCHASE', payload: p.id });
+                              }
                             }
                           }}
                           style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#f87171', padding: '4px 8px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
@@ -998,6 +1008,7 @@ export default function DollarsPage() {
             )}
           </div>
         </div>
+        </>
       )}
 
       {/* 지급 예정액 상세 모달 */}
@@ -1007,7 +1018,7 @@ export default function DollarsPage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>지급 예정액 상세</h3>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{awardDetailModal.studentName} · {week}</div>
+                <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{awardDetailModal.studentName} · {learningWeekLabel(week)}</div>
               </div>
               <button onClick={() => setAwardDetailModal(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 24, color: '#94a3b8' }}>×</button>
             </div>

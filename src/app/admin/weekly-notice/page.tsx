@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { useStore } from '@/lib/store';
 import { useSelectedWeek } from '@/lib/use-selected-week';
 import { getWeeklyProgress } from '@/lib/weekly-progress';
@@ -29,6 +30,7 @@ export default function WeeklyNoticePage() {
   }, sort.ascending);
   const range = getLearningWeekRange(week);
   return <div className={styles.page}>
+    <Link href="/admin/notices" style={{ display: 'inline-block', marginBottom: 16, color: '#4f46e5', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>← 학원 일정·공지 관리</Link>
     <div className={styles.periods} aria-label="조회 기간">{(['weekly', 'monthly'] as const).map(value => <button key={value} type="button" aria-pressed={period === value} onClick={() => setPeriod(value)}>{value === 'weekly' ? '주간' : '월간'}</button>)}</div>
     <div className={styles.controls}>{monthly ? <label>조회 월 <input type="month" aria-label="조회 월" value={month} onChange={e => { if (/^\d{4}-\d{2}$/.test(e.target.value)) setMonth(e.target.value); }} /></label> : <WeekSelector week={week} onChange={setWeek} compact />}<label>반 <select aria-label="반 선택" value={group} onChange={e => setGroup(e.target.value)}><option>전체</option>{groups.map(g => <option key={g}>{g}</option>)}</select></label></div>
     <article className={styles.paper}>

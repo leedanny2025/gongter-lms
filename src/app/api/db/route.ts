@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { initialData } from '@/lib/mockData';
+import { ADMIN_SESSION_COOKIE, verifyTicket } from '@/lib/practice-bridge/auth';
+import { validTestScore } from '@/lib/test-score-summary';
+import type { TestRecord } from '@/lib/types';
 
 const SB_URL = process.env.SUPABASE_URL || '';
 const SB_KEY = process.env.SUPABASE_KEY || '';
@@ -81,6 +84,23 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const body = await req.json();
   const { path, data, method } = body;
+  if (typeof path !== 'string' || !/^lms\/[A-Za-z]+(?:\/[\w-]+)?$/.test(path) || !['PUT', 'DELETE'].includes(method))
+    return NextResponse.json({ ok: false, error: 'Invalid database path' }, { status: 400 });
+  const collection = path.split('/')[1];
+  if (collection === 'tests' && method === 'PUT') {
+    const record = data as Partial<TestRecord> | null;
+    const valid = record && typeof record.maxScore === 'number' && Number.isFinite(record.maxScore) && record.maxScore > 0
+      && (record.score == null || validTestScore(record.score, record.maxScore))
+      && (record.kind !== 'course-progress' || [record.computerScore, record.paperScore, record.unitAssessmentScore]
+        .every(score => score == null || validTestScore(score, 100)));
+    if (!valid) return NextResponse.json({ ok: false, error: 'Invalid test score' }, { status: 400 });
+  }
+  if (['students', 'purchases', 'purchaseRequests', 'shopItems', 'awardRecords'].includes(collection) &&
+    !verifyTicket(req.cookies.get(ADMIN_SESSION_COOKIE)?.value, 'admin-session'))
+    return NextResponse.json({ ok: false, error: 'Admin login required' }, { status: 401 });
+  if (collection === 'makeup' && (data as { settlement?: string } | null)?.settlement === 'waived' &&
+    !verifyTicket(req.cookies.get(ADMIN_SESSION_COOKIE)?.value, 'admin-session'))
+    return NextResponse.json({ ok: false, error: 'Admin login required' }, { status: 401 });
 
   if (mockMode) {
     const parts = typeof path === 'string' ? path.split('/').filter(Boolean) : [];
@@ -98,6 +118,7 @@ export async function POST(req: NextRequest) {
       headers: { 'Content-Type': 'application/json' },
       body: method === 'DELETE' ? undefined : JSON.stringify(data),
     });
+    if (!res.ok) return NextResponse.json({ ok: false, error: 'Database write failed' }, { status: 502 });
     return NextResponse.json({ ok: true, result: await res.json().catch(() => null) });
   };
 

@@ -4,11 +4,13 @@ import { useSelectedWeek } from '@/lib/use-selected-week';
 
 import { useState, useRef, useCallback } from 'react';
 import { useParams } from 'next/navigation';
+import Link from 'next/link';
 import { useStore } from '@/lib/store';
 import { TestRecord } from '@/lib/types';
 import { Camera, Upload, CheckCircle, Clock, ImageIcon, X, Loader2, ClipboardCheck, AlertCircle } from 'lucide-react';
 import { localDateStr, getWeekKey, DAY_LABELS, DAY_ORDER } from '@/lib/utils';
 import WeekSelector from '@/components/WeekSelector';
+import { testScoreSummary, validTestScore } from '@/lib/test-score-summary';
 
 type SubmitStep = 'form' | 'photo' | 'extracting' | 'confirm' | 'done';
 
@@ -20,8 +22,10 @@ export default function StudentTestPage() {
   const student = state.students.find(s => s.id === id);
   const [selectedWeek, setSelectedWeek] = useSelectedWeek();
   const week = selectedWeek;
-  const myTests = state.testRecords.filter(t => t.studentId === id && t.kind !== 'course-progress');
+  const myTests = state.testRecords.filter(t => t.studentId === id && t.kind !== 'course-progress' && t.kind !== 'quiz-practice');
   const latestTest = myTests[myTests.length - 1];
+  const latestPercent = latestTest && validTestScore(latestTest.score, latestTest.maxScore) ? latestTest.score / latestTest.maxScore * 100 : null;
+  const totalScores = testScoreSummary(state.testRecords, id);
 
   const [step, setStep] = useState<SubmitStep>('form');
   const [subject, setSubject] = useState('영어 어휘 테스트');
@@ -31,6 +35,7 @@ export default function StudentTestPage() {
   const [extractedScore, setExtractedScore] = useState<number | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [inputMethod, setInputMethod] = useState<'direct' | 'photo'>('direct');
+  const [submitError, setSubmitError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handlePhoto = (file: File) => {
@@ -51,6 +56,8 @@ export default function StudentTestPage() {
 
   const submit = () => {
     const finalScore = score ? Number(score) : null;
+    if (finalScore === null || !validTestScore(finalScore, maxScore)) { setSubmitError('점수는 0점부터 전체 점수 사이로 입력해 주세요.'); return; }
+    setSubmitError('');
     const record: TestRecord = {
       id: `t${Date.now()}`,
       studentId: id,
@@ -75,6 +82,7 @@ export default function StudentTestPage() {
     setExtractedScore(null);
     setImagePreview(null);
     setInputMethod('direct');
+    setSubmitError('');
     setSelectedDay(DAY_ORDER[new Date().getDay() - 1] || 'mon');
   };
 
@@ -83,6 +91,15 @@ export default function StudentTestPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ background: 'white', borderRadius: 16, padding: 16, boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
+        <div style={{ fontWeight: 800, color: '#374151' }}>전체 시험 평균 <span style={{ color: '#6366f1', fontSize: 20 }}>{totalScores.average === null ? '—' : `${totalScores.average}점`}</span></div>
+        <div style={{ fontSize: 12, color: '#64748b', marginTop: 5 }}>선생님이 확정한 일반 시험 {totalScores.regularCount}개 · 단계별 시험 {totalScores.progressCount}개 점수 반영</div>
+        {totalScores.issues.length > 0 && <div style={{ fontSize: 11, color: '#c2410c', marginTop: 5 }}>입력 확인이 필요한 점수 {totalScores.issues.length}건은 평균에서 제외돼 있어요.</div>}
+      </div>
+      <Link href={`/student/${id}/progress#unit-assessment`} style={{ display: 'block', background: '#eef2ff', border: '1px solid #c7d2fe', borderRadius: 16, padding: 16, textDecoration: 'none', color: '#1e1b4b' }}>
+        <strong>단원 평가 시험 점수 입력하기 →</strong>
+        <div style={{ fontSize: 13, marginTop: 5, color: '#3730a3' }}>컴퓨터·책 진도와 함께 점수를 적고 선생님께 보낼 수 있어요.</div>
+      </Link>
       {/* 주 선택 */}
       <WeekSelector week={selectedWeek} onChange={setSelectedWeek} />
 
@@ -99,23 +116,24 @@ export default function StudentTestPage() {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, background: '#f8fafc', borderRadius: 12, padding: '12px 16px' }}>
             <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: 36, fontWeight: 900, color: latestTest.score !== null ? gradeColor((latestTest.score / latestTest.maxScore) * 100) : '#94a3b8' }}>
+              <div style={{ fontSize: 36, fontWeight: 900, color: latestPercent !== null ? gradeColor(latestPercent) : '#94a3b8' }}>
                 {latestTest.score !== null ? `${latestTest.score}개` : '-'}
               </div>
               <div style={{ fontSize: 12, color: '#94a3b8' }}>/ {latestTest.maxScore}개 맞음</div>
             </div>
-            {latestTest.score !== null && (
+            {latestPercent !== null && (
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 6 }}>달성률</div>
                 <div style={{ background: '#e2e8f0', borderRadius: 6, height: 10, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${(latestTest.score / latestTest.maxScore) * 100}%`, background: gradeColor((latestTest.score / latestTest.maxScore) * 100), borderRadius: 6 }} />
+                  <div style={{ height: '100%', width: `${latestPercent}%`, background: gradeColor(latestPercent), borderRadius: 6 }} />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4, fontSize: 12 }}>
-                  <span style={{ color: '#64748b' }}>{Math.round((latestTest.score / latestTest.maxScore) * 100)}%</span>
-                  <span style={{ fontWeight: 700, color: gradeColor((latestTest.score / latestTest.maxScore) * 100) }}>등급 {gradeLabel((latestTest.score / latestTest.maxScore) * 100)}</span>
+                  <span style={{ color: '#64748b' }}>{Math.round(latestPercent)}%</span>
+                  <span style={{ fontWeight: 700, color: gradeColor(latestPercent) }}>등급 {gradeLabel(latestPercent)}</span>
                 </div>
               </div>
             )}
+            {latestTest.status === 'confirmed' && latestTest.score !== null && latestPercent === null && <div style={{ fontSize: 12, color: '#c2410c' }}>점수 확인 필요</div>}
           </div>
           <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 10 }}>{latestTest.subject} · {latestTest.date}</div>
         </div>
@@ -205,9 +223,9 @@ export default function StudentTestPage() {
                       min="1"
                     />
                   </div>
-                  {score && (
-                    <div style={{ marginTop: 8, textAlign: 'center', padding: '8px', background: '#f8fafc', borderRadius: 8, fontSize: 13, fontWeight: 700, color: gradeColor((Number(score) / maxScore) * 100) }}>
-                      {Math.round((Number(score) / maxScore) * 100)}% · {gradeLabel((Number(score) / maxScore) * 100)}
+                  {score !== '' && (
+                    <div style={{ marginTop: 8, textAlign: 'center', padding: '8px', background: '#f8fafc', borderRadius: 8, fontSize: 13, fontWeight: 700, color: validTestScore(Number(score), maxScore) ? gradeColor((Number(score) / maxScore) * 100) : '#b91c1c' }}>
+                      {validTestScore(Number(score), maxScore) ? `${Math.round((Number(score) / maxScore) * 100)}% · ${gradeLabel((Number(score) / maxScore) * 100)}` : '점수는 만점을 넘을 수 없어요'}
                     </div>
                   )}
                 </div>
@@ -263,7 +281,8 @@ export default function StudentTestPage() {
               </div>
             )}
 
-            {(inputMethod === 'direct' && score) && (
+            {submitError && <p role="alert" style={{ color: '#b91c1c', fontSize: 12 }}>{submitError}</p>}
+            {(inputMethod === 'direct' && score !== '') && (
               <button onClick={submit} style={{
                 width: '100%', padding: '14px', borderRadius: 12, border: 'none',
                 background: 'linear-gradient(135deg, #f59e0b, #f97316)',
@@ -346,9 +365,12 @@ export default function StudentTestPage() {
               <input
                 type="number" value={score}
                 onChange={e => setScore(e.target.value)}
+                min="0" max={maxScore}
                 style={{ fontSize: 28, fontWeight: 800, textAlign: 'center', borderRadius: 12 }}
               />
             </div>
+
+            {submitError && <p role="alert" style={{ color: '#b91c1c', fontSize: 12 }}>{submitError}</p>}
 
             <div style={{ display: 'flex', gap: 10 }}>
               <button onClick={reset} style={{ flex: 1, padding: '12px', borderRadius: 10, border: '1px solid #e2e8f0', background: 'white', color: '#374151', cursor: 'pointer', fontWeight: 600 }}>
@@ -392,8 +414,8 @@ export default function StudentTestPage() {
                 <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: 10 }}>
                   {t.score !== null ? (
                     <div>
-                      <div style={{ fontSize: 20, fontWeight: 800, color: gradeColor((t.score / t.maxScore) * 100) }}>{t.score}개</div>
-                      <div style={{ fontSize: 11, color: '#94a3b8' }}>{Math.round((t.score / t.maxScore) * 100)}%</div>
+                      <div style={{ fontSize: 20, fontWeight: 800, color: validTestScore(t.score, t.maxScore) ? gradeColor((t.score / t.maxScore) * 100) : '#c2410c' }}>{t.score}개</div>
+                      <div style={{ fontSize: 11, color: validTestScore(t.score, t.maxScore) ? '#94a3b8' : '#c2410c' }}>{validTestScore(t.score, t.maxScore) ? `${Math.round((t.score / t.maxScore) * 100)}%` : '점수 확인 필요'}</div>
                     </div>
                   ) : (
                     <span style={{ color: '#94a3b8', fontSize: 14 }}>미확정</span>

@@ -15,8 +15,11 @@ export default function ProgressApproval() {
   const [studentId, setStudentId] = useState('');
   const [courseId, setCourseId] = useState('GK003');
   const [time, setTime] = useState('3');
+  const [bookCourseId, setBookCourseId] = useState('GK003');
+  const [bookTime, setBookTime] = useState('');
   const [computerScore, setComputerScore] = useState('');
   const [paperScore, setPaperScore] = useState('');
+  const [unitAssessmentScore, setUnitAssessmentScore] = useState('');
   const [reviewNote, setReviewNote] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -25,27 +28,32 @@ export default function ProgressApproval() {
   function choose(record: CourseProgressRecord) {
     setSelectedId(record.id); setStudentId(record.studentId); setCourseId(record.courseId);
     setTime(String(record.time)); setComputerScore(record.computerScore?.toString() ?? '');
-    setPaperScore(record.paperScore?.toString() ?? ''); setReviewNote(record.reviewNote || '');
+    setBookCourseId(record.bookCourseId || record.courseId); setBookTime(record.bookTime?.toString() ?? '');
+    setPaperScore(record.paperScore?.toString() ?? ''); setUnitAssessmentScore(record.unitAssessmentScore?.toString() ?? ''); setReviewNote(record.reviewNote || '');
     setError(''); setNotice('');
   }
   function reset() {
-    setSelectedId(''); setStudentId(''); setCourseId('GK003'); setTime('3');
-    setComputerScore(''); setPaperScore(''); setReviewNote(''); setError('');
+    setSelectedId(''); setStudentId(''); setCourseId('GK003'); setTime('3'); setBookCourseId('GK003'); setBookTime('');
+    setComputerScore(''); setPaperScore(''); setUnitAssessmentScore(''); setReviewNote(''); setError('');
   }
   function save(approve: boolean) {
     const student = state.students.find(item => item.id === studentId);
     const normalizedCourse = courseId.trim().toUpperCase();
     const nextTime = Number(time);
+    const normalizedBookCourse = bookCourseId.trim().toUpperCase();
+    const nextBookTime = bookTime ? Number(bookTime) : null;
     const computer = parseScore(computerScore);
     const paper = parseScore(paperScore);
-    if (!student || !validProgress(normalizedCourse, nextTime) || computer === undefined || paper === undefined) {
-      setError('학생, 단계(GK003 형식), TIME 01–35, 시험 점수 0–100을 확인하세요.'); return;
+    const unitAssessment = parseScore(unitAssessmentScore);
+    if (!student || !validProgress(normalizedCourse, nextTime) || (nextBookTime !== null && !validProgress(normalizedBookCourse, nextBookTime)) || computer === undefined || paper === undefined || unitAssessment === undefined) {
+      setError('학생, 컴퓨터·책 단계와 TIME 01–35, 시험 점수 0–100을 확인하세요.'); return;
     }
     const record: CourseProgressRecord = {
       ...(selected || {}), id: selected?.id || `progress-${crypto.randomUUID()}`,
       kind: 'course-progress', studentId: student.id, studentName: student.name,
       courseId: normalizedCourse, time: nextTime, volume: volumeForTime(nextTime),
-      computerScore: computer, paperScore: paper, reviewNote: reviewNote.trim(),
+      bookCourseId: nextBookTime === null ? null : normalizedBookCourse, bookTime: nextBookTime,
+      computerScore: computer, paperScore: paper, unitAssessmentScore: unitAssessment, reviewNote: reviewNote.trim(),
       subject: '컴퓨터 진도 · 단계별 시험', score: null, maxScore: 100,
       submittedByStudent: selected?.submittedByStudent ?? false,
       status: approve ? 'confirmed' : 'pending',
@@ -61,8 +69,8 @@ export default function ProgressApproval() {
     <div className={styles.heading}><div><span>TEACHER REVIEW</span><h2>학생 진도 · 단계별 시험 승인</h2><p>학생 제출은 승인 전까지 최종 진도에 반영되지 않습니다. 시험 점수는 100점 만점으로 기록합니다.</p></div><strong>{pending.length}건 대기</strong></div>
     <div className={styles.layout}>
       <div className={styles.list}>
-        <h3>승인 대기</h3>{pending.length ? pending.map(record => <button type="button" key={record.id} className={selectedId === record.id ? styles.selected : ''} onClick={() => choose(record)}><strong>{record.studentName} · {record.courseId} TIME {String(record.time).padStart(2, '0')}</strong><small>Vol {record.volume || volumeForTime(record.time)} · 컴퓨터 {record.computerScore ?? '—'} / 종이 {record.paperScore ?? '—'} · {record.date}</small></button>) : <p>대기 중인 제출이 없습니다.</p>}
-        <h3>확정 기록 · {approved.length}건</h3>{approved.map(record => <button type="button" key={record.id} className={selectedId === record.id ? styles.selected : ''} onClick={() => choose(record)}><strong>{record.studentName} · {record.courseId} TIME {String(record.time).padStart(2, '0')}</strong><small>Vol {record.volume || volumeForTime(record.time)} · 컴퓨터 {record.computerScore ?? '—'} / 종이 {record.paperScore ?? '—'} · {record.date}</small></button>)}
+        <h3>승인 대기</h3>{pending.length ? pending.map(record => <button type="button" key={record.id} className={selectedId === record.id ? styles.selected : ''} onClick={() => choose(record)}><strong>{record.studentName} · 컴퓨터 {record.courseId} TIME {String(record.time).padStart(2, '0')}</strong><small>책 {record.bookTime != null ? `${record.bookCourseId || record.courseId} TIME ${String(record.bookTime).padStart(2, '0')}` : '—'} · 시험 컴퓨터 {record.computerScore ?? '—'} / 종이 {record.paperScore ?? '—'} / 단원 평가 {record.unitAssessmentScore ?? '—'}점 · {record.date}</small></button>) : <p>대기 중인 제출이 없습니다.</p>}
+        <h3>확정 기록 · {approved.length}건</h3>{approved.map(record => <button type="button" key={record.id} className={selectedId === record.id ? styles.selected : ''} onClick={() => choose(record)}><strong>{record.studentName} · 컴퓨터 {record.courseId} TIME {String(record.time).padStart(2, '0')}</strong><small>책 {record.bookTime != null ? `${record.bookCourseId || record.courseId} TIME ${String(record.bookTime).padStart(2, '0')}` : '—'} · 시험 컴퓨터 {record.computerScore ?? '—'} / 종이 {record.paperScore ?? '—'} / 단원 평가 {record.unitAssessmentScore ?? '—'}점 · {record.date}</small></button>)}
       </div>
       <div className={styles.editor}>
         <div className={styles.editorHeading}><h3>{selected ? `${selected.studentName} 기록 확인·수정` : '관리자 직접 등록'}</h3>{selected && <button type="button" onClick={reset}>새 기록</button>}</div>
@@ -70,8 +78,11 @@ export default function ProgressApproval() {
           <label>학생<select value={studentId} onChange={event => setStudentId(event.target.value)} disabled={!!selected}><option value="">학생 선택</option>{state.students.map(student => <option key={student.id} value={student.id}>{student.name} · {student.classGroup}</option>)}</select></label>
           <label>컴퓨터 단계<input value={courseId} onChange={event => setCourseId(event.target.value.toUpperCase())} maxLength={5} /></label>
           <label>현재 TIME<input type="number" inputMode="numeric" min="1" max="35" value={time} onChange={event => setTime(event.target.value)} /></label>
+          <label>책 단계<input value={bookCourseId} onChange={event => setBookCourseId(event.target.value.toUpperCase())} maxLength={5} /></label>
+          <label>책에서 끝낸 TIME<input type="number" inputMode="numeric" min="1" max="35" placeholder="선택" value={bookTime} onChange={event => setBookTime(event.target.value)} /></label>
           <label>컴퓨터 프로그램 단계별 시험 점수<input type="number" inputMode="numeric" min="0" max="100" placeholder="선택" value={computerScore} onChange={event => setComputerScore(event.target.value)} /></label>
           <label>종이 시험 점수<input type="number" inputMode="numeric" min="0" max="100" placeholder="선택" value={paperScore} onChange={event => setPaperScore(event.target.value)} /></label>
+          <label>단원 평가 시험 점수<input type="number" inputMode="numeric" min="0" max="100" placeholder="선택" value={unitAssessmentScore} onChange={event => setUnitAssessmentScore(event.target.value)} /></label>
           <label className={styles.full}>선생님 메모<input value={reviewNote} onChange={event => setReviewNote(event.target.value)} placeholder="수정 사유 또는 확인 메모" /></label>
         </div>
         {error && <p role="alert" className={styles.error}>{error}</p>}{notice && <p role="status" className={styles.notice}>{notice}</p>}

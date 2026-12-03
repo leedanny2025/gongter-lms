@@ -3,24 +3,28 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, Calendar, BookOpen, ClipboardCheck, DollarSign, Settings, GraduationCap, LogOut, QrCode, Star, Undo2, FileText, TrendingUp } from 'lucide-react';
+import { LayoutDashboard, Users, Calendar, BookOpen, ClipboardCheck, DollarSign, Settings, GraduationCap, LogOut, QrCode, Star, Undo2, FileText, TrendingUp, Gamepad2 } from 'lucide-react';
 import AdminAuthScreen, { useAdminAuth } from '@/components/AdminAuth';
 import { useStore } from '@/lib/store';
 
 const navItems = [
-  { href: '/admin/weekly-notice', label: '주간 공지', icon: FileText },
+  { href: '/admin/notices', label: '일정·공지', icon: Calendar },
   { href: '/admin',            label: '대시보드', icon: LayoutDashboard },
   { href: '/admin/students',   label: '학생',     icon: Users },
   { href: '/admin/progress',   label: '진도 관리', icon: TrendingUp },
   { href: '/admin/attendance', label: '출석',     icon: Calendar },
   { href: '/admin/homework',   label: '숙제',     icon: BookOpen },
   { href: '/admin/tests',      label: '시험',     icon: ClipboardCheck },
+  { href: '/admin/practice',   label: '연습 퀴즈', icon: Gamepad2 },
   { href: '/admin/attitude',   label: '태도',     icon: Star },
   { href: '/admin/dollars',    label: '달러',     icon: DollarSign },
   { href: '/admin/reports',   label: '리포트',   icon: FileText },
+  { href: '/admin/pronunciation', label: '발음 평가', icon: FileText },
   { href: '/admin/qr',         label: 'QR',       icon: QrCode },
   { href: '/admin/settings',   label: '설정',     icon: Settings },
 ];
+
+const navActive = (pathname: string, href: string) => pathname === href || (href !== '/admin' && pathname.startsWith(`${href}/`)) || (href === '/admin/notices' && pathname === '/admin/weekly-notice');
 
 function Sidebar({ pathname }: { pathname: string }) {
   const { logout } = useAdminAuth();
@@ -42,9 +46,9 @@ function Sidebar({ pathname }: { pathname: string }) {
       </div>
       <nav style={{ flex: 1, padding: '10px 8px', overflowY: 'auto' }}>
         {navItems.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href;
+          const active = navActive(pathname, href);
           return (
-            <Link key={href} href={href} style={{
+            <Link key={href} href={href} aria-current={active ? 'page' : undefined} style={{
               display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px',
               borderRadius: 8, marginBottom: 2, textDecoration: 'none',
               background: active ? '#6366f1' : 'transparent',
@@ -82,9 +86,9 @@ function MobileBottomNav({ pathname }: { pathname: string }) {
         touchAction: 'auto',
       }}>
         {navItems.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href;
+          const active = navActive(pathname, href);
           return (
-            <Link key={href} href={href} style={{
+            <Link key={href} href={href} aria-current={active ? 'page' : undefined} style={{
               flex: '0 0 auto', minWidth: 80,
               display: 'flex', flexDirection: 'column', alignItems: 'center',
               padding: '13px 8px', textDecoration: 'none', gap: 4,

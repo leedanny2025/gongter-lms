@@ -8,8 +8,10 @@ import { fbDelete } from '@/lib/firebase';
 import { TestRecord } from '@/lib/types';
 import { Student } from '@/lib/types';
 import { Plus, CheckCircle, ImageIcon, X, Upload, Pencil, Trash2 } from 'lucide-react';
-import { localDateStr, getWeekKey, getWeekDateRange } from '@/lib/utils';
+import { localDateStr, getWeekKey, getLearningWeekRange } from '@/lib/utils';
+import { testScoreSummary, validTestScore } from '@/lib/test-score-summary';
 import WeekSelector from '@/components/WeekSelector';
+import styles from './tests.module.css';
 
 function AddTestModal({ onSave, onClose }: { onSave: (t: TestRecord) => void; onClose: () => void }) {
   const { state } = useStore();
@@ -24,6 +26,7 @@ function AddTestModal({ onSave, onClose }: { onSave: (t: TestRecord) => void; on
   const save = () => {
     const student = state.students.find(s => s.id === studentId);
     if (!student) return alert('학생을 선택하세요');
+    if (!Number.isFinite(Number(maxScore)) || Number(maxScore) <= 0 || (score !== '' && !validTestScore(Number(score), Number(maxScore)))) return alert('점수는 0점부터 전체 점수 사이로 입력해 주세요.');
     onSave({
       id: `t${Date.now()}`,
       studentId,
@@ -98,6 +101,7 @@ function EditTestModal({ record, onSave, onClose }: { record: TestRecord; onSave
 
   const save = () => {
     const s = score !== '' ? Number(score) : null;
+    if (!Number.isFinite(Number(maxScore)) || Number(maxScore) <= 0 || (s !== null && !validTestScore(s, Number(maxScore)))) return alert('점수는 0점부터 전체 점수 사이로 입력해 주세요.');
     onSave({
       ...record,
       subject,
@@ -180,7 +184,7 @@ function ScoreConfirmModal({ record, onConfirm, onClose }: { record: TestRecord;
         <div style={{ display: 'flex', gap: 10, marginTop: 24, justifyContent: 'flex-end' }}>
           <button className="btn-outline" onClick={onClose}>취소</button>
           <button
-            onClick={() => score && onConfirm(record.id, Number(score))}
+            onClick={() => { if (score !== '' && validTestScore(Number(score), record.maxScore)) onConfirm(record.id, Number(score)); else alert('점수는 0점부터 전체 점수 사이로 입력해 주세요.'); }}
             style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 8, border: 'none', background: '#22c55e', color: 'white', cursor: 'pointer', fontWeight: 600 }}
           >
             <CheckCircle size={16} /> 점수 확정
@@ -197,12 +201,10 @@ function StudentScoreModal({ student, onClose }: {
 }) {
   const { state, dispatch } = useStore();
 
-  const records = state.testRecords.filter(t => t.studentId === student.id && t.kind !== 'course-progress');
+  const records = state.testRecords.filter(t => t.studentId === student.id && t.kind !== 'course-progress' && t.kind !== 'quiz-practice');
   const sorted = [...records].sort((a, b) => b.date.localeCompare(a.date));
-  const confirmed = sorted.filter(r => r.status === 'confirmed' && r.score !== null);
-  const avg = confirmed.length > 0
-    ? Math.round(confirmed.reduce((s, t) => s + (t.score! / t.maxScore) * 100, 0) / confirmed.length)
-    : null;
+  const summary = testScoreSummary(state.testRecords, student.id);
+  const avg = summary.average;
 
   const [newDate, setNewDate] = useState(localDateStr());
   const [newSubject, setNewSubject] = useState('영어 어휘 테스트');
@@ -214,6 +216,7 @@ function StudentScoreModal({ student, onClose }: {
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 7;
   const scoreColor = (score: number, max: number) => {
+    if (!validTestScore(score, max)) return '#c2410c';
     const pct = (score / max) * 100;
     return pct >= 80 ? '#16a34a' : pct >= 60 ? '#d97706' : '#dc2626';
   };
@@ -227,7 +230,7 @@ function StudentScoreModal({ student, onClose }: {
   const paginated = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   const saveNew = () => {
-    if (!newScore) return;
+    if (newScore === '' || !validTestScore(Number(newScore), Number(newMax))) return alert('점수는 0점부터 전체 점수 사이로 입력해 주세요.');
     dispatch({ type: 'ADD_TEST', payload: {
       id: `t${Date.now()}`,
       studentId: student.id,
@@ -251,6 +254,7 @@ function StudentScoreModal({ student, onClose }: {
   };
 
   const saveEdit = (t: TestRecord) => {
+    if (!Number.isFinite(Number(editMax)) || Number(editMax) <= 0 || (editScore !== '' && !validTestScore(Number(editScore), Number(editMax)))) return alert('점수는 0점부터 전체 점수 사이로 입력해 주세요.');
     dispatch({ type: 'UPDATE_TEST', payload: {
       ...t,
       score: editScore !== '' ? Number(editScore) : null,
@@ -272,7 +276,7 @@ function StudentScoreModal({ student, onClose }: {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <div>
             <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{student.name}</h3>
-            <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{student.classGroup} · 총 {sorted.length}회</div>
+            <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{student.classGroup} · 일반 시험 {summary.regularCount}개 · 단계별 시험 {summary.progressCount}개</div>
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={22} /></button>
         </div>
@@ -307,10 +311,12 @@ function StudentScoreModal({ student, onClose }: {
 
         {avg !== null && (
           <div style={{ background: '#f8fafc', borderRadius: 10, padding: '10px 14px', marginBottom: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: '#475569' }}>전체 평균</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: '#475569' }}>전체 평균 · 확정된 {summary.scores.length}개 점수</span>
             <span style={{ fontSize: 22, fontWeight: 900, color: scoreColor(avg, 100) }}>{avg}%</span>
           </div>
         )}
+        {summary.issues.length > 0 && <div role="status" style={{ borderRadius: 9, background: '#fff7ed', color: '#9a3412', padding: '9px 12px', marginBottom: 12, fontSize: 12, fontWeight: 700 }}>점수 확인 필요 {summary.issues.length}건 · 만점 초과 또는 잘못된 점수는 평균에서 제외했습니다.</div>}
+        {summary.progressCount > 0 && <div style={{ background: '#eef2ff', borderRadius: 10, padding: '10px 12px', marginBottom: 12, fontSize: 12 }}><strong style={{ color: '#3730a3' }}>진도 관리에서 확정한 단계별 시험</strong><div style={{ display: 'grid', gap: 4, marginTop: 6 }}>{summary.scores.filter(item => item.source === 'course-progress').sort((a, b) => b.date.localeCompare(a.date)).map(item => <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><span>{item.date} · {item.label}</span><b>{item.score}/{item.maxScore}</b></div>)}</div><a href="/admin/progress" style={{ display: 'block', marginTop: 7, color: '#4338ca', fontWeight: 700 }}>단계별 점수 수정은 진도 관리에서 →</a></div>}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {sorted.length === 0 && (
@@ -340,7 +346,7 @@ function StudentScoreModal({ student, onClose }: {
                       <>
                         <span style={{ fontSize: 17, fontWeight: 800, color: scoreColor(t.score, t.maxScore) }}>{t.score}</span>
                         <span style={{ fontSize: 11, color: '#94a3b8' }}>/{t.maxScore}</span>
-                        <div style={{ fontSize: 11, color: scoreColor(t.score, t.maxScore), fontWeight: 600 }}>{Math.round((t.score / t.maxScore) * 100)}%</div>
+                        <div style={{ fontSize: 11, color: scoreColor(t.score, t.maxScore), fontWeight: 600 }}>{validTestScore(t.score, t.maxScore) ? `${Math.round((t.score / t.maxScore) * 100)}%` : '점수 확인 필요'}</div>
                       </>
                     ) : (
                       <span style={{ fontSize: 12, color: '#94a3b8' }}>미입력</span>
@@ -377,7 +383,7 @@ function StudentScoreModal({ student, onClose }: {
 }
 
 export default function TestsPage() {
-  const { state, dispatch, loadCol } = useStore();
+  const { state, dispatch, loadCol, canUndo } = useStore();
   const [showAdd, setShowAdd] = useState(false);
 
   useEffect(() => {
@@ -391,18 +397,13 @@ export default function TestsPage() {
   const [detailStudent, setDetailStudent] = useState<Student | null>(null);
   const [classFilter, setClassFilter] = useState('전체');
 
-  const currentWeek = getWeekKey();
-  const viewWeek = summaryView === 'week' ? selectedWeek : currentWeek;
-  const { start: weekStart } = getWeekDateRange(viewWeek);
-  const viewWeekDates = Array.from({ length: 5 }, (_, i) => {
-    const d = new Date(weekStart);
-    d.setDate(weekStart.getDate() + i);
-    return localDateStr(d);
-  });
+  const viewWeek = selectedWeek;
+  const weekRange = getLearningWeekRange(viewWeek);
+  const inViewWeek = (date: string) => date >= weekRange.start && date <= weekRange.end;
   const classGroups = ['전체', ...new Set(state.students.map(s => s.classGroup))];
 
-  const weekRecords = state.testRecords.filter(t => t.kind !== 'course-progress' &&
-    (t.week === viewWeek || viewWeekDates.includes(t.date)) &&
+  const weekRecords = state.testRecords.filter(t => t.kind !== 'course-progress' && t.kind !== 'quiz-practice' &&
+    inViewWeek(t.date) &&
     (classFilter === '전체' || state.students.find(s => s.id === t.studentId)?.classGroup === classFilter));
   const records = weekRecords.filter(t => filter === 'all' || t.status === filter);
   const filteredStudents = classFilter === '전체' ? state.students : state.students.filter(s => s.classGroup === classFilter);
@@ -430,6 +431,7 @@ export default function TestsPage() {
 
   const getScoreColor = (score: number | null, max: number) => {
     if (score === null) return '#94a3b8';
+    if (!validTestScore(score, max)) return '#c2410c';
     const pct = (score / max) * 100;
     if (pct >= 80) return '#16a34a';
     if (pct >= 60) return '#d97706';
@@ -437,19 +439,20 @@ export default function TestsPage() {
   };
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+    <div className={styles.page} style={{ '--undo-offset': canUndo ? '58px' : '0px' } as React.CSSProperties}>
+      <section className={styles.workspace} aria-label="시험 점수 확정">
+      <div className={styles.pageHeader}>
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>시험 점수 관리</h1>
-          <p style={{ color: '#64748b', marginTop: 4, fontSize: 14 }}>시험 점수 입력 및 확정</p>
+          <h1>시험 점수 관리</h1>
+          <p>시험 점수 입력 및 확정</p>
         </div>
         <button className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: 6 }} onClick={() => setShowAdd(true)}>
           <Plus size={16} /> 점수 입력
         </button>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
-        <WeekSelector week={selectedWeek} onChange={setSelectedWeek} />
+      <div className={styles.toolbar}>
+        <WeekSelector compact week={selectedWeek} onChange={setSelectedWeek} />
         <div style={{ display: 'flex', gap: 6 }}>
           {(['week', 'all'] as const).map(v => (
             <button key={v} onClick={() => setSummaryView(v)} style={{
@@ -477,9 +480,9 @@ export default function TestsPage() {
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+      <div className={styles.statusFilters}>
         {([
-          { key: 'all', label: `이번 주 전체 (${weekRecords.length})` },
+          { key: 'all', label: `전체 (${weekRecords.length})` },
           { key: 'pending', label: `대기중 (${weekRecords.filter(t => t.status === 'pending').length})` },
           { key: 'confirmed', label: `확정됨 (${weekRecords.filter(t => t.status === 'confirmed').length})` },
         ] as const).map(({ key, label }) => (
@@ -496,67 +499,27 @@ export default function TestsPage() {
         ))}
       </div>
 
-      <div className="card" style={{ padding: 0, overflowX: 'auto', WebkitOverflowScrolling: 'touch' as React.CSSProperties['WebkitOverflowScrolling'], touchAction: 'auto', display: 'block' }}>
-        <table style={{ minWidth: '100%' }}>
-          <thead>
-            <tr>
-              <th>학생</th>
-              <th>시험명</th>
-              <th>날짜</th>
-              <th>점수</th>
-              <th>제출자</th>
-              <th>상태</th>
-              <th>액션</th>
-            </tr>
-          </thead>
+      <div className={styles.tableViewport} role="region" aria-label="시험 점수 확정 목록" tabIndex={0}>
+        <table className={styles.confirmTable}>
+          <caption>학생별 시험명, 날짜, 제출자, 점수와 확정 상태</caption>
+          <colgroup><col className={styles.studentColumn} /><col className={styles.subjectColumn} /><col className={styles.scoreColumn} /><col className={styles.actionColumn} /></colgroup>
+          <thead><tr><th scope="col">학생 · 날짜</th><th scope="col">시험 · 제출자</th><th scope="col">점수 · 상태</th><th scope="col">관리</th></tr></thead>
           <tbody>
-            {records.map(t => (
-              <tr key={t.id}>
-                <td style={{ fontWeight: 600 }}>{t.studentName}</td>
-                <td style={{ color: '#374151', fontSize: 13 }}>{t.subject}</td>
-                <td style={{ color: '#64748b', fontSize: 13 }}>{t.date}</td>
-                <td>
-                  {t.score !== null ? (
-                    <span style={{ fontWeight: 700, fontSize: 16, color: getScoreColor(t.score, t.maxScore) }}>
-                      {t.score}<span style={{ fontSize: 12, fontWeight: 400, color: '#94a3b8' }}>/{t.maxScore}</span>
-                    </span>
-                  ) : (
-                    <span style={{ color: '#94a3b8', fontSize: 13 }}>미입력</span>
-                  )}
-                </td>
-                <td>
-                  <span style={{ fontSize: 12, padding: '3px 8px', borderRadius: 6, background: t.submittedByStudent ? '#dbeafe' : '#f1f5f9', color: t.submittedByStudent ? '#1e40af' : '#64748b' }}>
-                    {t.submittedByStudent ? '학생 입력' : '교사 입력'}
-                  </span>
-                </td>
-                <td>
-                  <span className={`badge badge-${t.status}`}>
-                    {t.status === 'confirmed' ? '확정됨' : '대기중'}
-                  </span>
-                </td>
-                <td>
-                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    {t.status === 'pending' && (
-                      <button onClick={() => setConfirmRecord(t)} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 6, border: 'none', background: '#dbeafe', color: '#1e40af', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
-                        <CheckCircle size={13} /> 확정
-                      </button>
-                    )}
-                    <button onClick={() => setEditRecord(t)} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 6, border: 'none', background: '#f1f5f9', color: '#475569', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
-                      <Pencil size={13} /> 수정
-                    </button>
-                    <button onClick={() => deleteTest(t.id)} style={{ display: 'flex', alignItems: 'center', padding: '5px 8px', borderRadius: 6, border: 'none', background: '#fef2f2', color: '#ef4444', cursor: 'pointer', fontSize: 12 }}>
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {records.length === 0 && (
-              <tr><td colSpan={7} style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>해당 항목이 없습니다</td></tr>
-            )}
+            {records.map(t => <tr key={t.id}>
+              <th scope="row" className={styles.studentCell}><strong>{t.studentName}</strong><time dateTime={t.date} title={t.date}><span className={styles.fullDate}>{t.date}</span><span className={styles.shortDate}>{t.date.slice(5).replace('-', '/')}</span></time></th>
+              <td className={styles.subjectCell}><span title={t.subject}>{t.subject}</span><small className={t.submittedByStudent ? styles.studentSource : styles.teacherSource}>{t.submittedByStudent ? '학생 입력' : '교사 입력'}</small></td>
+              <td className={styles.scoreCell}><strong style={{ color: getScoreColor(t.score, t.maxScore) }}>{t.score !== null ? <>{t.score}<small>/{t.maxScore}</small></> : <span aria-label="점수 미입력">—</span>}</strong><span className={t.status === 'confirmed' ? styles.confirmed : styles.pending}>{t.status === 'confirmed' ? (validTestScore(t.score, t.maxScore) ? '확정' : '점수 확인 필요') : '대기'}</span></td>
+              <td className={styles.actionsCell}><div className={styles.rowActions}>
+                {t.status === 'pending' && <button type="button" className={styles.confirmButton} onClick={() => setConfirmRecord(t)} aria-label={`${t.studentName} ${t.subject} 점수 확정`}><CheckCircle size={13} aria-hidden="true" />확정</button>}
+                <button type="button" className={styles.editButton} onClick={() => setEditRecord(t)} aria-label={`${t.studentName} ${t.subject} 수정`} title="점수 수정"><Pencil size={14} aria-hidden="true" /><span>수정</span></button>
+                <button type="button" className={styles.deleteButton} onClick={() => deleteTest(t.id)} aria-label={`${t.studentName} ${t.subject} 삭제`} title="시험 기록 삭제"><Trash2 size={14} aria-hidden="true" /></button>
+              </div></td>
+            </tr>)}
+            {records.length === 0 && <tr><td colSpan={4} className={styles.empty}>해당 항목이 없습니다</td></tr>}
           </tbody>
         </table>
       </div>
+      </section>
 
       {/* 학생별 점수 요약 */}
       <div style={{ marginTop: 28 }}>
@@ -577,16 +540,9 @@ export default function TestsPage() {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 12 }}>
           {filteredStudents.map(student => {
-            const allConfirmed = state.testRecords.filter(t => t.studentId === student.id && t.status === 'confirmed' && t.score !== null);
-            const confirmed = summaryView === 'week'
-              ? allConfirmed.filter(t => t.week === viewWeek || viewWeekDates.includes(t.date))
-              : allConfirmed;
-            const avg = confirmed.length > 0
-              ? Math.round(confirmed.reduce((s, t) => s + ((t.score! / t.maxScore) * 100), 0) / confirmed.length)
-              : null;
-            const allAvg = allConfirmed.length > 0
-              ? Math.round(allConfirmed.reduce((s, t) => s + ((t.score! / t.maxScore) * 100), 0) / allConfirmed.length)
-              : null;
+            const allScores = testScoreSummary(state.testRecords, student.id);
+            const visibleScores = summaryView === 'week' ? testScoreSummary(state.testRecords, student.id, inViewWeek) : allScores;
+            const avg = visibleScores.average;
             return (
               <div key={student.id} className="card" onClick={() => setDetailStudent(student)}
                 style={{ textAlign: 'center', padding: 16, cursor: 'pointer', transition: 'box-shadow 0.15s' }}
@@ -599,10 +555,12 @@ export default function TestsPage() {
                 <div style={{ fontSize: 24, fontWeight: 800, marginTop: 8, color: avg !== null ? getScoreColor(avg, 100) : '#94a3b8' }}>
                   {avg !== null ? `${avg}%` : '-'}
                 </div>
-                <div style={{ fontSize: 11, color: '#94a3b8' }}>{summaryView === 'week' ? '이번 주' : '전체'} {confirmed.length}회</div>
-                {summaryView === 'week' && allConfirmed.length > confirmed.length && (
+                <div style={{ fontSize: 11, color: '#94a3b8' }}>{summaryView === 'week' ? '선택 주' : '전체'} {visibleScores.scores.length}개 점수</div>
+                {visibleScores.progressCount > 0 && <div style={{ fontSize: 10, color: '#6366f1', marginTop: 3 }}>단계별 시험 {visibleScores.progressCount}개 포함</div>}
+                {allScores.issues.length > 0 && <div style={{ fontSize: 10, color: '#c2410c', marginTop: 3 }}>점수 확인 필요 {allScores.issues.length}건</div>}
+                {summaryView === 'week' && allScores.scores.length > visibleScores.scores.length && (
                   <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
-                    전체 평균 {allAvg !== null ? `${allAvg}%` : '-'} ({allConfirmed.length}회)
+                    전체 평균 {allScores.average !== null ? `${allScores.average}%` : '-'} ({allScores.scores.length}개)
                   </div>
                 )}
               </div>

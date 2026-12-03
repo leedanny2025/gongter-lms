@@ -8,6 +8,7 @@ export interface Student {
   joinedAt: string;
   pin: string;
   level?: string;
+  levelNumber?: string;
   progress?: string;
   scheduleDays?: string[];
   scheduleTimes?: Record<string, string>;
@@ -40,12 +41,17 @@ export interface DayHomework {
   textbook: string;
   vocabulary: string;
   other: string;
+  simpleContent?: string;
+  homeworkCategories?: import('./homework-categories').HomeworkCategories;
   submittedAt: string;
   status: HomeworkStatus;
   agreedAt?: string;
   completedAt?: string;
   approvedAt?: string;
+  completionPreviousStatus?: HomeworkStatus;
+  missedPreviousStatus?: HomeworkStatus;
   note?: string;
+  receivedDate?: string;
   expectedSubmitDate?: string;
 }
 
@@ -64,14 +70,30 @@ export interface TestRecord {
   date: string;
   day?: string;
   // Separate course-progress submissions from weekly tests and reward calculations.
-  kind?: 'course-progress';
+  kind?: 'course-progress' | 'quiz-practice';
   courseId?: string;
   time?: number;
   volume?: 1 | 2 | 3;
+  bookCourseId?: string | null;
+  bookTime?: number | null;
   computerScore?: number | null;
   paperScore?: number | null;
+  unitAssessmentScore?: number | null;
   submittedAt?: string;
   reviewNote?: string;
+  quizVersion?: string;
+  quizStartedAt?: string;
+  quizCorrectCount?: number;
+  quizDurationSeconds?: number;
+  quizReview?: {
+    questionId: string;
+    type: 'listen' | 'vocabulary' | 'arrange' | 'write';
+    prompt: string;
+    selected: string[];
+    expected: string[];
+    correct: boolean;
+    explanation: string;
+  }[];
 }
 
 export interface MakeupRequest {
@@ -82,6 +104,16 @@ export interface MakeupRequest {
   requestedAt: string;
   makeupDate: string;
   makeupTime: string;
+  // New requests reserve an individual hour of an absence; legacy requests omit these fields.
+  hourKey?: string;
+  hourAllocations?: { hourKey: string; durationHours: number }[];
+  groupId?: string;
+  makeupMethod?: 'lesson' | 'assignment';
+  settlement?: 'waived';
+  assignmentText?: string;
+  assignmentDueDate?: string;
+  durationHours?: number;
+  createdBy?: 'student' | 'admin';
   reason?: string;
   status: 'pending' | 'approved' | 'rejected';
   approvedAt?: string;
@@ -100,6 +132,7 @@ export interface AttendanceRecord {
   checkInTime: string;
   checkOutTime?: string;
   status: 'present' | 'late' | 'absent';
+  isMakeup?: boolean;
   reason?: string;
 }
 
@@ -158,6 +191,23 @@ export interface PurchaseRecord {
   itemName: string;
   cost: number;
   purchasedAt: string;
+}
+
+export interface PurchaseRequest {
+  id: string;
+  studentId: string;
+  studentName: string;
+  itemId: string;
+  itemName: string;
+  quantity: number;
+  cost: number;
+  note?: string;
+  status: 'pending' | 'approved' | 'delivered' | 'rejected' | 'cancelled' | 'refunded';
+  requestedAt: string;
+  reviewedAt?: string;
+  deliveredAt?: string;
+  approvedCost?: number;
+  purchaseId?: string;
 }
 
 export interface AwardRecord {

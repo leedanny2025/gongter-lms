@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useReducer, useEffect, ReactNode, useState, useRef, useCallback } from 'react';
-import { fbSet, fbDelete, fbGet } from './firebase';
+import { fbSet, fbSetChecked, fbDelete, fbGet } from './firebase';
 import { AppData, Student, DollarCondition, DayHomework, TestRecord, AttendanceRecord, AttitudeRecord, MakeupRequest, AttitudeDollarSettings, StudentReport, ShopItem, PurchaseRecord, AwardRecord } from './types';
 import { initialData } from './mockData';
 import { sheetsSync } from './sheets';
@@ -21,7 +21,7 @@ type Action =
   | { type: 'REJECT_HOMEWORK'; payload: string }
   | { type: 'AGREE_HOMEWORK'; payload: string }
   | { type: 'COMPLETE_HOMEWORK'; payload: { id: string; note?: string; expectedSubmitDate?: string } }
-  | { type: 'CONFIRM_HOMEWORK'; payload: { id: string; result: 'confirmed' | 'rejected' } }
+  | { type: 'CONFIRM_HOMEWORK'; payload: { id: string; result: 'confirmed' | 'approved' | 'rejected' } }
   | { type: 'SET_ATTITUDE_SETTINGS'; payload: AttitudeDollarSettings }
   | { type: 'CONFIRM_TEST'; payload: { id: string; score: number } }
   | { type: 'UPDATE_TEST'; payload: TestRecord }
@@ -80,7 +80,13 @@ export function reducer(state: AppData, action: Action): AppData {
     case 'REJECT_HOMEWORK':  return { ...state, dayHomeworks: state.dayHomeworks.map(h => h.id === action.payload ? { ...h, status: 'rejected' } : h) };
     case 'AGREE_HOMEWORK':   return { ...state, dayHomeworks: state.dayHomeworks.map(h => h.id === action.payload ? { ...h, status: 'agreed', agreedAt: new Date().toISOString() } : h) };
     case 'COMPLETE_HOMEWORK': return { ...state, dayHomeworks: state.dayHomeworks.map(h => h.id === action.payload.id ? { ...h, status: 'submitted', completedAt: new Date().toISOString(), note: action.payload.note, expectedSubmitDate: action.payload.expectedSubmitDate } : h) };
-    case 'CONFIRM_HOMEWORK': return { ...state, dayHomeworks: state.dayHomeworks.map(h => h.id === action.payload.id ? { ...h, status: action.payload.result, approvedAt: new Date().toISOString() } : h) };
+    case 'CONFIRM_HOMEWORK': return { ...state, dayHomeworks: state.dayHomeworks.map(h => {
+      if (h.id !== action.payload.id) return h;
+      const completed = action.payload.result === 'confirmed' || action.payload.result === 'approved';
+      const now = new Date().toISOString();
+      return { ...h, status: action.payload.result, approvedAt: completed ? now : h.approvedAt, completedAt: completed ? h.completedAt || now : h.completedAt,
+        completionPreviousStatus: completed && !['confirmed', 'approved'].includes(h.status) ? h.status : h.completionPreviousStatus };
+    }) };
     case 'SET_ATTITUDE_SETTINGS': return { ...state, attitudeDollarSettings: action.payload };
     case 'ADD_TEST':     return { ...state, testRecords: [...state.testRecords, action.payload] };
     case 'UPDATE_TEST':  return { ...state, testRecords: state.testRecords.map(t => t.id === action.payload.id ? action.payload : t) };
@@ -252,7 +258,9 @@ function makeUndoEntry(action: Action, snap: AppData, rd: React.Dispatch<Action>
 const StoreContext = createContext<{
   state: AppData;
   dispatch: React.Dispatch<Action>;
-  refresh: () => Promise<void>;
+  saveStudentChecked: (student: Student) => Promise<void>;
+  saveMakeup: (request: MakeupRequest) => Promise<void>;
+  refresh: () => Promise<Student[] | null>;
   loadCol: (col: ColName) => Promise<void>;
   undo: () => void;
   canUndo: boolean;
@@ -392,13 +400,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       case 'CONFIRM_HOMEWORK': {
         const hw = s.dayHomeworks.find(h => h.id === action.payload.id);
-        if (hw) { const u = { ...hw, status: action.payload.result, approvedAt: new Date().toISOString() }; fbSet(`lms/homework/${hw.id}`, u); if (action.payload.result === 'confirmed') sheetsSync.homework(u); } break;
+        if (hw) {
+          const completed = action.payload.result === 'confirmed' || action.payload.result === 'approved';
+          const now = new Date().toISOString();
+          const u = { ...hw, status: action.payload.result, approvedAt: completed ? now : hw.approvedAt, completedAt: completed ? hw.completedAt || now : hw.completedAt,
+            completionPreviousStatus: completed && !['confirmed', 'approved'].includes(hw.status) ? hw.status : hw.completionPreviousStatus };
+          fbSet(`lms/homework/${hw.id}`, u);
+          if (action.payload.result === 'confirmed') sheetsSync.homework(u);
+        } break;
       }
       case 'SET_ATTITUDE_SETTINGS':
         fbSet('lms/settings/attitudeDollar', action.payload); break;
       case 'ADD_TEST':
         fbSet(`lms/tests/${action.payload.id}`, action.payload);
-        if (action.payload.kind !== 'course-progress') sheetsSync.test(action.payload);
+        if (action.payload.kind !== 'course-progress' && action.payload.kind !== 'quiz-practice') sheetsSync.test(action.payload);
         break;
       case 'UPDATE_TEST':
         fbSet(`lms/tests/${action.payload.id}`, action.payload); break;
@@ -426,6 +441,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       case 'ADD_MAKEUP':
       case 'UPDATE_MAKEUP':
         fbSet(`lms/makeup/${action.payload.id}`, action.payload); break;
+      case 'DELETE_MAKEUP':
+        fbDelete(`lms/makeup/${action.payload}`); break;
       case 'WEEK_RESET':
         // Progress is scoped by the current learning week; never erase historical data.
         break;
@@ -488,8 +505,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const data = await fbGet('lms');
-      if (data && typeof data === 'object') applyFirebaseData(data as Record<string, unknown>, rawDispatch);
+      if (data && typeof data === 'object') {
+        applyFirebaseData(data as Record<string, unknown>, rawDispatch);
+        return toArr<Student>((data as Record<string, unknown>).students);
+      }
     } catch {}
+    return null;
   }, []);
 
   // Firebase SSE 실시간 스트리밍
@@ -566,8 +587,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const canUndo = undoStackLen > 0;
   const undoLabel = undoStackLen > 0 ? undoStackRef.current[undoStackLen - 1].label : '';
 
+  const saveMakeup = useCallback(async (request: MakeupRequest) => {
+    await fbSetChecked(`lms/makeup/${request.id}`, request);
+    lastLocalActionRef.current = Date.now();
+    rawDispatch({ type: stateRef.current.makeupRequests.some(item => item.id === request.id) ? 'UPDATE_MAKEUP' : 'ADD_MAKEUP', payload: request });
+  }, []);
+
+  const saveStudentChecked = useCallback(async (student: Student) => {
+    await fbSetChecked(`lms/students/${student.id}`, student);
+    lastLocalActionRef.current = Date.now();
+    rawDispatch({ type: stateRef.current.students.some(item => item.id === student.id) ? 'UPDATE_STUDENT' : 'ADD_STUDENT', payload: student });
+  }, []);
+
   return (
-    <StoreContext.Provider value={{ state, dispatch, refresh, loadCol, undo, canUndo, undoLabel, undoCount: undoStackLen }}>
+    <StoreContext.Provider value={{ state, dispatch, saveStudentChecked, saveMakeup, refresh, loadCol, undo, canUndo, undoLabel, undoCount: undoStackLen }}>
       {!ready
         ? <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
             <div style={{ textAlign: 'center' }}>

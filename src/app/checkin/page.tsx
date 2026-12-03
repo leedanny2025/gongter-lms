@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useStore } from '@/lib/store';
+import { normalizeStudentName } from '@/lib/student-name';
 import { GraduationCap, CheckCircle, Clock, UserCheck } from 'lucide-react';
 
 function localDateStr(d: Date) {
@@ -56,10 +57,10 @@ function CheckInContent() {
     ? state.attendanceRecords.find(a => a.studentId === selectedStudent.id && a.date === todayStr)
     : null;
 
-  const submitName = () => {
-    const trimmed = nameInput.trim();
-    if (!trimmed) return;
-    const matches = state.students.filter(s => s.name === trimmed);
+  const submitName = (roster = state.students) => {
+    const name = normalizeStudentName(nameInput);
+    if (!name) return;
+    const matches = roster.filter(s => normalizeStudentName(s.name) === name);
     if (matches.length === 1) {
       setSelectedStudent(matches[0]);
       setStep('confirm');
@@ -136,7 +137,7 @@ function CheckInContent() {
     setRegisteredTime('');
   };
 
-  const matches = state.students.filter(s => s.name === nameInput.trim());
+  const matches = state.students.filter(s => normalizeStudentName(s.name) === normalizeStudentName(nameInput));
 
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', padding: '24px 16px' }}>
@@ -181,7 +182,7 @@ function CheckInContent() {
                   등록되지 않은 이름입니다.
                 </p>
                 <button
-                  onClick={async () => { await refresh(); submitName(); }}
+                  onClick={async () => submitName((await refresh()) ?? state.students)}
                   style={{ fontSize: 12, color: '#6366f1', background: '#eff0ff', border: 'none', borderRadius: 8, padding: '6px 14px', cursor: 'pointer', fontWeight: 600 }}
                 >
                   🔄 데이터 새로고침 후 재시도
@@ -190,7 +191,7 @@ function CheckInContent() {
             )}
 
             <button
-              onClick={submitName}
+              onClick={() => submitName()}
               disabled={!nameInput.trim()}
               style={{
                 width: '100%', padding: '14px', borderRadius: 12, border: 'none',

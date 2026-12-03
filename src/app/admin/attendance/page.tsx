@@ -8,9 +8,12 @@ import { AttendanceRecord } from '@/lib/types';
 import { Calendar, Plus, CheckCircle, Clock, XCircle, Printer, X, Edit2, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 
 const ATTENDANCE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1gvAaaBfba-o2zPv9TM39xTKzmpaldsv2D-bIz7WAdms/edit?usp=sharing';
+import MakeupPlanDialog from '@/components/MakeupPlanDialog';
+import { activeMakeupRequest, makeupRequestDescription } from '@/lib/makeup-hours';
 import QRCodeCanvas from '@/components/QRCodePrint';
 import { getWeekKey, getWeekDateRange, getPrevWeek, getNextWeek, localDateStr, DAY_LABELS, DAY_ORDER } from '@/lib/utils';
 import { HomeworkDay } from '@/lib/types';
+import { learningWeekLabel } from '@/lib/director-report-weeks';
 
 const STATUS = { present: '출석', late: '지각', absent: '결석' } as const;
 const STATUS_COLOR = { present: '#22c55e', late: '#f59e0b', absent: '#ef4444' };
@@ -330,7 +333,7 @@ function WeeklyView() {
                             if (makeupRec) {
                               dispatch({ type: 'DELETE_ATTENDANCE', payload: makeupRec.id });
                             } else {
-                              dispatch({ type: 'ADD_ATTENDANCE', payload: { id: `a${Date.now()}`, studentId: student.id, studentName: student.name, classGroup: student.classGroup, date, checkInTime: localTime(), status: 'present' } });
+                              dispatch({ type: 'ADD_ATTENDANCE', payload: { id: `a${Date.now()}`, studentId: student.id, studentName: student.name, classGroup: student.classGroup, date, checkInTime: localTime(), status: 'present', isMakeup: true } });
                             }
                           }}>
                           <span style={{ display: 'inline-block', width: 28, height: 28, lineHeight: '28px', borderRadius: '50%', fontSize: makeupRec ? 9 : 13, fontWeight: 700, background: makeupRec ? '#0ea5e9' : 'transparent', color: makeupRec ? 'white' : '#cbd5e1' }}>
@@ -375,26 +378,22 @@ function WeeklyView() {
       {/* 보충 신청 승인 */}
       {(state.makeupRequests || []).filter(r => r.status === 'pending').length > 0 && (
         <div style={{ marginTop: 20 }}>
-          <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 10 }}>보충 수업 신청 대기</h3>
+          <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 10 }}>보충 계획 승인 대기</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {(state.makeupRequests || []).filter(r => r.status === 'pending').map(req => (
               <div key={req.id} className="card" style={{ padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <div>
                   <div style={{ fontWeight: 700, fontSize: 15 }}>{req.studentName}</div>
                   <div style={{ fontSize: 13, color: '#64748b', marginTop: 2 }}>
-                    희망일: {req.makeupDate} {req.makeupTime}
+                    {makeupRequestDescription(req)}
                   </div>
                   {req.reason && <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{req.reason}</div>}
-                  <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>{req.week}</div>
+                  <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>{learningWeekLabel(req.week)}</div>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button
                     onClick={() => {
                       dispatch({ type: 'UPDATE_MAKEUP', payload: { ...req, status: 'approved', approvedAt: new Date().toISOString() } });
-                      const student = state.students.find(s => s.id === req.studentId);
-                      if (student) {
-                        dispatch({ type: 'ADD_ATTENDANCE', payload: { id: `a${Date.now()}`, studentId: req.studentId, studentName: req.studentName, classGroup: student.classGroup, date: req.makeupDate, checkInTime: req.makeupTime, status: 'present' } });
-                      }
                     }}
                     style={{ padding: '8px 14px', borderRadius: 8, border: 'none', background: '#d1fae5', color: '#065f46', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}
                   >
@@ -426,6 +425,7 @@ export default function AttendancePage() {
   const [editRecord, setEditRecord] = useState<AttendanceRecord | null>(null);
   const [timeEdit, setTimeEdit] = useState<{ studentId: string; checkIn: string; checkOut: string } | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [makeupStudentId, setMakeupStudentId] = useState('');
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth <= 768);
@@ -468,15 +468,18 @@ export default function AttendancePage() {
   const quickSet = (student: { id: string; name: string; classGroup: string }, status: 'present' | 'late' | 'absent') => {
     const exists = state.attendanceRecords.find(a => a.studentId === student.id && a.date === selectedDate);
     const now = localTime();
+    const hasMakeup = state.makeupRequests.some(request => request.studentId === student.id && request.makeupDate === selectedDate && request.makeupMethod !== 'assignment' && activeMakeupRequest(request));
+    const isMakeup = hasMakeup || !state.students.find(item => item.id === student.id)?.scheduleDays?.includes(selectedWeekday);
     if (exists) {
-      dispatch({ type: 'UPDATE_ATTENDANCE', payload: { ...exists, status, checkInTime: status === 'absent' ? '' : (exists.checkInTime || now) } });
+      dispatch({ type: 'UPDATE_ATTENDANCE', payload: { ...exists, status, isMakeup: exists.isMakeup || isMakeup, checkInTime: status === 'absent' ? '' : (exists.checkInTime || now) } });
     } else {
-      dispatch({ type: 'ADD_ATTENDANCE', payload: { id: `a${Date.now()}`, studentId: student.id, studentName: student.name, classGroup: student.classGroup, date: selectedDate, checkInTime: status === 'absent' ? '' : now, status } });
+      dispatch({ type: 'ADD_ATTENDANCE', payload: { id: `a${Date.now()}`, studentId: student.id, studentName: student.name, classGroup: student.classGroup, date: selectedDate, checkInTime: status === 'absent' ? '' : now, status, isMakeup } });
     }
   };
 
   return (
     <div>
+      {makeupStudentId && <MakeupPlanDialog key={`${makeupStudentId}-${selectedDate}`} studentId={makeupStudentId} start={`${selectedDate.slice(0, 7)}-01`} end={new Date(Date.UTC(Number(selectedDate.slice(0, 4)), Number(selectedDate.slice(5, 7)), 0)).toISOString().slice(0, 10)} initialDate={selectedDate} direct onClose={() => setMakeupStudentId('')} />}
       {/* 헤더 */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
         <div>
@@ -556,8 +559,9 @@ export default function AttendancePage() {
               {sortedFiltered.map(student => {
                 const rec = dayRecords.find(r => r.studentId === student.id);
                 const isScheduledToday = (student.scheduleDays || []).includes(selectedWeekday);
-                const isMakeup = !isScheduledToday && !!rec;
-                const isInactive = !isScheduledToday && !rec;
+                const isMakeup = !!rec?.isMakeup || (!isScheduledToday && !!rec);
+                const plans = state.makeupRequests.filter(request => request.studentId === student.id && request.makeupDate === selectedDate && request.makeupMethod !== 'assignment' && activeMakeupRequest(request));
+                const isInactive = !isScheduledToday && !rec && plans.length === 0;
                 return (
                   <div key={student.id} className="card" style={{ padding: '14px 16px', background: isInactive ? '#f8fafc' : 'white', opacity: isInactive ? 0.8 : 1 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: isInactive ? 0 : 12 }}>
@@ -571,6 +575,7 @@ export default function AttendancePage() {
                             {student.classGroup}
                             {isInactive && <span> · 비수업일</span>}
                             {isMakeup && <span style={{ color: '#0369a1' }}> · 보충 수업</span>}
+                            {plans.map(plan => <div key={plan.id} style={{ color: '#4338ca', marginTop: 4 }}>{makeupRequestDescription(plan)}</div>)}
                             {!isInactive && !isMakeup && rec?.checkInTime ? ` · 입 ${rec.checkInTime}` : ''}
                             {!isInactive && !isMakeup && rec?.checkOutTime ? ` → 퇴 ${rec.checkOutTime}` : ''}
                           </div>
@@ -580,8 +585,8 @@ export default function AttendancePage() {
                         {isMakeup && <span className="badge" style={{ background: '#e0f2fe', color: '#0369a1' }}>보충</span>}
                         {isScheduledToday && rec ? <span className={`badge badge-${rec.status}`}>{STATUS[rec.status]}</span>
                           : isScheduledToday ? <span className="badge" style={{ background: '#f1f5f9', color: '#94a3b8' }}>미체크</span> : null}
-                        {isInactive && (
-                          <button onClick={() => quickSet(student, 'present')} style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid #bae6fd', background: '#e0f2fe', color: '#0369a1', cursor: 'pointer', fontWeight: 700, fontSize: 12 }}>
+                        {(
+                          <button onClick={() => setMakeupStudentId(student.id)} style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid #bae6fd', background: '#e0f2fe', color: '#0369a1', cursor: 'pointer', fontWeight: 700, fontSize: 12 }}>
                             보충 등록
                           </button>
                         )}
@@ -704,8 +709,9 @@ export default function AttendancePage() {
                     {filtered.map(student => {
                       const rec = dayRecords.find(r => r.studentId === student.id);
                       const isScheduledToday = (student.scheduleDays || []).includes(selectedWeekday);
-                      const isMakeup = !isScheduledToday && !!rec;
-                      const isInactive = !isScheduledToday && !rec;
+                      const isMakeup = !!rec?.isMakeup || (!isScheduledToday && !!rec);
+                      const plans = state.makeupRequests.filter(request => request.studentId === student.id && request.makeupDate === selectedDate && request.makeupMethod !== 'assignment' && activeMakeupRequest(request));
+                      const isInactive = !isScheduledToday && !rec && plans.length === 0;
                       return (
                         <tr key={student.id} style={{ background: isInactive ? '#f8fafc' : undefined, opacity: isInactive ? 0.75 : 1 }}>
                           <td>
@@ -768,6 +774,7 @@ export default function AttendancePage() {
                             )}
                           </td>
                           <td>
+                            {plans.map(plan => <div key={plan.id} style={{ color: '#4338ca', fontSize: 11, marginBottom: 4 }}>{makeupRequestDescription(plan)}</div>)}
                             {isInactive
                               ? <span className="badge" style={{ background: '#f1f5f9', color: '#cbd5e1' }}>비수업일</span>
                               : isMakeup
@@ -778,11 +785,12 @@ export default function AttendancePage() {
                           </td>
                           <td>
                             {isInactive ? (
-                              <button onClick={() => quickSet(student, 'present')} style={{ padding: '5px 12px', borderRadius: 7, border: '1px solid #bae6fd', background: '#e0f2fe', color: '#0369a1', cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>
+                              <button onClick={() => setMakeupStudentId(student.id)} style={{ padding: '5px 12px', borderRadius: 7, border: '1px solid #bae6fd', background: '#e0f2fe', color: '#0369a1', cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>
                                 보충 등록
                               </button>
                             ) : (
-                              <div style={{ display: 'flex', gap: 5 }}>
+                              <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                                <button onClick={() => setMakeupStudentId(student.id)} style={{ padding: '5px 8px', borderRadius: 7, border: '1px solid #bae6fd', background: '#e0f2fe', color: '#0369a1', cursor: 'pointer', fontSize: 12 }}>보충 등록</button>
                                 <button onClick={() => quickSet(student, 'present')} style={{
                                   padding: '5px 8px', borderRadius: 7, border: '1px solid',
                                   borderColor: rec?.status === 'present' ? STATUS_COLOR['present'] : '#e2e8f0',

@@ -7,12 +7,21 @@ import { useStore } from '@/lib/store';
 import { CheckCircle, XCircle, Edit2, X, AlertCircle, RotateCcw } from 'lucide-react';
 import { DayHomework, Student } from '@/lib/types';
 import WeekSelector from '@/components/WeekSelector';
-import { DAY_LABELS, DAY_ORDER, getWeekDateRange } from '@/lib/utils';
+import HomeworkDueBoard from '@/components/admin/HomeworkDueBoard';
+import { DAY_LABELS, DAY_ORDER, getWeekDateRange, getDayFromDate, getWeekKey, koreanDateStr, localDateStr } from '@/lib/utils';
+import { homeworkReceivedDate } from '@/lib/homework-dates';
 import { HomeworkStatus, HomeworkDay } from '@/lib/types';
 
 function weekToMonth(weekKey: string): string {
   const { start } = getWeekDateRange(weekKey);
   return `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function dateForWeekDay(week: string, day: HomeworkDay): string {
+  const { start } = getWeekDateRange(week);
+  const date = new Date(start);
+  date.setDate(start.getDate() + DAY_ORDER.indexOf(day));
+  return localDateStr(date);
 }
 
 const STATUS_META: Record<HomeworkStatus, { label: string; bg: string; color: string }> = {
@@ -42,12 +51,17 @@ function CreateHomeworkModal({ student, day, week, onSave, onClose }: {
   onSave: (hw: DayHomework) => void; onClose: () => void;
 }) {
   const [form, setForm] = useState({ computer: '', textbook: '', vocabulary: '', other: '' });
+  const [receivedDate, setReceivedDate] = useState(() => dateForWeekDay(week, day));
+  const [expectedSubmitDate, setExpectedSubmitDate] = useState('');
   const handleSave = () => {
+    const receivedDay = getDayFromDate(receivedDate);
+    if (!receivedDay || !expectedSubmitDate || expectedSubmitDate < receivedDate) { alert('숙제 받은 날과 그 이후의 제출 예정일을 확인하세요.'); return; }
     onSave({
       id: `hw-${student.id}-${week}-${day}-${Date.now()}`,
-      studentId: student.id, studentName: student.name, week, day,
+      studentId: student.id, studentName: student.name, week: getWeekKey(new Date(`${receivedDate}T12:00:00+09:00`)), day: receivedDay,
       computer: form.computer, textbook: form.textbook, vocabulary: form.vocabulary, other: form.other,
       submittedAt: new Date().toISOString(), agreedAt: new Date().toISOString(), status: 'agreed',
+      receivedDate, expectedSubmitDate,
     });
   };
   return (
@@ -59,6 +73,10 @@ function CreateHomeworkModal({ student, day, week, onSave, onClose }: {
             <div style={{ fontSize: 12, color: '#94a3b8' }}>{student.name} · {DAY_LABELS[day]}요일</div>
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
+          <label style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>숙제 받은 날<input type="date" value={receivedDate} onChange={event => setReceivedDate(event.target.value)} style={{ width: '100%', marginTop: 5, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8 }} /></label>
+          <label style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>제출 예정일<input type="date" value={expectedSubmitDate} min={receivedDate} onChange={event => setExpectedSubmitDate(event.target.value)} style={{ width: '100%', marginTop: 5, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8 }} /></label>
         </div>
         {(['computer', 'textbook', 'vocabulary', 'other'] as const).map(cat => (
           <div key={cat} style={{ marginBottom: 10 }}>
@@ -81,42 +99,54 @@ function CreateHomeworkModal({ student, day, week, onSave, onClose }: {
 function EditHomeworkModal({ hw, onSave, onClose }: {
   hw: DayHomework; onSave: (u: DayHomework) => void; onClose: () => void;
 }) {
-  const [form, setForm] = useState({ computer: hw.computer, textbook: hw.textbook, vocabulary: hw.vocabulary, other: hw.other });
-  const [day, setDay] = useState<HomeworkDay>(hw.day);
+  const [form, setForm] = useState({ computer: hw.computer, textbook: hw.textbook, vocabulary: hw.vocabulary, other: hw.other, simpleContent: hw.simpleContent || '' });
+  const [receivedDate, setReceivedDate] = useState(() => homeworkReceivedDate(hw));
+  const [expectedSubmitDate, setExpectedSubmitDate] = useState(hw.expectedSubmitDate || '');
+  const [status, setStatus] = useState<HomeworkStatus>(hw.status);
+  const handleSave = () => {
+    const day = getDayFromDate(receivedDate);
+    if (!day || (expectedSubmitDate && expectedSubmitDate < receivedDate)) { alert('숙제 받은 날과 제출 예정일을 확인하세요.'); return; }
+    const now = new Date().toISOString();
+    const submitted = ['submitted', 'confirmed', 'approved'].includes(status);
+    const confirmed = status === 'confirmed' || status === 'approved';
+    onSave({ ...hw, ...form, homeworkCategories: form.simpleContent !== (hw.simpleContent || '') ? undefined : hw.homeworkCategories, week: getWeekKey(new Date(`${receivedDate}T12:00:00+09:00`)), day, receivedDate,
+      expectedSubmitDate: expectedSubmitDate || undefined, status,
+      agreedAt: status === 'pending' ? undefined : hw.agreedAt || now,
+      completedAt: submitted ? hw.completedAt || now : undefined,
+      approvedAt: confirmed ? hw.approvedAt || now : undefined,
+      completionPreviousStatus: confirmed ? hw.completionPreviousStatus || (hw.status === 'confirmed' || hw.status === 'approved' ? undefined : hw.status) : undefined,
+    });
+  };
   return (
     <div className="modal-backdrop">
       <div className="modal" style={{ maxWidth: 460 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 16 }}>숙제 내용 수정</div>
+            <div style={{ fontWeight: 700, fontSize: 16 }}>숙제 날짜·내용·상태 수정</div>
             <div style={{ fontSize: 12, color: '#94a3b8' }}>{hw.studentName}</div>
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
         </div>
-        <div style={{ marginBottom: 16 }}>
-          <label style={{ fontSize: 12, fontWeight: 700, color: '#64748b', display: 'block', marginBottom: 6 }}>제출 요일</label>
-          <div style={{ display: 'flex', gap: 6 }}>
-            {ALL_DAYS.map(d => (
-              <button key={d} onClick={() => setDay(d)} style={{
-                flex: 1, padding: '8px 4px', borderRadius: 8, border: '2px solid',
-                borderColor: day === d ? '#6366f1' : '#e2e8f0', background: day === d ? '#eff0ff' : 'white',
-                color: day === d ? '#6366f1' : '#64748b', fontWeight: day === d ? 800 : 400, fontSize: 13,
-                cursor: 'pointer', minHeight: 'unset',
-              }}>{DAY_LABELS[d]}</button>
-            ))}
-          </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
+          <label style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>숙제 받은 날<input type="date" value={receivedDate} onChange={event => setReceivedDate(event.target.value)} style={{ width: '100%', marginTop: 5, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8 }} /></label>
+          <label style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>제출 예정일<input type="date" value={expectedSubmitDate} min={receivedDate} onChange={event => setExpectedSubmitDate(event.target.value)} style={{ width: '100%', marginTop: 5, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8 }} /></label>
         </div>
-        {(['computer', 'textbook', 'vocabulary', 'other'] as const).map(cat => (
+        <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 14 }}>현재 상태
+          <select value={status} onChange={event => setStatus(event.target.value as HomeworkStatus)} style={{ minHeight: 42, padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, background: 'white' }}>
+            <option value="pending">승낙 대기</option><option value="agreed">진행 중</option><option value="submitted">학생 제출 · 확인 대기</option><option value="confirmed">완료</option><option value="rejected">미완료</option><option value="missed">미이행</option><option value="no_hw">숙제 없음</option>
+          </select>
+        </label>
+        {(['simpleContent', 'computer', 'textbook', 'vocabulary', 'other'] as const).map(cat => (
           <div key={cat} style={{ marginBottom: 10 }}>
-            <label style={{ fontSize: 12, fontWeight: 700, color: '#64748b', display: 'block', marginBottom: 4 }}>{CAT_LABELS[cat]}</label>
+            <label style={{ fontSize: 12, fontWeight: 700, color: '#64748b', display: 'block', marginBottom: 4 }}>{CAT_LABELS[cat] || '숙제 내용'}</label>
             <textarea value={form[cat]} onChange={e => setForm(f => ({ ...f, [cat]: e.target.value }))}
-              rows={2} placeholder={`${CAT_LABELS[cat]} 내용`}
+              rows={2} placeholder={`${CAT_LABELS[cat] || '숙제'} 내용`}
               style={{ width: '100%', padding: '7px 10px', borderRadius: 8, border: '1.5px solid #e2e8f0', fontSize: 13, resize: 'vertical', fontFamily: 'inherit' }} />
           </div>
         ))}
         <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
           <button className="btn btn-outline" style={{ flex: 1 }} onClick={onClose}>취소</button>
-          <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => onSave({ ...hw, ...form, day })}>저장</button>
+          <button className="btn btn-primary" style={{ flex: 1 }} onClick={handleSave}>수정 저장</button>
         </div>
       </div>
     </div>
@@ -129,18 +159,9 @@ function HomeworkDetailModal({ hw, onAction, onEdit, onClose }: {
 }) {
   const [moveDay, setMoveDay] = useState<HomeworkDay | null>(null);
   const m = STATUS_META[hw.status];
-  const hasContent = hw.computer || hw.textbook || hw.vocabulary || hw.other;
+  const hasContent = hw.simpleContent || hw.computer || hw.textbook || hw.vocabulary || hw.other;
 
-  const isExpectedDateToday = (dateStr?: string) => {
-    if (!dateStr) return false;
-    const expected = new Date(dateStr);
-    expected.setHours(0, 0, 0, 0);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return expected.getTime() === today.getTime();
-  };
-
-  const canProcessCompletion = hw.status === 'agreed' && hw.expectedSubmitDate && isExpectedDateToday(hw.expectedSubmitDate);
+  const canProcessCompletion = hw.status === 'agreed';
 
   const STAGE_INFO: Record<string, { step: number; title: string; desc: string; icon: string }> = {
     pending:   { step: 1, title: '합의 대기 중',  desc: '교사와 숙제 범위를 합의하는 단계입니다', icon: '🤝' },
@@ -169,6 +190,11 @@ function HomeworkDetailModal({ hw, onAction, onEdit, onClose }: {
             <X size={20} color="#94a3b8" />
           </button>
         </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16, fontSize: 12, color: '#334155' }}>
+          <span style={{ background: '#f1f5f9', borderRadius: 8, padding: '7px 9px' }}>받은 날 <b>{homeworkReceivedDate(hw)}</b></span>
+          <span style={{ background: '#f1f5f9', borderRadius: 8, padding: '7px 9px' }}>제출 예정 <b>{hw.expectedSubmitDate || '미등록'}</b></span>
+          <span style={{ background: '#f1f5f9', borderRadius: 8, padding: '7px 9px' }}>완료 <b>{hw.completedAt ? koreanDateStr(new Date(hw.completedAt)) : '아직'}</b></span>
+        </div>
         <div style={{ background: m.bg, borderRadius: 12, padding: '12px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ fontSize: 28 }}>{stage.icon}</span>
           <div>
@@ -187,6 +213,7 @@ function HomeworkDetailModal({ hw, onAction, onEdit, onClose }: {
           <div style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8', marginBottom: 10, letterSpacing: 0.5 }}>숙제 내용</div>
           {hasContent ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {hw.simpleContent && <div style={{ fontSize: 14, color: '#1e293b', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{hw.simpleContent}</div>}
               {(['computer', 'textbook', 'vocabulary', 'other'] as const).map(cat =>
                 hw[cat] ? (
                   <div key={cat} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
@@ -200,25 +227,7 @@ function HomeworkDetailModal({ hw, onAction, onEdit, onClose }: {
             <div style={{ fontSize: 13, color: '#94a3b8', textAlign: 'center', padding: '12px 0' }}>숙제 내용이 없습니다</div>
           )}
         </div>
-        {hw.expectedSubmitDate && (
-          <div style={{ background: isExpectedDateToday(hw.expectedSubmitDate) ? '#f0fdf4' : '#fef3c7', borderRadius: 10, padding: '10px 14px', marginBottom: 16, border: `1px solid ${isExpectedDateToday(hw.expectedSubmitDate) ? '#bbf7d0' : '#fcd34d'}` }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: isExpectedDateToday(hw.expectedSubmitDate) ? '#15803d' : '#92400e' }}>
-              📅 완료 예정일: {new Date(hw.expectedSubmitDate).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })} {isExpectedDateToday(hw.expectedSubmitDate) ? '(오늘)' : ''}
-            </div>
-          </div>
-        )}
         <div style={{ borderTop: '1px solid #f1f5f9', marginBottom: 16 }} />
-        {hw.status === 'agreed' && !canProcessCompletion && (
-          <div style={{ marginBottom: 12, padding: '10px 14px', borderRadius: 10, background: '#fef3c7', border: '1px solid #fcd34d', display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-            <span style={{ fontSize: 16, flexShrink: 0, marginTop: 2 }}>⏳</span>
-            <div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#92400e', marginBottom: 4 }}>완료 처리 안내</div>
-              <div style={{ fontSize: 11, color: '#92400e', lineHeight: 1.5 }}>
-                {!hw.expectedSubmitDate ? '완료 예정일이 설정되지 않았습니다. 예정일을 지정한 후 그 날짜에 완료 처리할 수 있습니다.' : '오늘이 완료 예정일이 아닙니다. 예정일이 도래하면 완료 처리할 수 있습니다.'}
-              </div>
-            </div>
-          </div>
-        )}
         <div style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8', marginBottom: 10 }}>교사 처리</div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button onClick={onEdit} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '10px 16px', borderRadius: 9, border: '1px solid #e2e8f0', background: 'white', color: '#374151', cursor: 'pointer', fontSize: 13, fontWeight: 600, minHeight: 'unset' }}>
@@ -588,6 +597,11 @@ export default function HomeworkPage() {
           <WeekSelector week={week} onChange={setWeek} />
         </div>
       </div>
+
+      <HomeworkDueBoard homeworks={state.dayHomeworks} onOpen={setDetailHW} onEdit={homework => { setDetailHW(null); setEditHW(homework); }}
+        onAgree={homework => doAction('AGREE_HOMEWORK', homework.id)}
+        onComplete={homework => doAction('CONFIRM_HOMEWORK', { id: homework.id, result: 'confirmed' })}
+        onApprove={homework => doAction('CONFIRM_HOMEWORK', { id: homework.id, result: 'approved' })} />
 
       {/* ── 이름 검색 ── */}
       <div style={{ marginBottom: 14 }}>
@@ -1017,7 +1031,7 @@ export default function HomeworkPage() {
                           {/* 숙제 내용 */}
                           <td style={{ padding: '10px 14px', color: '#64748b', fontSize: 12, maxWidth: 220 }}>
                             {hw ? (
-                              [hw.computer, hw.textbook, hw.vocabulary, hw.other].filter(Boolean).join(' / ').slice(0, 60)
+                              [hw.simpleContent, hw.computer, hw.textbook, hw.vocabulary, hw.other].filter(Boolean).join(' / ').slice(0, 60)
                               || <span style={{ color: '#cbd5e1' }}>내용 없음</span>
                             ) : <span style={{ color: '#cbd5e1' }}>–</span>}
                           </td>
@@ -1107,11 +1121,17 @@ export default function HomeworkPage() {
         <HomeworkDetailModal hw={detailHW} onAction={doAction} onEdit={() => { setEditHW(detailHW); setDetailHW(null); }} onClose={() => setDetailHW(null)} />
       )}
       {editHW && (
-        <EditHomeworkModal hw={editHW} onSave={updated => { dispatch({ type: 'UPDATE_HOMEWORK', payload: updated }); setEditHW(null); }} onClose={() => setEditHW(null)} />
+        <EditHomeworkModal hw={editHW} onSave={updated => {
+          if (state.dayHomeworks.some(homework => homework.id !== updated.id && homework.studentId === updated.studentId && homework.week === updated.week && homework.day === updated.day)) { alert('그 날짜에 이미 등록된 숙제가 있습니다.'); return; }
+          dispatch({ type: 'UPDATE_HOMEWORK', payload: updated }); setEditHW(null);
+        }} onClose={() => setEditHW(null)} />
       )}
       {addHWTarget && (
         <CreateHomeworkModal student={addHWTarget.student} day={addHWTarget.day} week={week}
-          onSave={hw => { dispatch({ type: 'ADD_HOMEWORK', payload: hw }); setAddHWTarget(null); }}
+          onSave={hw => {
+            if (state.dayHomeworks.some(homework => homework.studentId === hw.studentId && homework.week === hw.week && homework.day === hw.day)) { alert('그 날짜에 이미 등록된 숙제가 있습니다.'); return; }
+            dispatch({ type: 'ADD_HOMEWORK', payload: hw }); setAddHWTarget(null);
+          }}
           onClose={() => setAddHWTarget(null)} />
       )}
     </div>

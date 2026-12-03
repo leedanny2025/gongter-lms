@@ -1,5 +1,7 @@
 import * as XLSX from 'xlsx';
 import { koreanHoliday } from './korean-holidays';
+import { normalizeStudentName } from './student-name';
+export { normalizeStudentName } from './student-name';
 
 export type ProgressRow = { studentId: string; name: string; courseId: string; time: number; attendance: string; source: string; sourceStudentId?: string };
 export type PlanDay = { date: string; kind: 'lesson' | 'test'; time: number; volume: number; makeupFor?: string };
@@ -16,8 +18,6 @@ export const PROGRESS_KEY = 'gongter-lms-progress-v1';
 export const DEFAULT_WEEKDAYS = [1, 3, 5];
 export const VOLUME_ENDS = [12, 24, 35];
 export const emptyProgress = (): ProgressData => ({ weekdays: DEFAULT_WEEKDAYS, studentWeekdays: {}, holidayDecisions: {}, planHistory: [], actualHistory: [], manualPlans: {}, textbook: [], tests: [] });
-
-export const normalizeStudentName = (name: string) => name.replace(/\s/g, '').toLocaleLowerCase();
 
 export function exactProgressStudent(row: ProgressRow, roster: RosterIdentity[]): RosterIdentity | null {
   const byId = roster.filter(student => student.id === row.studentId);

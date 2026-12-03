@@ -1,0 +1,13 @@
+.link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  min-height: 54px;
+  border-radius: 14px;
+  background: #154e51;
+  color: white;
+  text-decoration: none;
+}
+.link span { margin-left: auto; color: #d7f2ed; font-size: 14px; }
+.link:focus-visible { outline: 3px solid #a65412; outline-offset: 3px; }

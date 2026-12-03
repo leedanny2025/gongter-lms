@@ -1,0 +1,238 @@
+{
+  "version": "gk003-time03-notes-v2-15",
+  "courseId": "GK003",
+  "lessonId": "TIME 03",
+  "title": "I See a Rainbow · Step 2",
+  "questions": [
+    {
+      "id": "listen-meaning-1",
+      "type": "listen",
+      "prompt": "듣고 알맞은 뜻을 골라요.",
+      "audio": "sunny",
+      "options": [
+        "흐린",
+        "눈 오는",
+        "맑은"
+      ],
+      "answer": [
+        "맑은"
+      ],
+      "explanation": "sunny는 “맑은”이라는 뜻이에요."
+    },
+    {
+      "id": "choose-word-2",
+      "type": "vocabulary",
+      "prompt": "“흐린”은 영어로 무엇일까요?",
+      "options": [
+        "cloudy",
+        "snowy",
+        "sunny"
+      ],
+      "answer": [
+        "cloudy"
+      ],
+      "explanation": "흐린은 cloudy예요."
+    },
+    {
+      "id": "listen-word-3",
+      "type": "listen",
+      "prompt": "듣고 같은 영어 단어를 골라요.",
+      "audio": "snowy",
+      "options": [
+        "snowy",
+        "sunny",
+        "cloudy"
+      ],
+      "answer": [
+        "snowy"
+      ],
+      "explanation": "snowy는 “눈 오는”이라는 뜻이에요."
+    },
+    {
+      "id": "choose-sentence-4",
+      "type": "vocabulary",
+      "prompt": "“I like sunny days.”의 뜻을 골라요.",
+      "options": [
+        "나는 흐린 날을 좋아하지 않아.",
+        "나는 맑은 날을 좋아해.",
+        "나는 눈 오는 날을 좋아해."
+      ],
+      "answer": [
+        "나는 맑은 날을 좋아해."
+      ],
+      "explanation": "I like sunny days. = 나는 맑은 날을 좋아해."
+    },
+    {
+      "id": "arrange-sentence-5",
+      "type": "arrange",
+      "prompt": "“나는 흐린 날을 좋아하지 않아.” 순서대로 카드를 눌러요.",
+      "options": [
+        "like",
+        "cloudy",
+        "days.",
+        "I",
+        "don't"
+      ],
+      "answer": [
+        "I",
+        "don't",
+        "like",
+        "cloudy",
+        "days."
+      ],
+      "explanation": "I don't like cloudy days."
+    },
+    {
+      "id": "choose-word-6",
+      "type": "vocabulary",
+      "prompt": "“맑은”은 영어로 무엇일까요?",
+      "options": [
+        "snowy",
+        "sunny",
+        "cloudy"
+      ],
+      "answer": [
+        "sunny"
+      ],
+      "explanation": "맑은은 sunny예요."
+    },
+    {
+      "id": "listen-meaning-7",
+      "type": "listen",
+      "prompt": "듣고 알맞은 뜻을 골라요.",
+      "audio": "cloudy",
+      "options": [
+        "눈 오는",
+        "맑은",
+        "흐린"
+      ],
+      "answer": [
+        "흐린"
+      ],
+      "explanation": "cloudy는 “흐린”이라는 뜻이에요."
+    },
+    {
+      "id": "choose-word-8",
+      "type": "vocabulary",
+      "prompt": "“눈 오는”은 영어로 무엇일까요?",
+      "options": [
+        "sunny",
+        "cloudy",
+        "snowy"
+      ],
+      "answer": [
+        "snowy"
+      ],
+      "explanation": "눈 오는은 snowy예요."
+    },
+    {
+      "id": "listen-word-9",
+      "type": "listen",
+      "prompt": "듣고 같은 영어 단어를 골라요.",
+      "audio": "sunny",
+      "options": [
+        "cloudy",
+        "snowy",
+        "sunny"
+      ],
+      "answer": [
+        "sunny"
+      ],
+      "explanation": "sunny는 “맑은”이라는 뜻이에요."
+    },
+    {
+      "id": "listen-meaning-10",
+      "type": "listen",
+      "prompt": "듣고 알맞은 뜻을 골라요.",
+      "audio": "snowy",
+      "options": [
+        "맑은",
+        "흐린",
+        "눈 오는"
+      ],
+      "answer": [
+        "눈 오는"
+      ],
+      "explanation": "snowy는 “눈 오는”이라는 뜻이에요."
+    },
+    {
+      "id": "choose-sentence-11",
+      "type": "vocabulary",
+      "prompt": "“I like snowy days.”의 뜻을 골라요.",
+      "options": [
+        "나는 맑은 날을 좋아해.",
+        "나는 눈 오는 날을 좋아해.",
+        "나는 흐린 날을 좋아하지 않아."
+      ],
+      "answer": [
+        "나는 눈 오는 날을 좋아해."
+      ],
+      "explanation": "I like snowy days. = 나는 눈 오는 날을 좋아해."
+    },
+    {
+      "id": "arrange-sentence-12",
+      "type": "arrange",
+      "prompt": "“나는 맑은 날을 좋아해.” 순서대로 카드를 눌러요.",
+      "options": [
+        "like",
+        "sunny",
+        "days.",
+        "I"
+      ],
+      "answer": [
+        "I",
+        "like",
+        "sunny",
+        "days."
+      ],
+      "explanation": "I like sunny days."
+    },
+    {
+      "id": "listen-word-13",
+      "type": "listen",
+      "prompt": "듣고 같은 영어 단어를 골라요.",
+      "audio": "cloudy",
+      "options": [
+        "sunny",
+        "cloudy",
+        "snowy"
+      ],
+      "answer": [
+        "cloudy"
+      ],
+      "explanation": "cloudy는 “흐린”이라는 뜻이에요."
+    },
+    {
+      "id": "choose-sentence-14",
+      "type": "vocabulary",
+      "prompt": "“I don't like cloudy days.”의 뜻을 골라요.",
+      "options": [
+        "나는 눈 오는 날을 좋아해.",
+        "나는 흐린 날을 좋아하지 않아.",
+        "나는 맑은 날을 좋아해."
+      ],
+      "answer": [
+        "나는 흐린 날을 좋아하지 않아."
+      ],
+      "explanation": "I don't like cloudy days. = 나는 흐린 날을 좋아하지 않아."
+    },
+    {
+      "id": "arrange-sentence-15",
+      "type": "arrange",
+      "prompt": "“나는 눈 오는 날을 좋아해.” 순서대로 카드를 눌러요.",
+      "options": [
+        "snowy",
+        "days.",
+        "I",
+        "like"
+      ],
+      "answer": [
+        "I",
+        "like",
+        "snowy",
+        "days."
+      ],
+      "explanation": "I like snowy days."
+    }
+  ]
+}

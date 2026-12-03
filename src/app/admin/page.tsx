@@ -1,1278 +1,151 @@
 'use client';
 
-import { useSelectedWeek } from '@/lib/use-selected-week';
-
-import { useState, useRef, useEffect } from 'react';
-import { getWeeklyProgress } from '@/lib/weekly-progress';
+import { useState } from 'react';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { ArrowUpRight, CalendarCheck, BookOpen, ClipboardCheck, Gamepad2, NotebookPen, Search } from 'lucide-react';
 import { useStore } from '@/lib/store';
-import { Users, DollarSign, BookOpen, ClipboardCheck, Calendar, TrendingUp, Clock, X, CheckCircle } from 'lucide-react';
-import { TestRecord, DayHomework, AttendanceRecord, HomeworkDay } from '@/lib/types';
+import { useSelectedWeek } from '@/lib/use-selected-week';
+import { getLearningWeekRange, koreanDateStr } from '@/lib/utils';
+import { dashboardAttendance, dashboardMakeupNeeds } from '@/lib/dashboard-attendance';
+import { homeworkReceivedDate } from '@/lib/homework-dates';
+import { proposedStudentLevelNumbers, studentLevelNumbers } from '@/lib/student-level-numbering';
+import type { TestRecord } from '@/lib/types';
 import WeekSelector from '@/components/WeekSelector';
-import { localDateStr, getWeekDateRange } from '@/lib/utils';
+import MakeupPlanDialog from '@/components/MakeupPlanDialog';
+import { formatMakeupDuration, makeupHourSlots, makeupHoursSummary } from '@/lib/makeup-hours';
+import DashboardNotesByDate from '@/components/admin/DashboardNotesByDate';
+import styles from './dashboard.module.css';
 
-const DAY_LABEL: Record<string, string> = { mon: '월', tue: '화', wed: '수', thu: '목', fri: '금' };
-const STATUS_COLOR_ATT = { present: '#22c55e', late: '#f59e0b', absent: '#ef4444' };
+const DashboardDetails = dynamic(() => import('@/components/admin/DashboardDetails'), { loading: () => <p>상세 화면을 불러오는 중…</p> });
+const StudentNotesDialog = dynamic(() => import('./reports/director/student-notes-panel').then(module => module.StudentNotesDialog), { ssr: false });
+const WorklogManager = dynamic(() => import('./reports/director/worklog-panel').then(module => module.WorklogManager), { loading: () => <p>기록 화면을 불러오는 중…</p> });
+const completed = (status: string) => ['confirmed', 'approved'].includes(status);
+const latest = (records: TestRecord[]) => [...records].sort((a, b) => b.date.localeCompare(a.date) || (b.submittedAt || '').localeCompare(a.submittedAt || ''))[0];
+const scoreLabel = (record?: TestRecord) => !record ? '기록 없음' : record.score === null ? '점수 대기' : `${record.score} / ${record.maxScore}`;
 
-const HW_STATUSES = [
-  { value: 'no_hw',  label: '— 숙제없음', bg: '#f1f5f9', color: '#64748b' },
-  { value: 'missed', label: '✗ 미이행',  bg: '#fed7aa', color: '#9a3412' },
-  { value: 'agreed', label: '✏️ 진행 중', bg: '#eff0ff', color: '#4338ca' },
-  { value: 'confirmed', label: '✅ 완료', bg: '#d1fae5', color: '#15803d' },
-] as const;
-
-function HomeworkDashModal({ hw, studentId, studentName, day, week, onClose, onAction, onAdd }: {
-  hw: DayHomework | null;
-  studentId: string;
-  studentName: string;
-  day: string;
-  week: string;
-  onClose: () => void;
-  onAction: (type: string, payload: unknown) => void;
-  onAdd: (hw: DayHomework) => void;
-}) {
-  const [computer, setComputer] = useState(hw?.computer || '');
-  const [textbook, setTextbook] = useState(hw?.textbook || '');
-  const [vocabulary, setVocabulary] = useState(hw?.vocabulary || '');
-  const [other, setOther] = useState(hw?.other || '');
-  const [editStatus, setEditStatus] = useState<string>(hw?.status || 'pending');
-
-  const save = () => {
-    const updated = { computer, textbook, vocabulary, other, status: editStatus as HomeworkDay };
-    if (hw) {
-      const agreedAt = editStatus === 'agreed' ? (hw.agreedAt || new Date().toISOString()) : hw.agreedAt;
-      const approvedAt = editStatus === 'confirmed' ? (hw.approvedAt || new Date().toISOString()) : hw.approvedAt;
-      onAction('UPDATE_HOMEWORK', { ...hw, ...updated, agreedAt, approvedAt });
-    } else {
-      onAdd({
-        id: `h${Date.now()}`, studentId, studentName, week, day: day as HomeworkDay,
-        submittedAt: '', ...updated,
-        status: editStatus as HomeworkDay,
-      } as unknown as DayHomework);
-    }
-    onClose();
-  };
-
-  const inputStyle = { fontSize: 13, padding: '7px 10px', borderRadius: 8, border: '1px solid #e2e8f0', width: '100%', boxSizing: 'border-box' as const };
-
-  return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: 'white', borderRadius: 18, padding: 24, width: '100%', maxWidth: 340, boxShadow: '0 20px 60px rgba(0,0,0,0.2)', maxHeight: '90vh', overflowY: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div>
-            <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>숙제 상세</h3>
-            <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{studentName} · {DAY_LABEL[day] || day}요일</div>
-          </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} color="#94a3b8" /></button>
-        </div>
-
-        {/* 숙제 내용 */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b' }}>숙제 내용</div>
-          {[
-            { label: '컴퓨터', value: computer, set: setComputer },
-            { label: '교재',   value: textbook,  set: setTextbook },
-            { label: '단어',   value: vocabulary, set: setVocabulary },
-            { label: '기타',   value: other,      set: setOther },
-          ].map(({ label, value, set }) => (
-            <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 12, color: '#64748b', width: 40, flexShrink: 0 }}>{label}</span>
-              <input value={value} onChange={e => set(e.target.value)} placeholder={`${label} 숙제`} style={inputStyle} />
-            </div>
-          ))}
-        </div>
-
-        {/* 상태 선택 */}
-        <div style={{ marginBottom: 16 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b', marginBottom: 8 }}>상태</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-            {HW_STATUSES.map(s => (
-              <button key={s.value} onClick={() => setEditStatus(s.value)} style={{
-                padding: '9px 4px', borderRadius: 9, border: `2px solid ${editStatus === s.value ? s.color : '#e2e8f0'}`,
-                background: editStatus === s.value ? s.bg : 'white',
-                color: editStatus === s.value ? s.color : '#94a3b8',
-                cursor: 'pointer', fontWeight: 700, fontSize: 12,
-              }}>{s.label}</button>
-            ))}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={onClose} style={{ flex: 1, padding: '11px', borderRadius: 10, border: '1px solid #e2e8f0', background: 'white', cursor: 'pointer', fontWeight: 600, fontSize: 13, color: '#64748b' }}>취소</button>
-          <button onClick={save} style={{ flex: 2, padding: '11px', borderRadius: 10, border: 'none', background: '#6366f1', color: 'white', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>저장</button>
-        </div>
-        <a href="/admin/homework" style={{ display: 'block', marginTop: 10, textAlign: 'center', padding: '9px', borderRadius: 10, background: '#f8fafc', color: '#64748b', fontWeight: 600, fontSize: 12, textDecoration: 'none' }}>
-          숙제 페이지로 →
-        </a>
-      </div>
-    </div>
-  );
+function ScoreIndicator({ record, href }: { record?: TestRecord; href: string }) {
+  if (!record) return <Link href={href} className={styles.noRecord}>기록 없음</Link>;
+  const validScore = record.score !== null && Number.isFinite(record.score) && record.maxScore > 0;
+  const percent = validScore ? Math.min(100, Math.max(0, record.score! / record.maxScore * 100)) : 0;
+  return <Link href={href} className={styles.scoreIndicator}>
+    <span className={styles.scoreHeading}><strong className={styles.scoreBadge}>{scoreLabel(record)}</strong>{record.status === 'pending' && <span className={styles.pendingBadge}>승인 대기</span>}</span>
+    {validScore && <span className={styles.scoreTrack} role="meter" aria-label={`${record.subject} 점수 비율`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)} aria-valuetext={scoreLabel(record)}><span style={{ width: `${percent}%` }} /></span>}
+    <small title={record.subject}>{record.subject}</small>
+  </Link>;
 }
-
-function AttDashModal({ rec, studentId, studentName, classGroup, date, onClose, onSave, onDelete }: {
-  rec: AttendanceRecord | null;
-  studentId: string;
-  studentName: string;
-  classGroup: string;
-  date: string;
-  onClose: () => void;
-  onSave: (r: AttendanceRecord) => void;
-  onDelete: (id: string) => void;
-}) {
-  const [status, setStatus] = useState<'present' | 'late' | 'absent'>(rec?.status || 'present');
-  const [checkIn, setCheckIn] = useState(rec?.checkInTime || '');
-  const [checkOut, setCheckOut] = useState(rec?.checkOutTime || '');
-  const [reason, setReason] = useState(rec?.reason || '');
-  const localTime = () => new Date().toTimeString().slice(0, 5);
-  const save = () => {
-    onSave({
-      id: rec?.id || `a${Date.now()}`,
-      studentId, studentName, classGroup, date,
-      checkInTime: status === 'absent' ? '' : (checkIn || localTime()),
-      checkOutTime: checkOut || undefined,
-      status,
-      reason: (status === 'late' || status === 'absent') && reason ? reason : undefined,
-    });
-    onClose();
-  };
-  return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: 'white', borderRadius: 18, padding: 24, width: '100%', maxWidth: 320, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <div>
-            <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>{studentName}</h3>
-            <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{date}</div>
-          </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} color="#94a3b8" /></button>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {(['present', 'late', 'absent'] as const).map(s => (
-              <button key={s} onClick={() => setStatus(s)} style={{
-                flex: 1, padding: '10px 0', borderRadius: 10, border: '2px solid',
-                borderColor: status === s ? STATUS_COLOR_ATT[s] : '#e2e8f0',
-                background: status === s ? STATUS_COLOR_ATT[s] + '18' : 'white',
-                cursor: 'pointer', fontWeight: 700, fontSize: 13,
-                color: status === s ? STATUS_COLOR_ATT[s] : '#94a3b8',
-              }}>{{ present: '출석', late: '지각', absent: '결석' }[s]}</button>
-            ))}
-          </div>
-          {status !== 'absent' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div>
-                <label style={{ fontSize: 11, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>입실 시간</label>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <input type="time" value={checkIn} onChange={e => setCheckIn(e.target.value)}
-                    style={{ flex: 1, fontSize: 14, padding: '8px 10px', fontWeight: 600 }} />
-                  <button type="button" onClick={() => setCheckIn(localTime())}
-                    style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#f8fafc', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#64748b', whiteSpace: 'nowrap' }}>지금</button>
-                </div>
-              </div>
-              <div>
-                <label style={{ fontSize: 11, fontWeight: 700, color: '#d97706', display: 'block', marginBottom: 4 }}>퇴원 시간</label>
-                {checkOut ? (
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <input type="time" value={checkOut} onChange={e => setCheckOut(e.target.value)}
-                      style={{ flex: 1, fontSize: 14, padding: '8px 10px', fontWeight: 700, color: '#d97706', border: '2px solid #fbbf24', borderRadius: 8 }} />
-                    <button type="button" onClick={() => setCheckOut(localTime())}
-                      style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #fbbf24', background: '#fffbeb', cursor: 'pointer', fontSize: 12, fontWeight: 700, color: '#d97706', whiteSpace: 'nowrap' }}>지금</button>
-                    <button type="button" onClick={() => setCheckOut('')}
-                      style={{ padding: '8px 9px', borderRadius: 8, border: '1px solid #fecaca', background: '#fef2f2', cursor: 'pointer', fontSize: 12, color: '#ef4444' }}>✕</button>
-                  </div>
-                ) : (
-                  <button type="button" onClick={() => setCheckOut(localTime())}
-                    style={{ width: '100%', padding: '12px', borderRadius: 10, border: '2px dashed #fbbf24', background: '#fffbeb', cursor: 'pointer', fontSize: 13, fontWeight: 700, color: '#d97706', textAlign: 'center' }}>
-                    + 퇴원 시간 기록 (지금)
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-          {(status === 'late' || status === 'absent') && (
-            <div>
-              <label style={{ fontSize: 11, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>사유 <span style={{ fontWeight: 400 }}>(선택)</span></label>
-              <input type="text" value={reason} onChange={e => setReason(e.target.value)} placeholder={status === 'late' ? '지각 사유' : '결석 사유'} style={{ fontSize: 13, padding: '7px 10px' }} />
-            </div>
-          )}
-        </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-          {rec && (
-            <button onClick={() => { onDelete(rec.id); onClose(); }} style={{ padding: '10px 12px', borderRadius: 10, border: 'none', background: '#fee2e2', color: '#ef4444', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>삭제</button>
-          )}
-          <button onClick={onClose} style={{ flex: 1, padding: '10px', borderRadius: 10, border: '1px solid #e2e8f0', background: 'white', cursor: 'pointer', fontWeight: 600, fontSize: 13, color: '#64748b' }}>취소</button>
-          <button onClick={save} style={{ flex: 1, padding: '10px', borderRadius: 10, border: 'none', background: '#6366f1', color: 'white', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>저장</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function StatCard({ title, value, sub, icon: Icon, color, href, onClick }: { title: string; value: string | number; sub: string; icon: React.ElementType; color: string; href?: string; onClick?: () => void }) {
-  const inner = (
-    <div className="card" style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: 16, cursor: href || onClick ? 'pointer' : undefined, transition: (href || onClick) ? 'box-shadow 0.15s' : undefined }} onClick={onClick} onPointerUp={onClick}>
-      <div style={{ background: color + '20', borderRadius: 10, padding: 10, flexShrink: 0 }}>
-        <Icon size={20} color={color} />
-      </div>
-      <div>
-        <div style={{ fontSize: 22, fontWeight: 800, color: '#0f172a' }}>{value}</div>
-        <div style={{ fontSize: 13, fontWeight: 600, color: '#374151' }}>{title}</div>
-        <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 1 }}>{sub}</div>
-      </div>
-    </div>
-  );
-  if (href) return <a href={href} style={{ textDecoration: 'none', display: 'block' }}>{inner}</a>;
-  return inner;
-}
-
-const GRID_ROW: React.CSSProperties = {
-  display: 'grid', gridTemplateColumns: '64px repeat(5, 1fr)', gap: 4, marginBottom: 5, alignItems: 'center',
-};
-const NAME_CELL: React.CSSProperties = {
-  fontSize: 12, fontWeight: 600, color: '#374151', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-};
 
 export default function AdminDashboard() {
-  const { state, dispatch } = useStore();
+  const { state } = useStore();
+  const levelNumbers = studentLevelNumbers(state.students);
+  const proposedNumbers = proposedStudentLevelNumbers(state.students);
   const [week, setWeek] = useSelectedWeek();
-  const [testPopup, setTestPopup] = useState<{ test: TestRecord; studentName: string } | null>(null);
-  const [testEditScore, setTestEditScore] = useState('');
-  const [hwPopup, setHwPopup] = useState<{ hw: DayHomework | null; studentId: string; studentName: string; day: string; week: string } | null>(null);
-  const [attPopup, setAttPopup] = useState<{ rec: AttendanceRecord | null; studentId: string; studentName: string; classGroup: string; date: string } | null>(null);
-  const [addTestPopup, setAddTestPopup] = useState<{ studentId: string; studentName: string; date: string } | null>(null);
-  const [addTestSubject, setAddTestSubject] = useState('영어 어휘 테스트');
-  const [addTestScore, setAddTestScore] = useState('');
-  const [addTestMax, setAddTestMax] = useState('20');
-  const [testEditSubject, setTestEditSubject] = useState('');
-  const [testEditMax, setTestEditMax] = useState('');
-  const [testEditDate, setTestEditDate] = useState('');
-  const [makeupHours, setMakeupHours] = useState<Record<string, number>>(
-    state.students.reduce((acc, s) => {
-      acc[s.id] = s.makeupHoursRequired ?? (state.attendanceRecords.filter(a => a.studentId === s.id && a.status === 'absent').length);
-      return acc;
-    }, {} as Record<string, number>)
-  );
-  const [makeupHoursEditMode, setMakeupHoursEditMode] = useState<Record<string, boolean>>({});
-  const [makeupHoursSaved, setMakeupHoursSaved] = useState<Record<string, boolean>>({});
-  const [studentWeeklyOverride, setStudentWeeklyOverride] = useState<Record<string, number>>({});
-  const [studentMonthlyOverride, setStudentMonthlyOverride] = useState<Record<string, number>>({});
-  const [studentTotalOverride, setStudentTotalOverride] = useState<Record<string, number>>({});
-  const [editingHours, setEditingHours] = useState<string | null>(null);
-  const makeupSectionRef = useRef<HTMLDivElement>(null);
-  const [makeupEditPopup, setMakeupEditPopup] = useState<{ req: typeof state.makeupRequests[0] } | null>(null);
-  const [makeupEditStatus, setMakeupEditStatus] = useState<'completed' | 'partial' | 'postponed' | 'cancelled'>('completed');
-  const [makeupEditCompletedHours, setMakeupEditCompletedHours] = useState<string>('');
-  const [studentDollarHistoryModal, setStudentDollarHistoryModal] = useState<{ studentId: string; studentName: string } | null>(null);
-  const [makeupEditRemainingHours, setMakeupEditRemainingHours] = useState<string>('');
-  const [makeupEditReason, setMakeupEditReason] = useState<string>('');
-
-  const handleWeekChange = (w: string) => {
-    setWeek(w);
-  };
-
-  const todayStr = localDateStr();
-
-  const markAbsentAtTime = (targetHour: number = 19) => {
-    const now = new Date();
-    const currentHour = now.getHours();
-    const currentMinute = now.getMinutes();
-
-    if (currentHour < targetHour) {
-      alert(`아직 ${targetHour}시가 아닙니다. (현재 ${currentHour}:${String(currentMinute).padStart(2, '0')})`);
-      return;
-    }
-
-    let marked = 0;
-    state.students.forEach(s => {
-      const hasAttendanceToday = state.attendanceRecords.some(a => a.studentId === s.id && a.date === todayStr);
-      if (!hasAttendanceToday) {
-        const isScheduledToday = !s.scheduleDays || s.scheduleDays.length === 0 ||
-          s.scheduleDays.includes(['mon', 'tue', 'wed', 'thu', 'fri'][new Date(todayStr + 'T12:00:00').getDay() - 1] ?? '');
-        if (isScheduledToday) {
-          dispatch({
-            type: 'ADD_ATTENDANCE',
-            payload: {
-              id: `a${Date.now()}_${s.id}`,
-              studentId: s.id,
-              studentName: s.name,
-              classGroup: s.classGroup,
-              date: todayStr,
-              checkInTime: '',
-              status: 'absent',
-              reason: '등록되지 않음 (자동 결석)',
-            }
-          });
-          marked++;
-        }
-      }
-    });
-
-    if (marked > 0) {
-      alert(`${marked}명의 학생을 결석 처리했습니다.`);
-      // 자동으로 보충 시간 설정
-      state.students.forEach(s => {
-        const absentCount = (state.attendanceRecords.filter(a => a.studentId === s.id && a.status === 'absent').length) +
-                           (state.attendanceRecords.find(a => a.studentId === s.id && a.date === todayStr && a.status === 'absent') ? 1 : 0);
-        const requiredHours = absentCount * 2;
-        if (!s.makeupHoursRequired || s.makeupHoursRequired < requiredHours) {
-          dispatch({ type: 'UPDATE_STUDENT', payload: { ...s, makeupHoursRequired: requiredHours } });
-        }
-      });
-    } else {
-      alert('오늘 미등록 학생이 없습니다.');
-    }
-  };
-
-  // 이번 주 Mon–Fri 날짜 계산
-  const { start: weekStart } = getWeekDateRange(week);
-  const weekDates = Array.from({ length: 5 }, (_, i) => {
-    const d = new Date(weekStart);
-    d.setDate(weekStart.getDate() + i);
-    return localDateStr(d);
-  });
-
-  const weekHW = state.dayHomeworks.filter(h => h.week === week);
-  const weekTests = state.testRecords.filter(t => t.kind !== 'course-progress' && weekDates.includes(t.date));
-  const weekAtt = state.attendanceRecords.filter(a => weekDates.includes(a.date));
-  const todayAtt = state.attendanceRecords.filter(a => a.date === todayStr);
-
-  const pendingHW = weekHW.filter(h => h.status === 'pending').length;
-  const pendingTests = weekTests.filter(t => t.status === 'pending').length;
-  const totalDollars = state.students.reduce((s, x) => s + x.dollars, 0);
-
-  // 완료 예정 숙제들 (오늘/내일)
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const todayStr2 = localDateStr(today);
-  const tomorrowStr = localDateStr(tomorrow);
-
-  const pendingDueHomeworks = state.dayHomeworks.filter(hw => {
-    if (!hw.expectedSubmitDate) return false;
-    if (hw.status !== 'agreed') return false;
-    const dueDate = new Date(hw.expectedSubmitDate);
-    dueDate.setHours(0, 0, 0, 0);
-    return dueDate.getTime() === today.getTime() || dueDate.getTime() === tomorrow.getTime();
-  }).sort((a, b) => {
-    const aDate = new Date(a.expectedSubmitDate!).getTime();
-    const bDate = new Date(b.expectedSubmitDate!).getTime();
-    return aDate - bDate;
-  });
-
-  // 달러 계산
-  const enabledConditions = state.dollarConditions.filter(c => c.enabled);
-  const basicConditions = enabledConditions.filter(c => ['attendance', 'homework', 'test'].includes(c.type));
-  const bonusConditions = enabledConditions.filter(c => ['attitude', 'custom'].includes(c.type));
-
-  const progressFor = (id: string) => getWeeklyProgress(state, state.students.find(s => s.id === id)!, week);
-  const getAchievementRate = (id: string, type: string) => {
-    const p = progressFor(id);
-    const count = type === 'attendance' ? p.attendanceCount : type === 'homework' ? p.homeworkCount : type === 'test' ? p.testCount : 0;
-    return { count, total: p.total, rate: count / p.total };
-  };
-  const conditionMet = (id: string, type: string) => progressFor(id).breakdown.some(c => c.type === type && c.met);
-  const calcWeeklyDollars = (id: string) => progressFor(id).earned;
-
-  const DAY_KO = ['월', '화', '수', '목', '금'];
-  const DAYS_HW = ['mon', 'tue', 'wed', 'thu', 'fri'] as const;
-  const dateToDay = (date: string) => DAYS_HW[new Date(date + 'T12:00:00').getDay() - 1] ?? null;
-
-  // 학생 누적 달러 지급 기록 모달
-  const StudentDollarHistoryModal = () => {
-    if (!studentDollarHistoryModal) return null;
-    const records = (state.awardRecords || []).filter(r => r.studentId === studentDollarHistoryModal.studentId);
-    const totalAwarded = records.reduce((sum, r) => sum + r.amount, 0);
-
-    return (
-      <div className="modal-backdrop" onClick={() => setStudentDollarHistoryModal(null)}>
-        <div className="modal" style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 16 }}>달러 지급 기록</div>
-              <div style={{ fontSize: 12, color: '#94a3b8' }}>{studentDollarHistoryModal.studentName}</div>
-            </div>
-            <button onClick={() => setStudentDollarHistoryModal(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
-          </div>
-
-          <div style={{ background: '#f8fafc', borderRadius: 12, padding: 16, marginBottom: 16 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8' }}>누적 지급액</div>
-                <div style={{ fontSize: 24, fontWeight: 800, color: '#7c3aed', marginTop: 4 }}>${totalAwarded}</div>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8' }}>지급 횟수</div>
-                <div style={{ fontSize: 24, fontWeight: 800, color: '#6366f1', marginTop: 4 }}>{records.length}</div>
-              </div>
-            </div>
-          </div>
-
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b', marginBottom: 10 }}>지급 내역</div>
-          <div style={{ maxHeight: 300, overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 8, padding: 12 }}>
-            {records.length === 0 ? (
-              <div style={{ textAlign: 'center', color: '#94a3b8', padding: 20 }}>지급 기록이 없습니다</div>
-            ) : (
-              records.map(r => (
-                <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid #f1f5f9' }}>
-                  <div>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: '#374151' }}>{r.week} 주</div>
-                    <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>{new Date(r.awardedAt).toLocaleDateString('ko-KR')}</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 14, fontWeight: 800, color: '#7c3aed' }}>+${r.amount}</div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          <button onClick={() => setStudentDollarHistoryModal(null)} className="btn btn-primary" style={{ width: '100%', marginTop: 16 }}>닫기</button>
-        </div>
-      </div>
-    );
-  };
-
-  return (
-    <div>
-      <StudentDollarHistoryModal />
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22, flexWrap: 'wrap', gap: 10 }}>
-        <div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>대시보드</h1>
-          <p style={{ color: '#64748b', marginTop: 2, fontSize: 13 }}>
-            {new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}
-          </p>
-        </div>
-        <WeekSelector week={week} onChange={handleWeekChange} />
-      </div>
-
-      {(() => {
-        const studentsNeedingMakeup = state.students.filter(s =>
-          state.attendanceRecords.some(a => a.studentId === s.id && a.status === 'absent')
-        ).length;
-        const makeupCompleted = state.students.filter(s => {
-          const requiredHours = s.makeupHoursRequired ?? (state.attendanceRecords.filter(a => a.studentId === s.id && a.status === 'absent').length);
-          const completedHours = (state.makeupRequests || [])
-            .filter(m => m.studentId === s.id && m.status === 'approved')
-            .reduce((sum, m) => {
-              const timeMatch = m.makeupTime.match(/^(\d{1,2}):(\d{2})/);
-              if (!timeMatch) return sum;
-              const hours = parseInt(timeMatch[1]) || 0;
-              const minutes = parseInt(timeMatch[2]) || 0;
-              return sum + hours + (minutes > 30 ? 1 : 0);
-            }, 0);
-          return completedHours >= requiredHours && requiredHours > 0;
-        }).length;
-
-        return (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginBottom: 20 }}>
-            <StatCard title="전체 학생" value={state.students.length} sub="등록된 학생 수" icon={Users} color="#3b82f6" />
-            <StatCard title="오늘 출석" value={todayAtt.length} sub={`/ ${state.students.length}명`} icon={Calendar} color="#22c55e" />
-            <StatCard title="승인 대기" value={pendingHW + pendingTests} sub={`숙제 ${pendingHW} / 시험 ${pendingTests}`} icon={Clock} color="#f59e0b" href={pendingTests > 0 ? "/admin/tests" : "/admin/homework"} />
-            <StatCard title="총 달러" value={`$${totalDollars}`} sub="전체 지급 누계" icon={DollarSign} color="#8b5cf6" />
-            <StatCard title="보충 필요" value={studentsNeedingMakeup} sub="명의 학생" icon={Clock} color="#ef4444" onClick={() => makeupSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
-            <StatCard title="보충 완료" value={makeupCompleted} sub={`/ ${studentsNeedingMakeup}명`} icon={CheckCircle} color="#22c55e" onClick={() => makeupSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
-          </div>
-        );
-      })()}
-
-      {(() => {
-        const unregisteredCount = state.students.filter(s => {
-          const hasAttendance = state.attendanceRecords.some(a => a.studentId === s.id && a.date === todayStr);
-          return !hasAttendance && (!s.scheduleDays || s.scheduleDays.length === 0 ||
-            s.scheduleDays.includes(['mon', 'tue', 'wed', 'thu', 'fri'][new Date(todayStr + 'T12:00:00').getDay() - 1] ?? ''));
-        }).length;
-
-        return unregisteredCount > 0 ? (
-          <div style={{ background: '#fef2f2', border: '2px solid #fee2e2', borderRadius: 12, padding: 14, marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#7f1d1d' }}>오늘 {unregisteredCount}명 미등록</div>
-              <div style={{ fontSize: 12, color: '#991b1b', marginTop: 2 }}>오후 7시에 자동 결석 처리됩니다</div>
-            </div>
-            <button onClick={() => markAbsentAtTime(19)} style={{ padding: '10px 16px', borderRadius: 10, border: 'none', background: '#ef4444', color: 'white', cursor: 'pointer', fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap' }}>
-              지금 결석 처리
-            </button>
-          </div>
-        ) : null;
-      })()}
-
-      <div className="m-col-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-
-        {/* ── 이번 주 숙제 현황 ── */}
-        <div className="card" style={{ gridColumn: '1 / -1' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <BookOpen size={16} color="#3b82f6" /> 이번 주 숙제 현황
-            </h3>
-            <a href="/admin/homework" style={{ fontSize: 12, color: '#6366f1', textDecoration: 'none' }}>전체 →</a>
-          </div>
-          <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' as React.CSSProperties['WebkitOverflowScrolling'], touchAction: 'auto', display: 'block' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '64px repeat(5, 1fr)', gap: 4, marginBottom: 6, minWidth: '100%' }}>
-              <div />
-              {DAY_KO.map(d => (
-                <div key={d} style={{ textAlign: 'center', fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>{d}</div>
-              ))}
-            </div>
-            {state.students.map(s => (
-            <div key={s.id} style={GRID_ROW}>
-              <div style={NAME_CELL}>{s.name}</div>
-              {DAYS_HW.map(day => {
-                const hasSchedule = (s.scheduleDays || []).length > 0;
-                const isScheduled = !hasSchedule || (s.scheduleDays || []).includes(day);
-                const hw = weekHW.find(h => h.studentId === s.id && h.day === day);
-                const openHw = () => setHwPopup({ hw: hw || null, studentId: s.id, studentName: s.name, day, week });
-                if (!isScheduled && !hw) {
-                  return <div key={day} style={{ textAlign: 'center', padding: '5px 2px', borderRadius: 6, background: '#f8fafc', fontSize: 12, color: '#e2e8f0' }}>–</div>;
-                }
-                const st = hw?.status;
-                const cell = st === 'approved' || st === 'confirmed' ? { e: '✅', bg: '#d1fae5' }
-                  : st === 'submitted' ? { e: '🔄', bg: '#dbeafe' }
-                  : st === 'agreed'    ? { e: '📋', bg: '#eff0ff' }
-                  : st === 'pending'   ? { e: '⏳', bg: '#fef3c7' }
-                  : st === 'rejected'  ? { e: '❌', bg: '#fee2e2' }
-                  : st === 'missed'    ? { e: '✗', bg: '#fed7aa' }
-                  : st === 'no_hw'     ? { e: '—', bg: '#f1f5f9' }
-                  : { e: '·', bg: '#f1f5f9' };
-                return (
-                  <div key={day} title={st === 'no_hw' ? '숙제없음' : st || (isScheduled ? '미제출' : '보충')}
-                    onClick={openHw}
-                    style={{ textAlign: 'center', padding: '5px 2px', borderRadius: 6, background: !isScheduled ? '#e0f2fe' : cell.bg, fontSize: st === 'no_hw' ? 12 : 14, color: st === 'no_hw' ? '#94a3b8' : undefined, cursor: 'pointer', touchAction: 'manipulation', minHeight: 44 }}>
-                    {cell.e}
-                  </div>
-                );
-              })}
-            </div>
-            ))}
-            {state.students.length === 0 && <div style={{ color: '#94a3b8', fontSize: 13, textAlign: 'center', padding: 16 }}>등록된 학생이 없습니다</div>}
-          </div>
-          <div style={{ display: 'flex', gap: 13, flexWrap: 'wrap', marginTop: 13, paddingTop: 13, borderTop: '1px solid #f1f5f9' }}>
-            {[['⏳','확인대기'],['📋','합의됨'],['🔄','완료확인'],['✅','완료'],['❌','반려'],['✗','미이행'],['—','숙제없음']].map(([e, l]) => (
-              <span key={l} style={{ fontSize: 15, color: '#64748b' }}>{e} {l}</span>
-            ))}
-          </div>
-        </div>
-
-        {/* ── 이번 주 출석 현황 ── */}
-        <div className="card" style={{ gridColumn: '1 / -1' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Calendar size={16} color="#22c55e" /> 이번 주 출석 현황
-            </h3>
-            <a href="/admin/attendance" style={{ fontSize: 12, color: '#6366f1', textDecoration: 'none' }}>전체 →</a>
-          </div>
-          <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' as React.CSSProperties['WebkitOverflowScrolling'], touchAction: 'auto', display: 'block' }}>
-            {/* 요일 헤더 (날짜 포함) */}
-            <div style={{ display: 'grid', gridTemplateColumns: '64px repeat(5, 1fr)', gap: 4, marginBottom: 6, minWidth: '100%' }}>
-              <div />
-              {DAY_KO.map((d, i) => (
-                <div key={d} style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>{d}</div>
-                  <div style={{ fontSize: 9, color: '#cbd5e1' }}>{weekDates[i]?.slice(5)}</div>
-                </div>
-              ))}
-            </div>
-            {state.students.map(s => (
-            <div key={s.id} style={GRID_ROW}>
-              <div style={NAME_CELL}>{s.name}</div>
-              {weekDates.map((date, i) => {
-                const dayKey = ['mon','tue','wed','thu','fri'][i];
-                const hasSchedule = (s.scheduleDays || []).length > 0;
-                const isScheduled = !hasSchedule || (s.scheduleDays || []).includes(dayKey);
-                const rec = weekAtt.find(a => a.studentId === s.id && a.date === date);
-                const prevRec = i > 0 ? weekAtt.find(a => a.studentId === s.id && a.date === weekDates[i - 1]) : null;
-                const prevAbsent = prevRec?.status === 'absent';
-                const isPast = date <= todayStr;
-
-                const openAtt = () => setAttPopup({ rec: rec || null, studentId: s.id, studentName: s.name, classGroup: s.classGroup, date });
-
-                if (!isScheduled && !rec) {
-                  return (
-                    <div key={date} onClick={openAtt} style={{ textAlign: 'center', padding: '4px 2px', borderRadius: 6, background: '#f8fafc', fontSize: 11, cursor: 'pointer', touchAction: 'manipulation', minHeight: 44 }}>
-                      <div style={{ color: '#e2e8f0' }}>–</div>
-                    </div>
-                  );
-                }
-
-                if (!rec) {
-                  return (
-                    <div key={date} onClick={openAtt} style={{ textAlign: 'center', padding: '4px 2px', borderRadius: 6, background: '#f1f5f9', fontSize: 11, cursor: 'pointer', touchAction: 'manipulation', minHeight: 44 }}>
-                      <div style={{ color: '#cbd5e1' }}>{isPast ? '·' : ''}</div>
-                      {prevAbsent && <div style={{ fontSize: 8, fontWeight: 700, color: '#f59e0b' }}>전결</div>}
-                    </div>
-                  );
-                }
-
-                if (rec.status === 'present') {
-                  return (
-                    <div key={date} onClick={openAtt} style={{ textAlign: 'center', padding: '4px 2px', borderRadius: 6, background: !isScheduled ? '#e0f2fe' : '#d1fae5', fontSize: 13, cursor: 'pointer', touchAction: 'manipulation', minHeight: 44 }}>
-                      <div>{!isScheduled ? '보' : '✅'}</div>
-                      {prevAbsent && <div style={{ fontSize: 8, fontWeight: 700, color: '#f59e0b' }}>전결</div>}
-                    </div>
-                  );
-                }
-
-                if (rec.status === 'late') {
-                  let lateText = '지각';
-                  const dayKey = ['mon','tue','wed','thu','fri'][i];
-                  const schedTime = s.scheduleTimes?.[dayKey] || s.scheduleTime || '';
-                  if (schedTime) {
-                    const m = schedTime.match(/^(\d{1,2}):(\d{2})/);
-                    if (m) {
-                      const startMins = parseInt(m[1]) * 60 + parseInt(m[2]);
-                      const parts = rec.checkInTime.split(':').map(Number);
-                      const lateMins = Math.max(0, parts[0] * 60 + parts[1] - startMins);
-                      if (lateMins > 0) lateText = `+${lateMins}분`;
-                    }
-                  }
-                  return (
-                    <div key={date} onClick={openAtt} style={{ textAlign: 'center', padding: '3px 2px', borderRadius: 6, background: '#fef3c7', fontSize: 11, cursor: 'pointer', touchAction: 'manipulation', minHeight: 44 }}>
-                      <div>⏰</div>
-                      <div style={{ fontSize: 9, fontWeight: 700, color: '#92400e' }}>{lateText}</div>
-                      {prevAbsent && <div style={{ fontSize: 8, fontWeight: 700, color: '#f59e0b' }}>전결</div>}
-                    </div>
-                  );
-                }
-
-                // absent
-                return (
-                  <div key={date} onClick={openAtt} style={{ textAlign: 'center', padding: '4px 2px', borderRadius: 6, background: '#fee2e2', fontSize: 13, cursor: 'pointer', touchAction: 'manipulation', minHeight: 44 }}>
-                    ❌
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-            {state.students.length === 0 && <div style={{ color: '#94a3b8', fontSize: 13, textAlign: 'center', padding: 16 }}>등록된 학생이 없습니다</div>}
-          </div>
-          <div style={{ display: 'flex', gap: 13, flexWrap: 'wrap', marginTop: 13, paddingTop: 13, borderTop: '1px solid #f1f5f9' }}>
-            {[['✅','출석'],['⏰','지각(N분)'],['❌','결석'],['전결','전날 결석']].map(([e, l]) => (
-              <span key={l} style={{ fontSize: 15, color: '#64748b' }}>{e} {l}</span>
-            ))}
-          </div>
-        </div>
-
-        {/* ── 이번 주 시험 현황 ── */}
-        <div className="card" style={{ gridColumn: '1 / -1' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <ClipboardCheck size={16} color="#f59e0b" /> 이번 주 시험 현황
-            </h3>
-            <a href="/admin/tests" style={{ fontSize: 12, color: '#6366f1', textDecoration: 'none' }}>전체 →</a>
-          </div>
-          <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' as React.CSSProperties['WebkitOverflowScrolling'], touchAction: 'auto', display: 'block' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '64px repeat(5, 1fr)', gap: 4, marginBottom: 6, minWidth: '100%' }}>
-              <div />
-              {DAY_KO.map(d => (
-                <div key={d} style={{ textAlign: 'center', fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>{d}</div>
-              ))}
-            </div>
-            {state.students.map(s => (
-            <div key={s.id} style={GRID_ROW}>
-              <div style={NAME_CELL}>{s.name}</div>
-              {DAYS_HW.map(day => {
-                const test = weekTests.find(t => t.studentId === s.id && dateToDay(t.date) === day);
-                const dateForDay = weekDates[DAYS_HW.indexOf(day)];
-                if (!test) {
-                  return (
-                    <div key={day} onClick={() => { setAddTestPopup({ studentId: s.id, studentName: s.name, date: dateForDay }); setAddTestSubject('영어 어휘 테스트'); setAddTestScore(''); setAddTestMax('20'); }}
-                      style={{ textAlign: 'center', padding: '4px 2px', borderRadius: 6, background: '#f1f5f9', fontSize: 11, color: '#cbd5e1', cursor: 'pointer', touchAction: 'manipulation', minHeight: 44 }}>·</div>
-                  );
-                }
-                const confirmed = test.status === 'confirmed';
-                const scoreText = test.score !== null ? `${test.score}개` : '-';
-                return (
-                  <div key={day} title={test.subject} onClick={() => { setTestPopup({ test, studentName: s.name }); setTestEditScore(test.score?.toString() ?? ''); setTestEditSubject(test.subject); setTestEditMax(test.maxScore.toString()); setTestEditDate(test.date); }}
-                    style={{ textAlign: 'center', padding: '3px 2px', borderRadius: 6, background: confirmed ? '#d1fae5' : '#fef3c7', fontSize: 11, cursor: 'pointer', touchAction: 'manipulation', minHeight: 44 }}>
-                    <div>{confirmed ? '✅' : '⏳'}</div>
-                    <div style={{ fontSize: 9, fontWeight: 700, color: confirmed ? '#15803d' : '#92400e' }}>{scoreText}</div>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-            {state.students.length === 0 && <div style={{ color: '#94a3b8', fontSize: 13, textAlign: 'center', padding: 16 }}>등록된 학생이 없습니다</div>}
-          </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 10, paddingTop: 10, borderTop: '1px solid #f1f5f9' }}>
-            {[['⏳','확인대기'],['✅','확정']].map(([e, l]) => (
-              <span key={l} style={{ fontSize: 15, color: '#64748b' }}>{e} {l}</span>
-            ))}
-          </div>
-        </div>
-
-        {/* ── 💫 완료 예정 숙제 모니터링 ── */}
-        {pendingDueHomeworks.length > 0 && (
-          <div className="card" style={{ gridColumn: '1 / -1' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ fontSize: 18 }}>💫</span> 완료 예정 숙제 모니터링
-              </h3>
-              <a href="/admin/homework" style={{ fontSize: 12, color: '#6366f1', textDecoration: 'none' }}>전체 →</a>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {pendingDueHomeworks.map(hw => {
-                const student = state.students.find(s => s.id === hw.studentId);
-                const dueDate = new Date(hw.expectedSubmitDate!);
-                const isToday = dueDate.toISOString().slice(0, 10) === todayStr2;
-                const dueDateLabel = isToday ? '오늘' : '내일';
-                const dueTimeLabel = `${dueDate.getMonth() + 1}/${dueDate.getDate()}`;
-
-                return (
-                  <div key={hw.id} style={{
-                    display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 12,
-                    background: isToday ? '#fef3c7' : '#f0fdf4',
-                    border: `1.5px solid ${isToday ? '#fcd34d' : '#bbf7d0'}`,
-                    cursor: 'pointer', transition: 'all 0.15s'
-                  }} onClick={() => setHwPopup({ hw, studentId: hw.studentId, studentName: hw.studentName || student?.name || '', day: hw.day, week: hw.week })}>
-                    <div style={{ flexShrink: 0 }}>
-                      <span style={{ fontSize: 20 }}>{isToday ? '🎯' : '📅'}</span>
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                        <span style={{ fontSize: 13, fontWeight: 800, color: '#1e293b' }}>{hw.studentName || student?.name}</span>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: isToday ? '#92400e' : '#15803d', background: isToday ? '#fef3c7' : '#d1fae5', padding: '2px 8px', borderRadius: 999 }}>
-                          {dueDateLabel} ({dueTimeLabel})
-                        </span>
-                      </div>
-                      <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5 }}>
-                        {[
-                          hw.computer ? `💻 ${hw.computer.split('\n')[0]}` : '',
-                          hw.textbook ? `📚 ${hw.textbook.split('\n')[0]}` : '',
-                          hw.vocabulary ? `📝 ${hw.vocabulary.split('\n')[0]}` : '',
-                          hw.other ? `✏️ ${hw.other.split('\n')[0]}` : '',
-                        ].filter(Boolean).join(' · ')}
-                      </div>
-                    </div>
-                    <div style={{ flexShrink: 0, textAlign: 'right' }}>
-                      <span style={{ fontSize: 14, fontWeight: 700, color: '#6366f1' }}>📋</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* ── 달러 현황 ── */}
-        <div className="card" style={{ gridColumn: '1 / -1' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <TrendingUp size={16} color="#8b5cf6" /> 달러 현황
-            </h3>
-            <a href="/admin/dollars" style={{ fontSize: 12, color: '#6366f1', textDecoration: 'none' }}>지급 →</a>
-          </div>
-
-          {enabledConditions.length === 0 ? (
-            <div style={{ color: '#94a3b8', fontSize: 13, textAlign: 'center', padding: 20 }}>달러 조건을 설정해주세요</div>
-          ) : (() => {
-            const colTemplate = `72px 58px ${basicConditions.map(() => '1fr').join(' ')}${bonusConditions.length > 0 ? ' 4px ' + bonusConditions.map(() => '1fr').join(' ') : ''} 58px`;
-            const headerStyle: React.CSSProperties = { fontSize: 10, fontWeight: 700, textAlign: 'center', color: '#94a3b8' };
-            return (
-              <>
-                <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' as React.CSSProperties['WebkitOverflowScrolling'], touchAction: 'auto', display: 'block' }}>
-                  {/* 헤더 */}
-                  <div style={{ display: 'grid', gridTemplateColumns: colTemplate, gap: 4, marginBottom: 6, alignItems: 'end', minWidth: '100%' }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>학생</div>
-                    <div style={{ ...headerStyle, color: '#7c3aed' }}>보유</div>
-                    {basicConditions.map(c => <div key={c.id} style={{ ...headerStyle, color: '#0369a1' }}>{c.name}</div>)}
-                    {bonusConditions.length > 0 && <div style={{ background: '#e2e8f0', borderRadius: 2 }} />}
-                    {bonusConditions.map(c => <div key={c.id} style={{ ...headerStyle, color: '#7c3aed' }}>⭐{c.name}</div>)}
-                    <div style={{ ...headerStyle, color: '#7c3aed' }}>이번주</div>
-                  </div>
-
-                  {/* 학생 행 */}
-                  {state.students.map(s => {
-                    const pending = progressFor(s.id).earned;
-                    return (
-                      <div key={s.id} style={{ display: 'grid', gridTemplateColumns: colTemplate, gap: 4, marginBottom: 5, alignItems: 'center' }}>
-                        <div style={{ ...NAME_CELL, cursor: 'pointer', color: '#6366f1', fontWeight: 700, touchAction: 'manipulation', minHeight: 44 }} onClick={() => setStudentDollarHistoryModal({ studentId: s.id, studentName: s.name })}>{s.name}</div>
-                        <div style={{ textAlign: 'center', fontWeight: 800, fontSize: 13, color: '#7c3aed',
-                          background: '#f3e8ff', borderRadius: 6, padding: '4px 2px' }}>
-                          ${s.dollars}
-                        </div>
-                        {basicConditions.map(c => {
-                          const { rate, count, total } = getAchievementRate(s.id, c.type);
-                          const earnedAmount = Math.round(c.amount * rate);
-                          const ratePct = Math.round(rate * 100);
-                          return (
-                            <div key={c.id} style={{ textAlign: 'center', borderRadius: 6, padding: '4px 2px',
-                              background: rate > 0 ? '#d1fae5' : '#f1f5f9', fontSize: 11, fontWeight: 700,
-                              color: rate > 0 ? '#15803d' : '#cbd5e1' }}>
-                              <div style={{ fontSize: 10 }}>{count}/{total}</div>
-                              <div>+${earnedAmount}</div>
-                            </div>
-                          );
-                        })}
-                        {bonusConditions.length > 0 && <div />}
-                        {bonusConditions.map(c => {
-                          const met = conditionMet(s.id, c.type);
-                          return (
-                            <div key={c.id} style={{ textAlign: 'center', borderRadius: 6, padding: '4px 2px',
-                              background: met ? '#f3e8ff' : '#f1f5f9', fontSize: 11, fontWeight: 700,
-                              color: met ? '#7c3aed' : '#cbd5e1' }}>
-                              {met ? `+$${c.amount}` : '—'}
-                            </div>
-                          );
-                        })}
-                        <div style={{ textAlign: 'center', borderRadius: 6, padding: '4px 2px',
-                          background: pending > 0 ? '#ede9fe' : '#f1f5f9',
-                          fontWeight: 800, fontSize: 13, color: pending > 0 ? '#7c3aed' : '#94a3b8' }}>
-                          {pending > 0 ? `+$${pending}` : '—'}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* 범례 */}
-                <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 13, paddingTop: 13, borderTop: '1px solid #f1f5f9' }}>
-                  <span style={{ fontSize: 15, color: '#0369a1', fontWeight: 600 }}>📋 기본: {basicConditions.map(c => c.name).join(' · ')}</span>
-                  {bonusConditions.length > 0 && (
-                    <span style={{ fontSize: 15, color: '#7c3aed', fontWeight: 600 }}>⭐ 보너스: {bonusConditions.map(c => c.name).join(' · ')}</span>
-                  )}
-                </div>
-              </>
-            );
-          })()}
-        </div>
-
-        {/* ── 보충 현황 ── */}
-        <div className="card" style={{ gridColumn: '1 / -1' }} ref={makeupSectionRef}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Clock size={16} color="#d97706" /> 보충 현황
-            </h3>
-          </div>
-
-          {(() => {
-            const studentAbsentDays: Record<string, number> = {};
-            let weeklyAbsentHours = 0;
-            let monthlyAbsentHours = 0;
-            let totalAbsentHours = 0;
-
-            const now = new Date();
-            const weekStart = new Date(now);
-            weekStart.setDate(now.getDate() - now.getDay() + 1);
-            const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-
-            state.students.forEach(s => {
-              const absentCount = state.attendanceRecords.filter(a => a.studentId === s.id && a.status === 'absent').length;
-              if (absentCount > 0) {
-                studentAbsentDays[s.id] = absentCount;
-              }
-            });
-
-            state.attendanceRecords.forEach(a => {
-              if (a.status === 'absent') {
-                totalAbsentHours += 1;
-                const attDate = new Date(a.date + 'T12:00:00');
-                if (attDate >= weekStart) weeklyAbsentHours += 1;
-                if (attDate >= monthStart) monthlyAbsentHours += 1;
-              }
-            });
-
-            const studentsNeedingMakeup = state.students.filter(s => studentAbsentDays[s.id] > 0);
-
-            if (studentsNeedingMakeup.length === 0) {
-              return <div style={{ color: '#94a3b8', fontSize: 13, textAlign: 'center', padding: 20 }}>보충이 필요한 학생이 없습니다</div>;
-            }
-
-            return (
-              <>
-                {/* 보충 통계 */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 16 }}>
-                  <div style={{ background: '#fef3c7', borderRadius: 8, padding: 12, border: '1px solid #fcd34d' }}>
-                    <div style={{ fontSize: 11, color: '#92400e', fontWeight: 600, marginBottom: 4 }}>📅 주간</div>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: '#b45309' }}>{weeklyAbsentHours}시간</div>
-                    <div style={{ fontSize: 10, color: '#92400e', marginTop: 4 }}>이번 주 필요</div>
-                  </div>
-                  <div style={{ background: '#fecaca', borderRadius: 8, padding: 12, border: '1px solid #fca5a5' }}>
-                    <div style={{ fontSize: 11, color: '#7f1d1d', fontWeight: 600, marginBottom: 4 }}>📆 월간</div>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: '#dc2626' }}>{monthlyAbsentHours}시간</div>
-                    <div style={{ fontSize: 10, color: '#7f1d1d', marginTop: 4 }}>이번 달 필요</div>
-                  </div>
-                  <div style={{ background: '#dbeafe', borderRadius: 8, padding: 12, border: '1px solid #bfdbfe' }}>
-                    <div style={{ fontSize: 11, color: '#1e3a8a', fontWeight: 600, marginBottom: 4 }}>📊 전체</div>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: '#1d4ed8' }}>{totalAbsentHours}시간</div>
-                    <div style={{ fontSize: 10, color: '#1e3a8a', marginTop: 4 }}>누적 필요</div>
-                  </div>
-                </div>
-
-                {/* 학생별 보충 현황 */}
-                <div style={{ display: 'grid', gridTemplateColumns: '70px 45px 90px 90px 90px 60px 60px', gap: 4, marginBottom: 10, alignItems: 'center', fontSize: 10, fontWeight: 700, color: '#94a3b8' }}>
-                  <div>학생</div>
-                  <div style={{ textAlign: 'center' }}>결석</div>
-                  <div style={{ textAlign: 'center', background: '#fef3c7', padding: 4, borderRadius: 4 }}>주간</div>
-                  <div style={{ textAlign: 'center', background: '#fecaca', padding: 4, borderRadius: 4 }}>월간</div>
-                  <div style={{ textAlign: 'center', background: '#dbeafe', padding: 4, borderRadius: 4 }}>전체</div>
-                  <div style={{ textAlign: 'center' }}>완료</div>
-                  <div style={{ textAlign: 'center' }}>상태</div>
-                </div>
-
-                {studentsNeedingMakeup.map(s => {
-                  const absentDays = studentAbsentDays[s.id] || 0;
-
-                  const studentWeeklyAbsent = state.attendanceRecords.filter(a => {
-                    if (a.studentId !== s.id || a.status !== 'absent') return false;
-                    const attDate = new Date(a.date + 'T12:00:00');
-                    return attDate >= weekStart;
-                  }).length;
-
-                  const studentMonthlyAbsent = state.attendanceRecords.filter(a => {
-                    if (a.studentId !== s.id || a.status !== 'absent') return false;
-                    const attDate = new Date(a.date + 'T12:00:00');
-                    return attDate >= monthStart;
-                  }).length;
-
-                  const requiredHours = makeupHours[s.id] || 0;
-                  const completedHours = (state.makeupRequests || [])
-                    .filter(m => m.studentId === s.id && m.status === 'approved')
-                    .reduce((sum, m) => {
-                      const timeMatch = m.makeupTime.match(/^(\d{1,2}):(\d{2})/);
-                      if (!timeMatch) return sum;
-                      const hours = parseInt(timeMatch[1]) || 0;
-                      const minutes = parseInt(timeMatch[2]) || 0;
-                      return sum + hours + (minutes > 30 ? 1 : 0);
-                    }, 0);
-
-                  return (
-                    <div key={s.id} style={{ display: 'grid', gridTemplateColumns: '70px 45px 90px 90px 90px 60px 60px', gap: 4, marginBottom: 6, alignItems: 'center', padding: '8px 10px', borderRadius: 8, background: '#f8fafc', fontSize: 12, fontWeight: 600 }}>
-                      <div style={{ ...NAME_CELL }}>{s.name}</div>
-                      <div style={{ textAlign: 'center', color: '#ef4444' }}>{absentDays}일</div>
-
-                      {/* 주간 */}
-                      <div
-                        onClick={() => setEditingHours(`${s.id}-weekly`)}
-                        style={{
-                          textAlign: 'center',
-                          background: editingHours === `${s.id}-weekly` ? 'white' : '#fef3c7',
-                          padding: 4,
-                          borderRadius: 4,
-                          color: '#b45309',
-                          cursor: 'pointer',
-                          border: editingHours === `${s.id}-weekly` ? '2px solid #b45309' : 'none',
-                          touchAction: 'manipulation', minHeight: 44,
-                        }}
-                      >
-                        {editingHours === `${s.id}-weekly` ? (
-                          <input
-                            type="number"
-                            value={studentWeeklyOverride[s.id] ?? studentWeeklyAbsent}
-                            onChange={e => setStudentWeeklyOverride(prev => ({ ...prev, [s.id]: Number(e.target.value) || 0 }))}
-                            onBlur={() => setEditingHours(null)}
-                            autoFocus
-                            style={{ width: 80, fontSize: 11, fontWeight: 800, border: '2px solid #b45309', background: '#fffbeb', textAlign: 'center', color: '#b45309', padding: '6px 8px', borderRadius: 4 }}
-                          />
-                        ) : (
-                          `${studentWeeklyOverride[s.id] ?? studentWeeklyAbsent}시간`
-                        )}
-                      </div>
-
-                      {/* 월간 */}
-                      <div
-                        onClick={() => setEditingHours(`${s.id}-monthly`)}
-                        style={{
-                          textAlign: 'center',
-                          background: editingHours === `${s.id}-monthly` ? 'white' : '#fecaca',
-                          padding: 4,
-                          borderRadius: 4,
-                          color: '#dc2626',
-                          cursor: 'pointer',
-                          border: editingHours === `${s.id}-monthly` ? '2px solid #dc2626' : 'none',
-                          touchAction: 'manipulation', minHeight: 44,
-                        }}
-                      >
-                        {editingHours === `${s.id}-monthly` ? (
-                          <input
-                            type="number"
-                            value={studentMonthlyOverride[s.id] ?? studentMonthlyAbsent}
-                            onChange={e => setStudentMonthlyOverride(prev => ({ ...prev, [s.id]: Number(e.target.value) || 0 }))}
-                            onBlur={() => setEditingHours(null)}
-                            autoFocus
-                            style={{ width: 80, fontSize: 11, fontWeight: 800, border: '2px solid #dc2626', background: '#fecaca', textAlign: 'center', color: '#dc2626', padding: '6px 8px', borderRadius: 4 }}
-                          />
-                        ) : (
-                          `${studentMonthlyOverride[s.id] ?? studentMonthlyAbsent}시간`
-                        )}
-                      </div>
-
-                      {/* 전체 - 읽기 전용 */}
-                      <div
-                        style={{
-                          textAlign: 'center',
-                          background: '#dbeafe',
-                          padding: 4,
-                          borderRadius: 4,
-                          color: '#1d4ed8',
-                          cursor: 'not-allowed',
-                          border: 'none',
-                          fontWeight: 800,
-                        }}
-                      >
-                        {(studentWeeklyOverride[s.id] ?? studentWeeklyAbsent) + (studentMonthlyOverride[s.id] ?? studentMonthlyAbsent)}시간
-                      </div>
-
-                      <div style={{ textAlign: 'center', color: completedHours >= requiredHours ? '#22c55e' : '#f59e0b' }}>
-                        {completedHours}시간
-                      </div>
-                      <div style={{ textAlign: 'center', color: completedHours >= requiredHours ? '#22c55e' : '#f59e0b' }}>
-                        {completedHours >= requiredHours ? '✅ 완료' : `⏳ ${requiredHours - completedHours}시간`}
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {/* 보충 요청 현황 */}
-                <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #f1f5f9' }}>
-                  <h4 style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 700, color: '#374151' }}>등록된 보충 요청</h4>
-                  {(state.makeupRequests || []).length === 0 ? (
-                    <div style={{ color: '#94a3b8', fontSize: 12, textAlign: 'center', padding: 12 }}>등록된 보충 요청이 없습니다</div>
-                  ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: '70px 70px 90px 70px 70px 70px 40px', gap: 4, marginBottom: 8, alignItems: 'center' }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8' }}>학생</div>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8' }}>요청일</div>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8' }}>보충날짜</div>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textAlign: 'center' }}>시간</div>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textAlign: 'center' }}>부족</div>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textAlign: 'center' }}>완료</div>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textAlign: 'center' }}>액션</div>
-                    </div>
-                  )}
-                  {(state.makeupRequests || []).map(req => {
-                    const student = state.students.find(s => s.id === req.studentId);
-                    const requiredHours = student?.makeupHoursRequired ?? (state.attendanceRecords.filter(a => a.studentId === req.studentId && a.status === 'absent').length * 2);
-                    return (
-                      <div key={req.id} style={{ display: 'grid', gridTemplateColumns: '70px 70px 90px 70px 70px 70px 40px', gap: 4, marginBottom: 4, alignItems: 'center', padding: '6px 8px', borderRadius: 6, background: '#fafbfc', fontSize: 11 }}>
-                        <div style={{ fontWeight: 600, color: '#374151' }}>{req.studentName}</div>
-                        <div style={{ color: '#64748b', fontSize: 10 }}>{req.requestedAt.slice(5, 10)}</div>
-                        <div style={{ color: '#64748b', fontSize: 10 }}>{req.makeupDate}</div>
-                        <div style={{ color: '#64748b', textAlign: 'center', fontSize: 10 }}>{req.makeupTime}</div>
-                        <div style={{ textAlign: 'center', fontWeight: 700, color: '#ef4444', fontSize: 10 }}>{requiredHours - (req.completedHours || 0)}시간</div>
-                        <div style={{ textAlign: 'center', fontWeight: 700, color: '#22c55e', fontSize: 10 }}>{req.completedHours || 0}시간</div>
-                        <div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
-                          <button onClick={() => { setMakeupEditPopup({ req }); setMakeupEditStatus(req.completionStatus || 'completed'); setMakeupEditCompletedHours(req.completedHours?.toString() || ''); setMakeupEditRemainingHours(req.remainingHours?.toString() || ''); setMakeupEditReason(req.cancellationReason || ''); }} style={{ padding: '3px 6px', borderRadius: 4, border: 'none', background: '#e0f2fe', color: '#0369a1', cursor: 'pointer', fontWeight: 600, fontSize: 9 }}>수정</button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            );
-          })()}
-        </div>
-
-      </div>
-
-            {testPopup && (
-        <div onClick={() => setTestPopup(null)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
-          <div onClick={e => e.stopPropagation()}
-            style={{ background: 'white', borderRadius: 18, padding: 24, width: '100%', maxWidth: 340, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>시험 상세 / 수정</h3>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{testPopup.studentName}</div>
-              </div>
-              <button onClick={() => setTestPopup(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}>
-                <X size={20} color="#94a3b8" />
-              </button>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>시험명</label>
-                <input value={testEditSubject} onChange={e => setTestEditSubject(e.target.value)}
-                  style={{ fontSize: 13, padding: '8px 10px', width: '100%', boxSizing: 'border-box' as const }} />
-              </div>
-              <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>날짜</label>
-                <input type="date" value={testEditDate} onChange={e => setTestEditDate(e.target.value)}
-                  style={{ fontSize: 13, padding: '8px 10px', width: '100%', boxSizing: 'border-box' as const }} />
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>맞은 점수</label>
-                  <input type="number" value={testEditScore} onChange={e => setTestEditScore(e.target.value)}
-                    placeholder="점수" min="0"
-                    style={{ fontSize: 22, fontWeight: 700, textAlign: 'center', padding: '8px', width: '100%', boxSizing: 'border-box' as const }} />
-                </div>
-                <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>만점</label>
-                  <input type="number" value={testEditMax} onChange={e => setTestEditMax(e.target.value)}
-                    placeholder="만점" min="1"
-                    style={{ fontSize: 22, fontWeight: 700, textAlign: 'center', padding: '8px', width: '100%', boxSizing: 'border-box' as const }} />
-                </div>
-              </div>
-              <div style={{ background: '#f8fafc', borderRadius: 8, padding: '8px 12px', fontSize: 12, color: '#64748b' }}>
-                {testPopup.test.submittedByStudent ? '학생 직접 제출' : '선생님 입력'} · {testPopup.test.status === 'confirmed' ? '✅ 확정됨' : '⏳ 확인대기'}
-              </div>
-            </div>
-            {testPopup.test.imageUrl && (
-              <div style={{ marginTop: 12 }}>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 6 }}>첨부 이미지</div>
-                <img src={testPopup.test.imageUrl} alt="시험지" style={{ width: '100%', borderRadius: 10, border: '1px solid #e2e8f0', maxHeight: 200, objectFit: 'contain' }} />
-              </div>
-            )}
-            <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-              <button onClick={() => setTestPopup(null)}
-                style={{ flex: 1, padding: '11px', borderRadius: 10, border: '1px solid #e2e8f0', background: 'white', cursor: 'pointer', fontWeight: 600, fontSize: 13, color: '#64748b' }}>취소</button>
-              <button onClick={() => {
-                const s = testEditScore !== '' ? Number(testEditScore) : null;
-                dispatch({ type: 'UPDATE_TEST', payload: {
-                  ...testPopup.test,
-                  subject: testEditSubject,
-                  date: testEditDate,
-                  score: s,
-                  maxScore: Number(testEditMax) || testPopup.test.maxScore,
-                  status: s !== null ? 'confirmed' : 'pending',
-                  confirmedAt: s !== null ? (testPopup.test.confirmedAt ?? new Date().toISOString()) : undefined,
-                }});
-                setTestPopup(null);
-              }} style={{ flex: 1, padding: '11px', borderRadius: 10, border: 'none', background: '#6366f1', color: 'white', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>저장</button>
-            </div>
-            <a href="/admin/tests" style={{ display: 'block', marginTop: 10, textAlign: 'center', padding: '9px', borderRadius: 10, background: '#f8fafc', color: '#64748b', fontWeight: 600, fontSize: 12, textDecoration: 'none' }}>
-              시험 페이지로 →
-            </a>
-          </div>
-        </div>
-      )}
-
-      {hwPopup && (
-        <HomeworkDashModal
-          hw={hwPopup.hw}
-          studentId={hwPopup.studentId}
-          studentName={hwPopup.studentName}
-          day={hwPopup.day}
-          week={hwPopup.week}
-          onClose={() => setHwPopup(null)}
-          onAction={(type, payload) => dispatch({ type: type as never, payload: payload as never })}
-          onAdd={hw => dispatch({ type: 'ADD_HOMEWORK', payload: hw })}
-        />
-      )}
-
-      {addTestPopup && (
-        <div onClick={() => setAddTestPopup(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: 'white', borderRadius: 18, padding: 24, width: '100%', maxWidth: 320, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>시험 점수 입력</h3>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{addTestPopup.studentName} · {addTestPopup.date}</div>
-              </div>
-              <button onClick={() => setAddTestPopup(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} color="#94a3b8" /></button>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>시험명</label>
-                <input value={addTestSubject} onChange={e => setAddTestSubject(e.target.value)} style={{ fontSize: 13, padding: '8px 10px' }} />
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>점수</label>
-                  <input type="number" value={addTestScore} onChange={e => setAddTestScore(e.target.value)} placeholder="0" min="0"
-                    style={{ fontSize: 20, fontWeight: 700, textAlign: 'center', padding: '8px' }} />
-                </div>
-                <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>만점</label>
-                  <input type="number" value={addTestMax} onChange={e => setAddTestMax(e.target.value)} placeholder="20" min="1"
-                    style={{ fontSize: 20, fontWeight: 700, textAlign: 'center', padding: '8px' }} />
-                </div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-              <button onClick={() => setAddTestPopup(null)} style={{ flex: 1, padding: '11px', borderRadius: 10, border: '1px solid #e2e8f0', background: 'white', cursor: 'pointer', fontWeight: 600, fontSize: 13, color: '#64748b' }}>취소</button>
-              <button onClick={() => {
-                if (!addTestScore) return;
-                dispatch({ type: 'ADD_TEST', payload: {
-                  id: `t${Date.now()}`, studentId: addTestPopup.studentId, studentName: addTestPopup.studentName,
-                  subject: addTestSubject, score: Number(addTestScore), maxScore: Number(addTestMax),
-                  submittedByStudent: false, status: 'confirmed', confirmedAt: new Date().toISOString(),
-                  week, date: addTestPopup.date,
-                }});
-                setAddTestPopup(null);
-              }} style={{ flex: 1, padding: '11px', borderRadius: 10, border: 'none', background: '#22c55e', color: 'white', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>저장</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {attPopup && (
-        <AttDashModal
-          {...attPopup}
-          onClose={() => setAttPopup(null)}
-          onSave={r => {
-            const exists = state.attendanceRecords.find(a => a.studentId === attPopup.studentId && a.date === attPopup.date);
-            exists
-              ? dispatch({ type: 'UPDATE_ATTENDANCE', payload: { ...r, id: exists.id } })
-              : dispatch({ type: 'ADD_ATTENDANCE', payload: r });
-          }}
-          onDelete={id => dispatch({ type: 'DELETE_ATTENDANCE', payload: id })}
-        />
-      )}
-
-      {makeupEditPopup && (
-        <div onClick={() => setMakeupEditPopup(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: 'white', borderRadius: 18, padding: 24, width: '100%', maxWidth: 360, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>보충 요청 상세</h3>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{makeupEditPopup.req.studentName} · {makeupEditPopup.req.makeupDate}</div>
-              </div>
-              <button onClick={() => setMakeupEditPopup(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} color="#94a3b8" /></button>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                {(['completed', 'partial', 'postponed', 'cancelled'] as const).map(s => (
-                  <button key={s} onClick={() => setMakeupEditStatus(s)} style={{
-                    padding: '10px 0', borderRadius: 10, border: '2px solid',
-                    borderColor: makeupEditStatus === s ? { completed: '#22c55e', partial: '#f59e0b', postponed: '#94a3b8', cancelled: '#ef4444' }[s] : '#e2e8f0',
-                    background: makeupEditStatus === s ? { completed: '#d1fae5', partial: '#fef3c7', postponed: '#f1f5f9', cancelled: '#fee2e2' }[s] : 'white',
-                    cursor: 'pointer', fontWeight: 700, fontSize: 12,
-                    color: { completed: '#22c55e', partial: '#f59e0b', postponed: '#64748b', cancelled: '#ef4444' }[s]
-                  }}>{{ completed: '완료', partial: '부분', postponed: '연기', cancelled: '취소' }[s]}</button>
-                ))}
-              </div>
-
-              {makeupEditStatus === 'completed' && (
-                <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>완료 시간 (시간)</label>
-                  <input type="number" value={makeupEditCompletedHours} onChange={e => setMakeupEditCompletedHours(e.target.value)} placeholder="0" min="0" style={{ fontSize: 16, fontWeight: 700, textAlign: 'center', padding: '8px', width: '100%', boxSizing: 'border-box', borderRadius: 10 }} />
-                </div>
-              )}
-
-              {makeupEditStatus === 'partial' && (
-                <>
-                  <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>완료한 시간 (시간)</label>
-                    <input type="number" value={makeupEditCompletedHours} onChange={e => setMakeupEditCompletedHours(e.target.value)} placeholder="0" min="0" style={{ fontSize: 16, fontWeight: 700, textAlign: 'center', padding: '8px', width: '100%', boxSizing: 'border-box', borderRadius: 10 }} />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>남은 시간 (시간)</label>
-                    <input type="number" value={makeupEditRemainingHours} onChange={e => setMakeupEditRemainingHours(e.target.value)} placeholder="0" min="0" style={{ fontSize: 16, fontWeight: 700, textAlign: 'center', padding: '8px', width: '100%', boxSizing: 'border-box', borderRadius: 10 }} />
-                  </div>
-                </>
-              )}
-
-              {(makeupEditStatus === 'postponed' || makeupEditStatus === 'cancelled') && (
-                <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>사유 (선택)</label>
-                  <input type="text" value={makeupEditReason} onChange={e => setMakeupEditReason(e.target.value)} placeholder={makeupEditStatus === 'postponed' ? '연기 사유' : '취소 사유'} style={{ fontSize: 13, padding: '8px 10px', width: '100%', boxSizing: 'border-box', borderRadius: 10 }} />
-                </div>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-              <button onClick={() => {
-                if (confirm('정말 삭제하시겠습니까?')) {
-                  dispatch({ type: 'DELETE_MAKEUP', payload: makeupEditPopup.req.id });
-                  setMakeupEditPopup(null);
-                }
-              }} style={{ padding: '10px 12px', borderRadius: 10, border: 'none', background: '#fee2e2', color: '#ef4444', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>삭제</button>
-              <button onClick={() => setMakeupEditPopup(null)} style={{ flex: 1, padding: '10px', borderRadius: 10, border: '1px solid #e2e8f0', background: 'white', cursor: 'pointer', fontWeight: 600, fontSize: 13, color: '#64748b' }}>취소</button>
-              <button onClick={() => {
-                dispatch({ type: 'UPDATE_MAKEUP', payload: { ...makeupEditPopup.req, completedHours: Number(makeupEditCompletedHours) || 0, completionStatus: makeupEditStatus, remainingHours: Number(makeupEditRemainingHours) || 0, cancellationReason: makeupEditReason || undefined } });
-                setMakeupEditPopup(null);
-              }} style={{ flex: 1, padding: '10px', borderRadius: 10, border: 'none', background: '#6366f1', color: 'white', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>저장</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+  const [query, setQuery] = useState('');
+  const [group, setGroup] = useState('');
+  const [details, setDetails] = useState(false);
+  const [selectedMakeupStudentId, setSelectedMakeupStudentId] = useState<string | null>(null);
+  const [notes, setNotes] = useState<{ studentId?: string } | null>(null);
+  const [notesRefreshKey, setNotesRefreshKey] = useState(0);
+  const [worklogOpen, setWorklogOpen] = useState(false);
+  const [makeupScope, setMakeupScope] = useState<'week' | 'month'>('week');
+  const [makeupMonth, setMakeupMonth] = useState(() => koreanDateStr().slice(0, 7));
+  const range = getLearningWeekRange(week);
+  const today = koreanDateStr();
+  const inWeek = (date: string) => date >= range.start && date <= range.end;
+  const students = state.students.filter(s => !group || s.classGroup === group);
+  const ids = new Set(students.map(s => s.id));
+  const homework = state.dayHomeworks.filter(h => ids.has(h.studentId) && inWeek(h.expectedSubmitDate || homeworkReceivedDate(h)) && h.status !== 'no_hw');
+  const tests = state.testRecords.filter(t => ids.has(t.studentId) && inWeek(t.date));
+  const quizzes = tests.filter(t => t.kind === 'quiz-practice');
+  const regularTests = tests.filter(t => !t.kind);
+  const attendance = state.attendanceRecords.filter(a => ids.has(a.studentId) && inWeek(a.date));
+  const makeupNeeds = dashboardMakeupNeeds(students, state.attendanceRecords, range.start, range.end, today, makeupMonth);
+  const [makeupYear, makeupMonthNumber] = makeupNeeds.month.split('-').map(Number);
+  const monthEnd = new Date(Date.UTC(makeupYear, makeupMonthNumber, 0)).toISOString().slice(0, 10);
+  const makeupByStudent = new Map(students.map(student => [student.id, {
+    week: makeupHoursSummary(makeupHourSlots(student, state.attendanceRecords, state.makeupRequests, range.start, range.end, today)),
+    month: makeupHoursSummary(makeupHourSlots(student, state.attendanceRecords, state.makeupRequests, `${makeupNeeds.month}-01`, monthEnd, today)),
+  }]));
+  const studentsWithMakeup = makeupNeeds.rows.map(row => ({ ...row,
+    weeklyRemaining: makeupByStudent.get(row.studentId)?.week.remaining || 0,
+    monthlyRemaining: makeupByStudent.get(row.studentId)?.month.remaining || 0,
+  })).filter(row => row.weeklyRemaining > 0 || row.monthlyRemaining > 0).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const weeklyRemaining = [...makeupByStudent.values()].reduce((sum, item) => sum + item.week.remaining, 0);
+  const monthlyRemaining = [...makeupByStudent.values()].reduce((sum, item) => sum + item.month.remaining, 0);
+  const monthlyWaived = [...makeupByStudent.values()].reduce((sum, item) => sum + item.month.waived, 0);
+  const monthlyAssignment = [...makeupByStudent.values()].reduce((sum, item) => sum + item.month.assignment, 0);
+  const monthlyCompleted = [...makeupByStudent.values()].reduce((sum, item) => sum + item.month.completed, 0);
+  const selectedMakeupStudent = state.students.find(student => student.id === selectedMakeupStudentId);
+  const presentToday = new Set(state.attendanceRecords.filter(a => ids.has(a.studentId) && a.date === today && a.status !== 'absent').map(a => a.studentId)).size;
+  const lateToday = new Set(state.attendanceRecords.filter(a => ids.has(a.studentId) && a.date === today && a.status === 'late').map(a => a.studentId)).size;
+  const pendingHomework = homework.filter(h => ['pending', 'submitted'].includes(h.status));
+  const overdue = homework.filter(h => h.expectedSubmitDate && h.expectedSubmitDate < today && !['submitted', 'confirmed', 'approved'].includes(h.status));
+  const dueToday = homework.filter(h => h.expectedSubmitDate === today && !['submitted', 'confirmed', 'approved'].includes(h.status));
+  const pendingTests = regularTests.filter(t => t.status === 'pending');
+  const pendingProgress = tests.filter(t => t.kind === 'course-progress' && t.status === 'pending');
+  const makeup = state.makeupRequests.filter(m => ids.has(m.studentId) && m.status === 'pending' && (m.week === week || inWeek(m.makeupDate)));
+  const alerts = [
+    { label: '숙제 확인', count: pendingHomework.length, href: '/admin/homework', text: '등록·완료 승인 대기' },
+    { label: '기한 지난 숙제', count: overdue.length, href: '/admin/homework', text: '제출 여부 확인' },
+    { label: '시험 확인', count: pendingTests.length, href: '/admin/tests', text: '점수 승인 대기' },
+    { label: '진도 확인', count: pendingProgress.length, href: '/admin/progress', text: '학생 진도 승인 대기' },
+    { label: '보충 요청', count: makeup.length, href: '/admin/attendance', text: '일정 승인 대기' },
+  ].filter(item => item.count > 0);
+  const rows = students.filter(s => `${s.name} ${s.grade} ${levelNumbers.get(s.id) || proposedNumbers.get(s.id) || ''}`.includes(query.trim())).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const cards = [
+    { label: '오늘 출석', value: `${presentToday}명`, note: `${today.slice(5).replace('-', '/')} · 지각 ${lateToday}명 포함`, icon: CalendarCheck, href: '/admin/attendance' },
+    { label: '숙제 완료', value: `${homework.filter(h => completed(h.status)).length} / ${homework.length}`, note: `선택 주 제출 예정 · 오늘 미제출 ${dueToday.length}건`, icon: BookOpen, href: '/admin/homework' },
+    { label: '시험 기록', value: `${regularTests.length}건`, note: `선택 주 · 승인 대기 ${pendingTests.length}건`, icon: ClipboardCheck, href: '/admin/tests' },
+    { label: '퀴즈 학습', value: `${quizzes.length}회`, note: `선택 주 · 참여 학생 ${new Set(quizzes.map(q => q.studentId)).size}명`, icon: Gamepad2, href: '/admin/practice' },
+  ];
+
+  const notesButton = <button type="button" className={styles.notesQuickButton} aria-label="학생 특이사항 열기" aria-haspopup="dialog" aria-expanded={!!notes} onClick={() => setNotes({})}><NotebookPen size={17} aria-hidden="true" />학생 특이사항</button>;
+  const worklogButton = <button type="button" className={styles.back} aria-controls="dashboard-worklog" aria-expanded={worklogOpen} onClick={() => setWorklogOpen(open => !open)}><NotebookPen size={16} aria-hidden="true" />전체 기록 {worklogOpen ? '닫기' : '작성'}</button>;
+  const notesDialog = notes && <StudentNotesDialog key={notes.studentId || 'select-student'} students={state.students} initialStudentId={notes.studentId} initialWeek={week} onClose={() => { setNotes(null); setNotesRefreshKey(value => value + 1); }} />;
+  if (details) return <div className={styles.page}><div className={styles.detailsActions}><button className={styles.back} onClick={() => setDetails(false)}>← 한눈에 보기</button>{notesButton}</div><DashboardDetails />{notesDialog}</div>;
+  return <div className={styles.page}>
+    <header className={styles.header}><div><span className={styles.eyebrow}>공터 영어 · 학습 관리</span><h1>대시보드</h1><p>학생들의 학습 현황과 확인할 일을 한눈에 살펴보세요.</p><Link href="/admin/reports/director" style={{ color: '#4f46e5', fontSize: 13, fontWeight: 700 }}>원장님께 주간·월간 보고서 제출하기 →</Link></div><div className={styles.headerActions}><Link href="/admin/notices" className={styles.back}>일정·공지 <CalendarCheck size={16} /></Link>{notesButton}{worklogButton}<button className={styles.back} onClick={() => setDetails(true)}>상세 관리 열기 <ArrowUpRight size={16} /></button></div></header>
+    <section className={`${styles.panel} ${styles.recordPanel}`} aria-labelledby="dashboard-worklog-title"><div className={styles.sectionTitle}><div><h2 id="dashboard-worklog-title">전체 특이사항·기록</h2><p>날짜를 선택하면 그날 적용되는 학생별·전체 학생 공통 특이사항을 확인할 수 있습니다.</p></div><div className={styles.recordActions}><button type="button" className={styles.notesQuickButton} onClick={() => setNotes({})}>전체 학생 공통 특이사항</button>{worklogButton}</div></div><DashboardNotesByDate refreshKey={notesRefreshKey} /></section>
+    {worklogOpen && <section id="dashboard-worklog" className={styles.worklogSection} aria-label="전체 업무 기록 작성과 조회"><WorklogManager students={state.students} /></section>}
+    <div className={styles.toolbar}><WeekSelector week={week} onChange={setWeek} /><label className={styles.group}>반 선택<select value={group} onChange={e => setGroup(e.target.value)}><option value="">전체 반</option>{[...new Set(state.students.map(s => s.classGroup))].filter(Boolean).sort().map(g => <option key={g}>{g}</option>)}</select></label></div>
+    <div className={styles.cards}>{cards.map(({ label, value, note, icon: Icon, href }) => <Link className={styles.card} href={href} key={label}><div className={styles.cardTitle}><Icon size={19} /><span>{label}</span><ArrowUpRight size={15} /></div><strong>{value}</strong><small>{note}</small></Link>)}</div>
+    <section className={styles.panel}><div className={styles.sectionTitle}><div><h2>보충 필요 시간</h2><p>지난 예정 수업일의 결석 기준 · 결석 1일당 2시간 · 공휴일·등록 전 제외</p></div><label className={styles.makeupMonth}>조회 월<input type="month" aria-label="보충 조회 월" min="2000-01" max="2099-12" value={makeupMonth} onChange={event => { if (/^20\d{2}-(0[1-9]|1[0-2])$/.test(event.target.value)) setMakeupMonth(event.target.value); }} /></label></div>
+      <div className={styles.makeupTotals}><div><span>선택 주 · 남은 수업 보충</span><strong>{formatMakeupDuration(weeklyRemaining)}</strong><small>총 {formatMakeupDuration(makeupNeeds.weeklyHours)} · 결석 {makeupNeeds.weeklyAbsentDays}일</small></div><div><span>{Number(makeupNeeds.month.slice(5))}월 · 남은 수업 보충</span><strong>{formatMakeupDuration(monthlyRemaining)}</strong><small>총 {formatMakeupDuration(makeupNeeds.monthlyHours)} · 완료 {formatMakeupDuration(monthlyCompleted)} · 과제 대체 중 {formatMakeupDuration(monthlyAssignment)} · 소멸 {formatMakeupDuration(monthlyWaived)} · 결석 {makeupNeeds.monthlyAbsentDays}일</small></div></div>
+      {studentsWithMakeup.length > 0 ? <div className={styles.makeupStudents}>{studentsWithMakeup.map(row => <button type="button" onClick={() => { setMakeupScope(row.weeklyRemaining > 0 ? 'week' : 'month'); setSelectedMakeupStudentId(row.studentId); }} key={row.studentId}><strong>{row.name.trim()}</strong><span>주 {formatMakeupDuration(row.weeklyRemaining)}</span><span>월 {formatMakeupDuration(row.monthlyRemaining)}</span></button>)}</div> : <p className={styles.empty}>이 기간에 보충이 필요한 학생이 없습니다.</p>}
+    </section>
+    <section className={styles.panel}><div className={styles.sectionTitle}><h2>먼저 확인해 주세요</h2><span>선택 주 기준</span></div>{alerts.length ? <div className={styles.alerts}>{alerts.map(item => <Link href={item.href} className={styles.alert} key={item.label}><div><strong>{item.label}</strong><small>{item.text}</small></div><b>{item.count}<span>건</span></b><ArrowUpRight size={16} /></Link>)}</div> : <p className={styles.empty}>선택한 주에 확인을 기다리는 항목이 없습니다.</p>}</section>
+    <section className={styles.panel}><div className={styles.sectionTitle}><div><h2>학생별 학습 현황 <span>{rows.length}명</span></h2><p>{range.label} · 시험과 퀴즈는 가장 최근 기록 · 특이사항은 학생 이름 아래에서 확인</p></div><label className={styles.search}><Search size={17} /><input aria-label="학생 이름 검색" placeholder="학생 이름 검색" value={query} onChange={e => setQuery(e.target.value)} /></label></div>
+      <div className={styles.attendanceLegend}><span><i className={styles.legendPresent} />출석·지각</span><span><i className={styles.legendAbsent} />결석(지난 수업일 미기록 포함)</span><span><i className={styles.legendMakeup} />보충</span><span><i />오늘·예정</span><span>공휴일·등록 전 제외</span></div><div className={styles.tableWrap}><table><caption className={styles.srOnly}>선택 주의 학생별 출석, 보충 필요 시간, 숙제, 시험, 퀴즈 및 현재 보유 달러</caption><thead><tr><th>학생</th><th>출석</th><th>보충 필요</th><th>숙제</th><th>시험</th><th>연습 퀴즈</th><th>보유 달러</th></tr></thead><tbody>{rows.map(student => {
+        const hw = homework.filter(h => h.studentId === student.id);
+        const att = attendance.filter(a => a.studentId === student.id);
+        const attendanceProgress = dashboardAttendance(range.start, range.end, student.scheduleDays, att, today, student.joinedAt);
+        const makeupSummary = makeupByStudent.get(student.id)!.week;
+        const monthMakeupSummary = makeupByStudent.get(student.id)!.month;
+        const test = latest(regularTests.filter(t => t.studentId === student.id));
+        const quiz = latest(quizzes.filter(t => t.studentId === student.id));
+        const pending = hw.filter(h => ['pending', 'submitted'].includes(h.status)).length;
+        const done = hw.filter(h => completed(h.status)).length;
+        const missed = hw.filter(h => ['missed', 'rejected'].includes(h.status)).length;
+        const ongoing = hw.length - done - pending - missed;
+        const homeworkSummary = `완료 ${done}, 확인 대기 ${pending}, 진행 중 ${ongoing}, 미이행·반려 ${missed}`;
+        return <tr key={student.id}><th scope="row"><strong>{student.name}</strong>{(levelNumbers.get(student.id) || proposedNumbers.get(student.id)) && <span style={{ display: 'inline-block', marginLeft: 6, padding: '3px 7px', borderRadius: 7, background: levelNumbers.has(student.id) ? '#eef2ff' : '#fffbeb', color: levelNumbers.has(student.id) ? '#3730a3' : '#92400e', fontSize: 11, fontWeight: 800 }}>{levelNumbers.get(student.id) || proposedNumbers.get(student.id)}{!levelNumbers.has(student.id) && ' · 미확정'}</span>}<small>{student.classGroup} · {student.grade}</small><button type="button" className={styles.studentNotesButton} aria-label={`${student.name} 특이사항 열기`} aria-haspopup="dialog" aria-expanded={notes?.studentId === student.id} onClick={() => setNotes({ studentId: student.id })}><NotebookPen size={13} aria-hidden="true" />특이사항</button></th><td><Link href="/admin/attendance" className={styles.attendanceProgress} aria-label={`${student.name} 출석 ${attendanceProgress.attended}/${attendanceProgress.scheduledCount}, 결석 ${attendanceProgress.absent}일. 출석 관리 열기`}>
+          <span>{attendanceProgress.attended}/{attendanceProgress.scheduledCount} 출석</span>
+          <span className={styles.attendanceSlots}>{attendanceProgress.slots.map(slot => {
+            const label = slot.excludedReason || (slot.isMakeup && slot.status !== 'absent' ? '보충 출석' : slot.inferredAbsent ? '미기록 결석' : { present: '출석', late: '지각', absent: '결석', empty: '오늘·예정' }[slot.status]);
+            return <span key={slot.date} className={styles.attendanceDay} title={`${slot.date} (${slot.day}) · ${label}`}><span className={`${styles.attendanceSlot} ${slot.status === 'absent' ? styles.slotAbsent : slot.isMakeup ? styles.slotMakeup : slot.status !== 'empty' ? styles.slotPresent : slot.excludedReason ? styles.slotExcluded : ''}`} aria-label={`${slot.day}요일 ${label}`}>{slot.excludedReason ? '–' : slot.status === 'empty' ? '' : slot.status === 'absent' ? '×' : slot.isMakeup ? '보' : '✓'}</span><span className={styles.dayLabel}>{slot.day}</span></span>;
+          })}</span>
+        {attendanceProgress.makeupSlots.length > 0 && <span className={styles.attendanceSlots}>{attendanceProgress.makeupSlots.map(slot => <span key={slot.date} className={styles.attendanceDay} title={`${slot.date} (${slot.day}) · 보충 출석`}><span className={`${styles.attendanceSlot} ${styles.slotMakeup}`} aria-label={`${slot.date} 보충 출석`}>보</span><span className={styles.dayLabel}>{slot.day}</span></span>)}</span>}</Link>{attendanceProgress.makeupCount > 0 && <small>보충 {attendanceProgress.makeupCount}일</small>}</td><td><button type="button" className={styles.makeupButton} onClick={() => { setMakeupScope(makeupSummary.remaining > 0 ? 'week' : 'month'); setSelectedMakeupStudentId(student.id); }} aria-label={`${student.name} 남은 보충 선택 주 ${formatMakeupDuration(makeupSummary.remaining)}, ${Number(makeupNeeds.month.slice(5))}월 ${formatMakeupDuration(monthMakeupSummary.remaining)}. 시간별 보충 계획 열기`}><strong>주 {formatMakeupDuration(makeupSummary.remaining)}</strong><small>월 {formatMakeupDuration(monthMakeupSummary.remaining)} · 선택해 관리</small></button></td><td><Link href="/admin/homework" className={styles.homeworkIndicator} aria-label={`${student.name} 숙제 ${homeworkSummary}. 숙제 관리 열기`}>
+          <span className={styles.homeworkCount}>{hw.length ? <><strong>{done}</strong> / {hw.length} 완료</> : '등록된 숙제 없음'}</span>
+          {hw.length > 0 && <><span className={styles.homeworkTrack} role="img" aria-label={homeworkSummary} title={homeworkSummary}>
+            <span className={styles.homeworkDone} style={{ width: `${done / hw.length * 100}%` }} /><span className={styles.homeworkPending} style={{ width: `${pending / hw.length * 100}%` }} /><span className={styles.homeworkMissed} style={{ width: `${missed / hw.length * 100}%` }} />
+          </span><span className={styles.homeworkLabels}>{done > 0 && <span className={styles.doneLabel}>완료 {done}</span>}{pending > 0 && <span className={styles.pendingLabel}>대기 {pending}</span>}{missed > 0 && <span className={styles.missedLabel}>미이행·반려 {missed}</span>}{ongoing > 0 && <span>진행 {ongoing}</span>}</span></>}
+        </Link></td><td><ScoreIndicator record={test} href="/admin/tests" /></td><td><ScoreIndicator record={quiz} href="/admin/practice" />{quiz && <small>{quiz.date.slice(5).replace('-', '/')} 학습</small>}</td><td><Link href="/admin/dollars">${student.dollars}</Link></td></tr>;
+      })}</tbody></table>{rows.length === 0 && <p className={styles.empty}>조건에 맞는 학생이 없습니다.</p>}</div>
+    </section>
+    <footer className={styles.footer}><span>더 자세한 기록과 수정은 각 관리 화면에서 확인하세요.</span><div><Link href="/admin/progress">진도 관리 →</Link><Link href="/admin/attitude">학습 태도 →</Link><Link href="/admin/reports">학습 리포트 →</Link></div></footer>
+    {selectedMakeupStudent && <MakeupPlanDialog studentId={selectedMakeupStudent.id} start={makeupScope === 'week' ? range.start : `${makeupNeeds.month}-01`} end={makeupScope === 'week' ? range.end : monthEnd} monthly={makeupScope === 'month'} onClose={() => setSelectedMakeupStudentId(null)}>
+      <div className={styles.makeupScope}><button type="button" aria-pressed={makeupScope === 'week'} onClick={() => setMakeupScope('week')}>선택 주</button><button type="button" aria-pressed={makeupScope === 'month'} onClick={() => setMakeupScope('month')}>{Number(makeupNeeds.month.slice(5))}월 전체</button></div>
+    </MakeupPlanDialog>}
+    {notesDialog}
+  </div>;
 }

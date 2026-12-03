@@ -5,11 +5,14 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/lib/store';
 import { GraduationCap, Search, ChevronRight, KeyRound, X } from 'lucide-react';
+import { proposedStudentLevelNumbers, studentLevelNumbers } from '@/lib/student-level-numbering';
 
 type Step = 'search' | 'pin';
 
 export default function StudentLoginPage() {
   const { state } = useStore();
+  const levelNumbers = studentLevelNumbers(state.students);
+  const visibleNumbers = proposedStudentLevelNumbers(state.students);
   const router = useRouter();
 
   const [step, setStep] = useState<Step>('search');
@@ -46,16 +49,27 @@ export default function StudentLoginPage() {
     setPin(next);
     setError(false);
     if (next.length === 4) {
-      setTimeout(() => tryLogin(next), 150);
+      setTimeout(() => { void tryLogin(next); }, 150);
     }
   };
 
-  const tryLogin = (inputPin: string) => {
+  const tryLogin = async (inputPin: string) => {
     if (!selected) return;
     const correctPin = selected.pin || '1111';
     if (inputPin === correctPin) {
-      sessionStorage.removeItem(`weekly-notice:${selected.id}:${getWeekKey()}`);
-      router.push(`/student/${selected.id}`);
+      try {
+        const response = await fetch('/api/student-session', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ studentId: selected.id, pin: inputPin }),
+        });
+        if (!response.ok) throw new Error('Student session failed');
+        sessionStorage.removeItem(`weekly-notice:${selected.id}:${getWeekKey()}`);
+        router.push(`/student/${selected.id}`);
+      } catch {
+        setError(true);
+        setShake(true);
+        setTimeout(() => { setShake(false); setPin(''); setError(false); }, 600);
+      }
     } else {
       setError(true);
       setShake(true);
@@ -126,7 +140,7 @@ export default function StudentLoginPage() {
                     {s.name[0]}
                   </div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 700, fontSize: 16 }}>{s.name}</div>
+                    <div style={{ fontWeight: 700, fontSize: 16 }}>{visibleNumbers.get(s.id) && <span style={{ display: 'inline-block', marginRight: 7, padding: '3px 6px', borderRadius: 6, background: levelNumbers.has(s.id) ? '#eef2ff' : '#fffbeb', color: levelNumbers.has(s.id) ? '#3730a3' : '#92400e', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap' }}>{visibleNumbers.get(s.id)}{!levelNumbers.has(s.id) && ' · 미확정'}</span>}{s.name}</div>
                     <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 1 }}>{s.grade} · {s.classGroup}</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#94a3b8' }}>
@@ -162,7 +176,7 @@ export default function StudentLoginPage() {
               }}>
                 {selected.name[0]}
               </div>
-              <div style={{ fontSize: 20, fontWeight: 800 }}>{selected.name}</div>
+              <div style={{ fontSize: 20, fontWeight: 800 }}>{visibleNumbers.get(selected.id) && <span style={{ display: 'inline-block', marginRight: 7, padding: '4px 7px', borderRadius: 7, background: levelNumbers.has(selected.id) ? '#eef2ff' : '#fffbeb', color: levelNumbers.has(selected.id) ? '#3730a3' : '#92400e', fontSize: 12, verticalAlign: 'middle' }}>{visibleNumbers.get(selected.id)}{!levelNumbers.has(selected.id) && ' · 미확정'}</span>}{selected.name}</div>
               <div style={{ fontSize: 13, color: '#64748b', marginTop: 3 }}>{selected.grade} · {selected.classGroup}</div>
             </div>
 

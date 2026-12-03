@@ -10,3 +10,91 @@
 .monthSummary{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.monthSummary span{display:inline-flex;gap:5px;align-items:center;background:#edf4ff;color:#304d78;border-radius:9px;padding:8px 11px;font-size:12px}.monthSummary b{color:#2145a0}.dailyCell{min-width:118px!important}.dailyCell .dailyLabel{display:block;color:#61748e;font-size:10px;font-weight:800;margin:2px 0 3px}.dailyCell .dailyLabel:not(:first-child){margin-top:8px;padding-top:7px;border-top:1px solid #e4eaf2}.dailyCell strong{color:#16704d;font-size:12px}.dailyCell .timeChip,.dailyCell .testChip{margin:0}.dateSource{background:#fff7e8;border:1px solid #ecd5a6;color:#754c15!important;border-radius:9px;padding:8px 10px;font-size:12px}.upload:has(input:disabled){opacity:.55;cursor:not-allowed}.progressTable thead tr:nth-child(2) th{top:46px}.progressTable thead tr:nth-child(2) th:first-child{left:auto;z-index:2;min-width:118px;max-width:none;box-shadow:none}.progressTable thead tr:first-child th:first-child{z-index:5}
 .progressTable thead th.holidayHeader{background:#fff0e2;color:#874412}.progressTable thead th.nextMonthHeader{background:#e9f5f2;color:#216357}.progressTable tbody td.holidayCell,.progressTable tbody tr:nth-child(even) td.holidayCell{background:#fff8f1}.holidayText{display:inline-block;color:#8c4b13;background:#ffebd4;border-radius:7px;padding:5px 7px;font-weight:800;white-space:nowrap}.progressTable thead th.holidayHeader small{color:#874412;font-weight:700}
 .holidaySettings{margin-top:16px;padding:15px;border:1px solid #ead7b9;background:#fffaf2;border-radius:13px}.holidaySettings h3{font-size:16px;margin:0 0 4px}.holidaySettings p{font-size:12px;margin:0 0 12px}.holidayRows{display:grid;gap:8px;max-height:270px;overflow:auto}.holidayRow{display:grid;grid-template-columns:minmax(150px,1.3fr) minmax(150px,1fr) minmax(160px,1fr) minmax(155px,1fr);gap:9px;align-items:center;background:#fff;border:1px solid #eadfcf;border-radius:10px;padding:10px}.holidayRow strong,.holidayRow small{display:block}.holidayRow strong{font-size:13px;color:#714113}.holidayRow small{font-size:11px;color:#68778a;margin-top:3px}.holidayRow label{display:grid;gap:3px;font-size:11px;font-weight:800;color:#53627b}.holidayRow select{width:100%;min-height:42px;border:1px solid #c5d1df;border-radius:8px;padding:7px;color:#243750;background:#fff;font:inherit;font-size:12px}.holidayEffect{font-size:11px;color:#42617a;font-weight:800}.holidayRow select:focus-visible{outline:2px solid #3759d6;outline-offset:2px}@media(max-width:900px){.holidayRow{grid-template-columns:1fr 1fr}.holidayEffect{grid-column:1/-1}}@media(max-width:580px){.holidayRow{grid-template-columns:1fr}.holidayEffect{grid-column:auto}.holidayRows{max-height:380px}}
+.card.statusPanel { border-top: 4px solid #3559bf; container-type: inline-size; }
+.statusActions { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.statusActions .monthPicker { min-width: 0; width: auto; }
+.statusActions .monthPicker input { width: auto; }
+.uploadLink {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: 8px 14px; border-radius: 10px; background: #3054bd; color: #fff;
+  font-size: 13px; font-weight: 800; text-decoration: none;
+}
+.viewSwitch { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 14px; }
+.viewSwitch button {
+  border: 1px solid #cbd7e8; border-radius: 10px; background: #fff; min-height: 44px;
+  padding: 8px 15px; font: inherit; font-size: 14px; font-weight: 750; color: #374d6d; cursor: pointer;
+}
+.viewSwitch button[aria-pressed="true"] { background: #eaf0ff; border-color: #9db3ef; color: #2345a4; }
+.statusTotals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.statusTotals button {
+  display: grid; gap: 6px; text-align: left; border: 1px solid #dce5ef; border-radius: 12px;
+  padding: 12px 14px; background: #f7f9fd; color: #243b60; cursor: pointer;
+}
+.statusTotals button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px #3559bf; border-color: #3559bf; }
+.statusTotals button[data-tone="plan-gap"] { background: #fff3ec; color: #9a321e; }
+.statusTotals button[data-tone="book-gap"] { background: #f5efff; color: #6236a0; }
+.statusTotals button[data-tone="review"] { background: #fff7e5; color: #795010; }
+.statusTotals button span { font-size: 13px; font-weight: 750; }
+.statusTotals button strong { font-size: 26px; line-height: 1; }
+.statusTotals button small { font-size: 13px; margin-left: 3px; }
+.statusToolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0 10px; }
+.statusToolbar input, .statusToolbar select {
+  min-height: 44px; border: 1px solid #cbd8e8; border-radius: 10px; padding: 8px 10px;
+  color: #263a5a; background: white; font: inherit; font-size: 14px;
+}
+.statusToolbar input { flex: 1; max-width: 280px; min-width: 0; }
+.statusTableWrap { border: 1px solid #dbe5f0; border-radius: 12px; overflow: hidden; }
+.statusTable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.statusTable th, .statusTable td { padding: 12px 10px; text-align: left; vertical-align: top; }
+.statusTable thead th { color: #334d71; background: #edf3fc; font-size: 13px; }
+.statusTable tbody tr { border-top: 1px solid #e4ebf3; }
+.statusTable tbody tr:nth-child(even) { background: #f8fafd; }
+.statusTable th a { color: #2346a8; font-weight: 800; text-underline-offset: 3px; }
+.statusTable td > strong { display: block; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.statusTable th > small, .statusTable td > small {
+  display: block; color: #53647d; font-size: 11px; font-weight: 500; margin-top: 3px;
+}
+.statusEmpty { color: #596b83; font-size: 13px; }
+.scheduleSlots { display: flex; flex-wrap: wrap; gap: 4px; max-width: 255px; }
+.scheduleSlots > span {
+  display: inline-flex; align-items: center; gap: 4px; background: #eef3fa; color: #314b70;
+  border-radius: 6px; padding: 3px 5px; white-space: nowrap; font-size: 11px;
+}
+.summaryBadges { min-width: 108px; }
+.summaryBadge { display: table; border-radius: 7px; padding: 4px 7px; font-size: 12px; font-weight: 800; }
+.summaryBadge + .summaryBadge { margin-top: 4px; }
+.summaryBadge small { display: block; font-size: 10px; font-weight: 600; }
+.summaryBadge[data-tone="delayed"] { background: #fdebe5; color: #992c1a; }
+.summaryBadge[data-tone="review"] { background: #fff1d2; color: #764709; }
+.summaryBadge[data-tone="on-track"] { background: #e7f6ec; color: #1a6944; }
+.summaryBadge[data-tone="ahead"] { background: #e9f2ff; color: #23499c; }
+.summaryBadge[data-tone="book-gap"] { background: #f1e9ff; color: #6236a0; }
+.mobileColumn { display: none; }
+.statusPanel :is(button, input, select, a):focus-visible { outline: 2px solid #254ab2; outline-offset: 2px; }
+.detail:target, .card:target { scroll-margin-top: 24px; }
+
+@container (max-width: 650px) {
+  .statusTableWrap { border: 0; overflow: visible; }
+  .statusTable, .statusTable tbody { display: block; }
+  .statusTable thead {
+    position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+    white-space: nowrap; clip-path: inset(50%);
+  }
+  .statusTable tbody tr {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 8px;
+    border: 1px solid #dbe5f0; border-radius: 12px; overflow: hidden; background: #fff;
+  }
+  .statusTable tbody tr:nth-child(even) { background: #fff; }
+  .statusTable th, .statusTable td { padding: 9px 8px; overflow-wrap: anywhere; }
+  .statusTable tbody th { grid-column: 1 / -1; background: #eef3fc; }
+  .statusTable tbody th a { display: inline-block; min-height: 24px; }
+  .statusTable .scheduleCell, .statusTable .summaryBadges { grid-column: 1 / -1; border-top: 1px solid #eef1f7; }
+  .statusTable .summaryBadges { display: flex; flex-wrap: wrap; gap: 5px; }
+  .summaryBadge + .summaryBadge { margin-top: 0; }
+  .mobileColumn { display: block; font-size: 11px; font-weight: 700; color: #526683; margin-bottom: 4px; }
+}
+
+@container (max-width: 480px) {
+  .statusTotals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .statusToolbar input { max-width: none; }
+}

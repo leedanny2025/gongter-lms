@@ -1,0 +1,84 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const ts = require('typescript');
+const cache = new Map();
+function load(file) {
+  file = path.resolve(file); if (cache.has(file)) return cache.get(file).exports;
+  const mod = { exports: {} }; cache.set(file, mod);
+  const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+  const req = name => name.startsWith('.') ? load(path.resolve(path.dirname(file), `${name}.ts`)) : require(name);
+  vm.runInThisContext(`(function(require,module,exports){${code}\n})`, { filename: file })(req, mod, mod.exports);
+  return mod.exports;
+}
+const { makeupHourSlots, makeupHoursSummary, makeupSlotAvailableMinutes, allocateMakeupHours, formatMakeupDuration, makeupHourLabel, addHoursToTime } = load('src/lib/makeup-hours.ts');
+const { dashboardMakeupNeeds } = load('src/lib/dashboard-attendance.ts');
+const { fbSetChecked } = load('src/lib/firebase.ts');
+const { regularLessonTimes, makeupScheduleForDate } = load('src/lib/makeup-schedule.ts');
+const student = { id: 's1', name: '가상학생', scheduleDays: ['mon'], joinedAt: '2026-01-01' };
+const attendance = [{ studentId: 's1', date: '2026-10-26', status: 'absent' }, { studentId: 's1', date: '2026-10-31', status: 'absent' }];
+const base = { id: 'first', studentId: 's1', studentName: '가상학생', week: '2026-W44', requestedAt: '2026-10-28T00:00:00Z', makeupDate: '2026-11-02', makeupTime: '16:00', status: 'approved', durationHours: 0.5, hourKey: '2026-10-26#1', hourAllocations: [{ hourKey: '2026-10-26#1', durationHours: 0.5 }] };
+function slots(requests, start='2026-10-24', end='2026-10-30') { return makeupHourSlots(student, attendance, requests, start, end, '2026-11-02'); }
+async function main() {
+  assert.deepEqual(regularLessonTimes('14:00~ 15:00'), { start: '14:00', end: '15:00' });
+  assert.deepEqual(regularLessonTimes('9:30-10:45'), { start: '09:30', end: '10:45' });
+  assert.deepEqual(regularLessonTimes('14:15'), { start: '14:15', end: '15:15' }, 'a single regular start means a one-hour class');
+  for (const invalid of ['', '25:00~16:00', '14:70-16:00', '16:00-15:00', '23:30', '14:00-15:00/16:00']) assert.equal(regularLessonTimes(invalid), null);
+  const timetable = { ...student, scheduleTimes: { mon: '14:00~15:00', wed: '16:00~ 17:00', fri: '15:30-16:30' }, scheduleTime: '14:00~15:00' };
+  assert.deepEqual(makeupScheduleForDate(timetable, '2026-10-23'), { start: '15:30', end: '16:30', source: 'day' }, 'Friday uses Friday end, not the first timetable entry');
+  assert.equal(makeupScheduleForDate(timetable, '2026-10-28').end, '17:00', 'changing the date changes the default start to that day\'s regular end');
+  assert.equal(makeupScheduleForDate(timetable, '2026-10-24').source, 'default', 'non-class days explicitly use the basic timetable');
+  assert.equal(makeupScheduleForDate({ ...student, scheduleTimes: { mon: '9:15-10:15' } }, '2026-10-24').end, '10:15');
+  assert.equal(makeupScheduleForDate(student, '2026-10-23'), null, 'missing timetable requires explicit time selection');
+  assert.equal(makeupScheduleForDate(timetable, '2026-02-30'), null);
+  assert.equal(addHoursToTime(makeupScheduleForDate(timetable, '2026-10-23').end, 1), '17:30', 'default makeup starts after regular class and lasts one hour');
+  const initial=slots([]); assert.equal(initial.length,2);
+  assert.deepEqual(allocateMakeupHours(initial,90,initial[0].key),[{hourKey:initial[0].key,durationHours:1},{hourKey:initial[1].key,durationHours:0.5}]);
+  assert.throws(()=>allocateMakeupHours(initial,121,initial[0].key)); assert.throws(()=>allocateMakeupHours(initial,0,initial[0].key));
+  const partial=slots([base]); assert.equal(makeupSlotAvailableMinutes(partial[0]),30); assert.equal(makeupHoursSummary(partial).registered,0.5); assert.equal(makeupHoursSummary(partial).remaining,2);
+  const second={...base,id:'second',hourAllocations:allocateMakeupHours(partial,15,partial[0].key),durationHours:0.25};
+  assert.equal(makeupSlotAvailableMinutes(slots([base,second])[0]),15,'multiple fractional bookings can share the same source hour');
+  assert.equal(allocateMakeupHours(slots([base,second]),45,partial[0].key,'first')[0].durationHours,0.75,'editing releases only its own reservation');
+  assert.equal(makeupHoursSummary(slots([{...base,completionStatus:'completed'}])).completed,0.5);
+  assert.equal(makeupHoursSummary(slots([{...base,completionStatus:'partial',completedHours:0.25}])).completed,0.25);
+  assert.equal(makeupHoursSummary(slots([{...base,status:'pending',completionStatus:'completed'}])).completed,0,'unapproved completions are excluded');
+  for(const override of [{completionStatus:'cancelled'},{status:'rejected'}]) assert.equal(makeupHoursSummary(slots([{...base,...override}])).registered,0);
+  assert.equal(makeupHourLabel({...base,completionStatus:'completed'}),'완료');
+  assert.equal(makeupHourLabel({...base,completionStatus:'partial',completedHours:0.25}),'일부 완료');
+  const legacy={...base,id:'legacy',hourAllocations:undefined,durationHours:1};
+  assert.equal(makeupHoursSummary(slots([legacy])).registered,1);
+  assert.equal(makeupHoursSummary(slots([legacy],'2026-10-31','2026-11-06')).registered,0,'legacy explicit source hours never move to a different week');
+  const oldTwo={...base,id:'old-two',hourKey:undefined,hourAllocations:undefined,durationHours:2,completionStatus:'completed'};
+  assert.equal(makeupHoursSummary(slots([oldTwo])).completed,2,'legacy multi-hour bookings consume their full duration');
+  assert.equal(makeupHoursSummary(slots([oldTwo],'2026-10-27','2026-10-30')).registered,0,'narrower views do not reassign legacy bookings');
+  const cross={...base,hourKey:'2026-10-31#1',week:'2026-W45',durationHours:1.5,completedHours:1.25,completionStatus:'partial',hourAllocations:[{hourKey:'2026-10-31#1',durationHours:1},{hourKey:'2026-10-31#2',durationHours:0.5}]};
+  assert.equal(makeupHoursSummary(slots([cross],'2026-10-31','2026-11-06')).completed,1.25);
+  const monthStudent={...student,joinedAt:'2026-10-26'};
+  const monthAttendance=[...attendance,{studentId:'s1',date:'2026-11-02',status:'present'}];
+  const monthSlots=makeupHourSlots(monthStudent,monthAttendance,[],'2026-10-01','2026-10-31','2026-11-03');
+  assert.equal(makeupHoursSummary(monthSlots).total,4,'scheduled and off-schedule absences both count in October');
+  const october=dashboardMakeupNeeds([monthStudent],monthAttendance,'2026-10-31','2026-11-06','2026-11-03','2026-10');
+  assert.equal(october.weeklyAbsentDays,1,'cross-month learning week includes Saturday absence');
+  assert.equal(october.monthlyAbsentDays,2,'independent month picker includes all October absences');
+  assert.equal(dashboardMakeupNeeds([monthStudent],monthAttendance,'2026-10-31','2026-11-06','2026-11-03','2026-11').monthlyAbsentDays,0);
+  const waiver={...base,id:'monthly-waiver',hourAllocations:allocateMakeupHours(monthSlots,180,monthSlots[0].key),durationHours:3,settlement:'waived',completionStatus:'completed',completedHours:0};
+  const waivedMonth=makeupHourSlots(monthStudent,monthAttendance,[waiver],'2026-10-01','2026-10-31','2026-11-03');
+  assert.deepEqual(makeupHoursSummary(waivedMonth),{total:4,completed:0,waived:3,assignment:0,registered:3,remaining:1,unregistered:1});
+  const assigned={...waiver,id:'monthly-assignment',settlement:undefined,makeupMethod:'assignment',completionStatus:undefined};
+  assert.equal(makeupHoursSummary(makeupHourSlots(monthStudent,monthAttendance,[assigned],'2026-10-01','2026-10-31','2026-11-03')).remaining,1,'approved assignment replaces required lesson hours');
+  assert.equal(makeupHoursSummary(makeupHourSlots(monthStudent,monthAttendance,[{...assigned,status:'pending'}],'2026-10-01','2026-10-31','2026-11-03')).remaining,4,'unapproved assignment does not settle hours');
+  assert.equal(makeupHoursSummary(makeupHourSlots(monthStudent,monthAttendance,[waiver],'2026-10-31','2026-11-06','2026-11-03')).waived,1,'cross-month weekly view prorates source hours');
+  assert.equal(makeupHoursSummary(makeupHourSlots(monthStudent,monthAttendance,[{...waiver,completionStatus:'cancelled'}],'2026-10-01','2026-10-31','2026-11-03')).remaining,4,'undoing expiry restores balance');
+  assert.equal(makeupHourLabel(waiver),'월간 소멸');
+  assert.equal(formatMakeupDuration(1.25),'1시간 15분');assert.equal(formatMakeupDuration(1/60),'1분');assert.equal(formatMakeupDuration(0),'0시간');
+  assert.equal(addHoursToTime('16:15',0.5),'16:45');assert.equal(addHoursToTime('23:30',0.5),'24:00');assert.equal(addHoursToTime('23:30',0.75),null);assert.equal(addHoursToTime('bad',1),null);assert.equal(addHoursToTime('16:00',-1),null);
+  const originalFetch=global.fetch;
+  try {
+    global.fetch=async()=>({ok:false,status:502,json:async()=>({ok:false})}); await assert.rejects(fbSetChecked('lms/makeup/test',base),/저장하지 못했습니다/);
+    global.fetch=async()=>({ok:true,status:200,json:async()=>({ok:false})}); await assert.rejects(fbSetChecked('lms/makeup/test',base),/저장하지 못했습니다/);
+    global.fetch=async()=>({ok:true,status:200,json:async()=>({ok:true})}); await fbSetChecked('lms/makeup/test',base);
+  } finally {global.fetch=originalFetch;}
+  console.log('PASS: arbitrary minute durations, shared partial-hour allocations, edit/cancel capacity, approved completions, legacy week stability, time validation and checked persistence failures');
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

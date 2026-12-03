@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useStore } from '@/lib/store';
+import { normalizeStudentName } from '@/lib/student-name';
 import { GraduationCap, CheckCircle, LogOut, UserCheck } from 'lucide-react';
 
 function localDateStr(d: Date) {
@@ -49,10 +50,10 @@ function CheckOutContent() {
     ? state.attendanceRecords.find(a => a.studentId === selectedStudent.id && a.date === todayStr)
     : null;
 
-  const submitName = () => {
-    const trimmed = nameInput.trim();
-    if (!trimmed) return;
-    const matches = state.students.filter(s => s.name === trimmed);
+  const submitName = (roster = state.students) => {
+    const name = normalizeStudentName(nameInput);
+    if (!name) return;
+    const matches = roster.filter(s => normalizeStudentName(s.name) === name);
     if (matches.length === 1) {
       setSelectedStudent(matches[0]);
       setStep('confirm');
@@ -83,7 +84,7 @@ function CheckOutContent() {
     setNotFound(false);
   };
 
-  const matches = state.students.filter(s => s.name === nameInput.trim());
+  const matches = state.students.filter(s => normalizeStudentName(s.name) === normalizeStudentName(nameInput));
 
   return (
     <div style={{
@@ -132,7 +133,7 @@ function CheckOutContent() {
                   등록되지 않은 이름입니다.
                 </p>
                 <button
-                  onClick={async () => { await refresh(); submitName(); }}
+                  onClick={async () => submitName((await refresh()) ?? state.students)}
                   style={{ fontSize: 12, color: '#f59e0b', background: '#fffbeb', border: 'none', borderRadius: 8, padding: '6px 14px', cursor: 'pointer', fontWeight: 600 }}
                 >
                   🔄 데이터 새로고침 후 재시도
@@ -141,7 +142,7 @@ function CheckOutContent() {
             )}
 
             <button
-              onClick={submitName}
+              onClick={() => submitName()}
               disabled={!nameInput.trim()}
               style={{
                 width: '100%', padding: '14px', borderRadius: 12, border: 'none',

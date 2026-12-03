@@ -4,9 +4,12 @@ import { useSelectedWeek } from '@/lib/use-selected-week';
 
 import { useState, useMemo, useRef } from 'react';
 import { useStore } from '@/lib/store';
-import { getWeekKey, getWeekDateRange, getPrevWeek, getNextWeek, DAY_LABELS, DAY_ORDER } from '@/lib/utils';
+import { getWeekKey, getWeekDateRange, getPrevWeek, getNextWeek, localDateStr, DAY_LABELS, DAY_ORDER } from '@/lib/utils';
 import { StudentReport } from '@/lib/types';
-import { ChevronLeft, ChevronRight, Save, User, Download, Eye, EyeOff } from 'lucide-react';
+import { isRegularAttendance, reportMakeupAttendance, type MakeupAttendance } from '@/lib/report-makeup';
+import { CalendarDays, ChevronLeft, ChevronRight, Save, User, Download, Eye, EyeOff } from 'lucide-react';
+import makeupStyles from './makeup-overview.module.css';
+import { reportTestScores, testScoreSummary, validTestScore } from '@/lib/test-score-summary';
 
 function weekOfDate(dateStr: string): string {
   return getWeekKey(new Date(dateStr + 'T12:00:00'));
@@ -82,7 +85,8 @@ function PrintReport({ student, periodLabel, isMonthly, dateRange, sections, rep
     shadowingPositive?: number; shadowingNegative?: number;
     teacherNotes: string; teacherRequests: string;
     scheduledDays: string[];
-    weekRows?: { wLabel: string; present: number; scheduled: number; hwDone: number; hwTotal: number; avgScore: number | null; net: number }[];
+    makeupRecs: MakeupAttendance[];
+    weekRows?: { wLabel: string; present: number; scheduled: number; makeup: number; hwDone: number; hwTotal: number; avgScore: number | null; net: number }[];
   };
 }) {
   const navy = '#0f2a52';
@@ -94,9 +98,10 @@ function PrintReport({ student, periodLabel, isMonthly, dateRange, sections, rep
   const today = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 
   // 출석 통계
-  const attPresent = reportData.attRecs.filter(r => r.status === 'present' || r.status === 'late').length;
+  const attPresent = isMonthly ? reportData.weekRows?.reduce((sum, row) => sum + row.present, 0) || 0 : reportData.attRecs.filter(r => r.status === 'present' || r.status === 'late').length;
   const attTotal = reportData.scheduledDays.filter(d => DAY_ORDER.includes(d as typeof DAY_ORDER[number])).length;
-  const attRate = attTotal > 0 ? Math.round((attPresent / attTotal) * 100) : 0;
+  const scheduledTotal = isMonthly ? reportData.weekRows?.reduce((sum, row) => sum + row.scheduled, 0) || 0 : attTotal;
+  const attRate = scheduledTotal > 0 ? Math.round((attPresent / scheduledTotal) * 100) : 0;
 
   // 숙제 통계
   const hwDone = reportData.hwRecs.filter(h => h.status === 'confirmed' || h.status === 'approved').length;
@@ -104,7 +109,7 @@ function PrintReport({ student, periodLabel, isMonthly, dateRange, sections, rep
   const hwRate = hwTotal > 0 ? Math.round((hwDone / hwTotal) * 100) : 0;
 
   // 시험 평균
-  const confirmedTests = reportData.testRecs.filter(t => t.score !== null && t.maxScore > 0);
+  const confirmedTests = reportData.testRecs.filter(t => t.status === 'confirmed' && validTestScore(t.score, t.maxScore));
   const avgPct = confirmedTests.length > 0
     ? Math.round(confirmedTests.reduce((s, t) => s + (t.score! / t.maxScore) * 100, 0) / confirmedTests.length)
     : null;
@@ -146,7 +151,7 @@ function PrintReport({ student, periodLabel, isMonthly, dateRange, sections, rep
         <div style={{ background: '#1e3a5f', padding: '4px 10px', fontSize: 9, fontWeight: 700, color: 'white', letterSpacing: 1 }}>종합 요약</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', borderTop: '1px solid #c8d3e0' }}>
           {[
-            { label: '출석률', value: sections.attendance ? `${attRate}%` : '–', sub: sections.attendance ? `${attPresent}/${attTotal}일` : '' },
+            { label: '정규 출석률', value: sections.attendance ? `${attRate}%` : '–', sub: sections.attendance ? `${attPresent}/${scheduledTotal}일` : '' },
             { label: '숙제 완료율', value: sections.homework ? `${hwRate}%` : '–', sub: sections.homework ? `${hwDone}/${hwTotal}건` : '' },
             { label: '시험 평균', value: sections.tests && avgPct !== null ? `${avgPct}%` : '–', sub: sections.tests && avgPct !== null ? scoreGrade(avgPct) + '등급' : '' },
             { label: '태도 점수', value: sections.attitude ? (reportData.attitudeNet >= 0 ? `+${reportData.attitudeNet}` : String(reportData.attitudeNet)) : '–', sub: sections.attitude ? `쉐도잉: +${reportData.shadowingPositive ?? 0}${reportData.shadowingNegative ? '/' + reportData.shadowingNegative : ''} | 기본: +${reportData.basicPositive ?? 0}${reportData.basicNegative ? '/' + reportData.basicNegative : ''} | 학습: +${reportData.learningPositive ?? 0}${reportData.learningNegative ? '/' + reportData.learningNegative : ''}` : '' },
@@ -222,6 +227,15 @@ function PrintReport({ student, periodLabel, isMonthly, dateRange, sections, rep
         )}
       </div>
 
+      {sections.attendance && <div style={{ border: '1px solid #bfdbfe', borderRadius: 5, overflow: 'hidden', marginBottom: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '7px 10px', background: '#eff6ff', color: '#1e3a8a' }}>
+          <div><strong style={{ fontSize: 11 }}>보충 수업</strong><div style={{ fontSize: 8, color: '#64748b', marginTop: 2 }}>정규 출석과 별도로 기록</div></div>
+          <strong style={{ fontSize: 15 }}>{reportData.makeupRecs.length}회 참석</strong>
+        </div>
+        {reportData.makeupRecs.length === 0 ? <div style={{ padding: '8px 10px', fontSize: 9, color: '#6b7280' }}>이 기간에 확인된 보충 참석이 없습니다.</div> :
+          <div style={{ padding: '3px 10px' }}>{reportData.makeupRecs.map(record => <div key={record.date} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '5px 0', borderTop: '1px solid #e5e7eb', fontSize: 9 }}><strong>{record.date} {record.time}</strong><span style={{ color: '#475569' }}>{record.source === 'attendance' ? '출석 체크 확인' : '선생님 완료 확인'} · 참석 확인</span></div>)}</div>}
+      </div>}
+
       {/* ── 시험 성적 ── */}
       {sections.tests && (
         <div style={{ border: '1px solid #c8d3e0', borderRadius: 4, overflow: 'hidden', marginBottom: 10 }}>
@@ -241,7 +255,7 @@ function PrintReport({ student, periodLabel, isMonthly, dateRange, sections, rep
               </thead>
               <tbody>
                 {reportData.testRecs.map((t, i) => {
-                  const pct = t.score !== null && t.maxScore > 0 ? Math.round((t.score / t.maxScore) * 100) : null;
+                  const pct = validTestScore(t.score, t.maxScore) ? Math.round((t.score / t.maxScore) * 100) : null;
                   return (
                     <tr key={i}>
                       <td style={i % 2 === 0 ? td : tdAlt}>{t.subject}</td>
@@ -268,6 +282,7 @@ function PrintReport({ student, periodLabel, isMonthly, dateRange, sections, rep
                 <th style={th}>주차</th>
                 {sections.attendance && <th style={{ ...th, textAlign: 'center' as const }}>출석</th>}
                 {sections.attendance && <th style={{ ...th, textAlign: 'center' as const }}>출석률</th>}
+                {sections.attendance && <th style={{ ...th, textAlign: 'center' as const }}>보충 참석</th>}
                 {sections.homework && <th style={{ ...th, textAlign: 'center' as const }}>숙제완료</th>}
                 {sections.tests && <th style={{ ...th, textAlign: 'center' as const }}>시험평균</th>}
                 {sections.attitude && <th style={{ ...th, textAlign: 'center' as const }}>태도</th>}
@@ -281,6 +296,7 @@ function PrintReport({ student, periodLabel, isMonthly, dateRange, sections, rep
                     <td style={i % 2 === 0 ? td : tdAlt}>{row.wLabel}</td>
                     {sections.attendance && <td style={{ ...(i % 2 === 0 ? td : tdAlt), textAlign: 'center' }}>{row.present}/{row.scheduled}일</td>}
                     {sections.attendance && <td style={{ ...(i % 2 === 0 ? td : tdAlt), textAlign: 'center', fontWeight: 700 }}>{rate}%</td>}
+                    {sections.attendance && <td style={{ ...(i % 2 === 0 ? td : tdAlt), textAlign: 'center', color: row.makeup ? '#1d4ed8' : '#94a3b8', fontWeight: row.makeup ? 800 : 400 }}>{row.makeup ? `${row.makeup}회` : '–'}</td>}
                     {sections.homework && <td style={{ ...(i % 2 === 0 ? td : tdAlt), textAlign: 'center', fontWeight: 700 }}>{row.hwDone}/{row.hwTotal}건</td>}
                     {sections.tests && <td style={{ ...(i % 2 === 0 ? td : tdAlt), textAlign: 'center', fontWeight: 700 }}>{row.avgScore !== null ? `${row.avgScore}%` : '–'}</td>}
                     {sections.attitude && <td style={{ ...(i % 2 === 0 ? td : tdAlt), textAlign: 'center', fontWeight: 700 }}>{row.net !== 0 ? (row.net > 0 ? `+${row.net}` : String(row.net)) : '–'}</td>}
@@ -397,6 +413,27 @@ function SectionCard({ title, children }: { title: string; children: React.React
   );
 }
 
+function MakeupOverview({ records }: { records: MakeupAttendance[] }) {
+  return <section className={makeupStyles.panel} aria-label="보충 수업 현황">
+    <div className={makeupStyles.header}>
+      <div className={makeupStyles.heading}>
+        <span className={makeupStyles.icon} aria-hidden="true"><CalendarDays size={20} /></span>
+        <div><h3 className={makeupStyles.title}>보충 수업</h3><p className={makeupStyles.description}>정규 출석과 따로 집계한 참석 기록</p></div>
+      </div>
+      <div className={makeupStyles.count} aria-label={`보충 수업 ${records.length}회 참석`}><strong>{records.length}</strong><span>회 참석</span></div>
+    </div>
+    {records.length ? <ol className={makeupStyles.list}>{records.map(record => {
+      const [, month, day] = record.date.split('-').map(Number);
+      const weekday = new Date(`${record.date}T12:00:00`).toLocaleDateString('ko-KR', { weekday: 'short' });
+      return <li key={record.date} className={makeupStyles.entry}>
+        <span className={makeupStyles.dateBox}><strong>{String(day).padStart(2, '0')}</strong><small>{month}월</small></span>
+        <div className={makeupStyles.detail}><strong>{record.date} ({weekday})</strong><span>{record.time ? `${record.time} · ` : ''}{record.source === 'attendance' ? '출석 체크로 확인' : '선생님 완료 확인'}</span></div>
+        <span className={makeupStyles.badge}>참석 확인</span>
+      </li>;
+    })}</ol> : <div className={makeupStyles.empty}>이 기간에 확인된 보충 수업 참석이 없습니다.</div>}
+  </section>;
+}
+
 const SCR_TH: React.CSSProperties = { padding: '8px 12px', background: '#f1f5f9', fontWeight: 700, fontSize: 12, color: '#374151', borderBottom: '2px solid #e2e8f0', textAlign: 'left' };
 const SCR_TD: React.CSSProperties = { padding: '9px 12px', fontSize: 13, borderBottom: '1px solid #f1f5f9', verticalAlign: 'middle' };
 
@@ -419,22 +456,32 @@ const ATT_BADGE: Record<string, React.CSSProperties> = {
 };
 
 /* ─── 주간 리포트 (화면) ─────────────────────────────────────── */
-function WeeklyReport({ studentId, week, sections, printRef }: {
+type WeeklyReportProps = {
   studentId: string; week: string; sections: Sections;
   printRef: React.RefObject<HTMLDivElement | null>;
-}) {
+};
+function WeeklyReport(props: WeeklyReportProps) {
+  const { state } = useStore();
+  return state.students.some(student => student.id === props.studentId) ? <WeeklyReportContent {...props} /> : null;
+}
+function WeeklyReportContent({ studentId, week, sections, printRef }: WeeklyReportProps) {
   const { state, dispatch } = useStore();
-  const student = state.students.find(s => s.id === studentId);
-  if (!student) return null;
+  const student = state.students.find(s => s.id === studentId)!;
 
   const { label: weekLabel, start, end } = getWeekDateRange(week);
   const attRecs = state.attendanceRecords.filter(r => r.studentId === studentId && weekOfDate(r.date) === week);
   const hwRecs = state.dayHomeworks.filter(h => h.studentId === studentId && h.week === week);
-  const testRecs = state.testRecords.filter(t => t.kind !== 'course-progress' && t.studentId === studentId && t.week === week);
+  const testRecs = reportTestScores(state.testRecords, studentId, date => weekOfDate(date) === week);
   const attitudeRecs = state.attitudeRecords.filter(a => a.studentId === studentId && a.week === week);
   const scheduledDays = (student.scheduleDays && student.scheduleDays.length > 0)
     ? student.scheduleDays
     : Array.from(new Set(state.students.flatMap(s => s.scheduleDays || [])));
+  const regularAttRecs = attRecs.filter(record => isRegularAttendance(record, scheduledDays));
+  const makeupRecs = reportMakeupAttendance(
+    attRecs,
+    state.makeupRequests.filter(request => request.studentId === studentId && /^\d{4}-\d{2}-\d{2}$/.test(request.makeupDate) && weekOfDate(request.makeupDate) === week),
+    scheduledDays,
+  );
 
   // 태도별 점수 계산 (shadowing, 기본태도, 학습태도)
   const basicPositive = attitudeRecs.reduce((s, a) => s + (a.basicAttitude > 0 ? a.basicAttitude : 0), 0);
@@ -448,11 +495,10 @@ function WeeklyReport({ studentId, week, sections, printRef }: {
   const totalPositive = shadowingPositive + basicPositive + learningPositive;
   const totalNegative = shadowingNegative + basicNegative + learningNegative;
   const attitudeNet = totalPositive + totalNegative;
-  const presentDays = attRecs.filter(r => r.status === 'present' || r.status === 'late').length;
+  const presentDays = regularAttRecs.filter(r => r.status === 'present' || r.status === 'late').length;
   const scheduledCount = scheduledDays.filter(d => DAY_ORDER.includes(d as typeof DAY_ORDER[number])).length;
   const hwDone = hwRecs.filter(h => h.status === 'confirmed' || h.status === 'approved').length;
-  const confirmedTests = testRecs.filter(t => t.score !== null && t.maxScore > 0);
-  const avgPct = confirmedTests.length > 0 ? Math.round(confirmedTests.reduce((s, t) => s + (t.score! / t.maxScore) * 100, 0) / confirmedTests.length) : null;
+  const avgPct = testScoreSummary(state.testRecords, studentId, date => weekOfDate(date) === week).average;
 
   const reportId = `report-${studentId}-weekly-${week}`;
   const existing = (state.reports || []).find(r => r.id === reportId);
@@ -467,7 +513,7 @@ function WeeklyReport({ studentId, week, sections, printRef }: {
 
   const attRec4Print = scheduledDays.filter(d => DAY_ORDER.includes(d as typeof DAY_ORDER[number])).map(day => {
     const dayIdx = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(day);
-    const rec = attRecs.find(r => new Date(r.date + 'T12:00:00').getDay() === dayIdx);
+    const rec = regularAttRecs.find(r => new Date(r.date + 'T12:00:00').getDay() === dayIdx);
     return { day, status: rec?.status ?? 'none', checkInTime: rec?.checkInTime, reason: rec?.reason };
   });
   const hw4Print = scheduledDays.filter(d => DAY_ORDER.includes(d as typeof DAY_ORDER[number])).map(day => {
@@ -482,13 +528,13 @@ function WeeklyReport({ studentId, week, sections, printRef }: {
         <PrintReport student={student} periodLabel={weekLabel} isMonthly={false}
           dateRange={`${start.getMonth() + 1}/${start.getDate()} ~ ${end.getMonth() + 1}/${end.getDate()}`}
           sections={sections}
-          reportData={{ attRecs: attRec4Print, hwRecs: hw4Print, testRecs, attitudeNet, totalPositive, totalNegative, basicPositive, basicNegative, learningPositive, learningNegative, shadowingPositive, shadowingNegative, teacherNotes: notes, teacherRequests: requests, scheduledDays }} />
+          reportData={{ attRecs: attRec4Print, makeupRecs, hwRecs: hw4Print, testRecs, attitudeNet, totalPositive, totalNegative, basicPositive, basicNegative, learningPositive, learningNegative, shadowingPositive, shadowingNegative, teacherNotes: notes, teacherRequests: requests, scheduledDays }} />
       </div>
 
       {/* 화면 요약 카드 */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 16 }}>
         {[
-          { label: '출석', value: `${presentDays}/${scheduledCount}일`, sub: scheduledCount > 0 ? `${Math.round(presentDays / scheduledCount * 100)}%` : '–' },
+          { label: '정규 출석', value: `${presentDays}/${scheduledCount}일`, sub: scheduledCount > 0 ? `${Math.round(presentDays / scheduledCount * 100)}%` : '기록 없음' },
           { label: '숙제 완료', value: `${hwDone}/${hwRecs.length}건`, sub: hwRecs.length > 0 ? `${Math.round(hwDone / hwRecs.length * 100)}%` : '–' },
           { label: '시험 평균', value: avgPct !== null ? `${avgPct}%` : '–', sub: avgPct !== null ? scoreGrade(avgPct) + '등급' : '응시 없음' },
           { label: '태도 점수', value: attitudeNet >= 0 ? `+${attitudeNet}` : String(attitudeNet), sub: `쉐도잉: +${shadowingPositive}${shadowingNegative ? '/' + shadowingNegative : ''} | 기본: +${basicPositive}${basicNegative ? '/' + basicNegative : ''} | 학습: +${learningPositive}${learningNegative ? '/' + learningNegative : ''}` },
@@ -500,6 +546,8 @@ function WeeklyReport({ studentId, week, sections, printRef }: {
           </div>
         ))}
       </div>
+
+      {sections.attendance && <div style={{ marginBottom: 16 }}><MakeupOverview records={makeupRecs} /></div>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {sections.attendance && (
@@ -518,7 +566,7 @@ function WeeklyReport({ studentId, week, sections, printRef }: {
                 {DAY_ORDER.map(day => {
                   if (!scheduledDays.includes(day)) return null;
                   const dayIdx = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(day);
-                  const rec = attRecs.find(r => new Date(r.date + 'T12:00:00').getDay() === dayIdx);
+                  const rec = regularAttRecs.find(r => new Date(r.date + 'T12:00:00').getDay() === dayIdx);
                   const status = rec?.status ?? 'none';
                   return (
                     <tr key={day}>
@@ -584,7 +632,7 @@ function WeeklyReport({ studentId, week, sections, printRef }: {
                 </thead>
                 <tbody>
                   {testRecs.map(t => {
-                    const pct = t.score !== null && t.maxScore > 0 ? Math.round((t.score! / t.maxScore) * 100) : null;
+                    const pct = validTestScore(t.score, t.maxScore) ? Math.round((t.score / t.maxScore) * 100) : null;
                     const gradeColor = pct === null ? '#94a3b8' : pct >= 90 ? '#15803d' : pct >= 70 ? '#1d4ed8' : '#991b1b';
                     return (
                       <tr key={t.id}>
@@ -645,29 +693,45 @@ function WeeklyReport({ studentId, week, sections, printRef }: {
 }
 
 /* ─── 월간 리포트 (화면) ─────────────────────────────────────── */
-function MonthlyReport({ studentId, monthKey, sections, printRef }: {
+type MonthlyReportProps = {
   studentId: string; monthKey: string; sections: Sections;
   printRef: React.RefObject<HTMLDivElement | null>;
-}) {
+};
+function MonthlyReport(props: MonthlyReportProps) {
+  const { state } = useStore();
+  return state.students.some(student => student.id === props.studentId) ? <MonthlyReportContent {...props} /> : null;
+}
+function MonthlyReportContent({ studentId, monthKey, sections, printRef }: MonthlyReportProps) {
   const { state, dispatch } = useStore();
-  const student = state.students.find(s => s.id === studentId);
-  if (!student) return null;
+  const student = state.students.find(s => s.id === studentId)!;
 
   const weeks = useMemo(() => getWeeksInMonth(monthKey), [monthKey]);
   const scheduledDays = (student.scheduleDays && student.scheduleDays.length > 0)
     ? student.scheduleDays
     : Array.from(new Set(state.students.flatMap(s => s.scheduleDays || [])));
-  const scheduledCount = scheduledDays.filter(d => DAY_ORDER.includes(d as typeof DAY_ORDER[number])).length;
+  const makeupRecs = reportMakeupAttendance(
+    state.attendanceRecords.filter(record => record.studentId === studentId && record.date.startsWith(monthKey)),
+    state.makeupRequests.filter(request => request.studentId === studentId && request.makeupDate?.startsWith(monthKey)),
+    scheduledDays,
+  );
 
   const weekData = weeks.map(week => {
-    const att = state.attendanceRecords.filter(r => r.studentId === studentId && weekOfDate(r.date) === week);
-    const hw = state.dayHomeworks.filter(h => h.studentId === studentId && h.week === week);
-    const tests = state.testRecords.filter(t => t.kind !== 'course-progress' && t.studentId === studentId && t.week === week);
-    const attitude = state.attitudeRecords.filter(a => a.studentId === studentId && a.week === week);
+    const monday = getWeekDateRange(week).start;
+    const dateForDay = (day: string) => {
+      const date = new Date(monday);
+      date.setDate(monday.getDate() + DAY_ORDER.indexOf(day as typeof DAY_ORDER[number]));
+      return localDateStr(date);
+    };
+    const att = state.attendanceRecords.filter(r => r.studentId === studentId && r.date.startsWith(monthKey) && weekOfDate(r.date) === week && isRegularAttendance(r, scheduledDays));
+    const hw = state.dayHomeworks.filter(h => h.studentId === studentId && h.week === week && dateForDay(h.day).startsWith(monthKey));
+    const attitude = state.attitudeRecords.filter(a => a.studentId === studentId && a.week === week && a.date.startsWith(monthKey));
     const presentDays = att.filter(r => r.status === 'present' || r.status === 'late').length;
+    const scheduled = DAY_ORDER.filter(day => {
+      if (!scheduledDays.includes(day)) return false;
+      return dateForDay(day).startsWith(monthKey);
+    }).length;
     const hwDone = hw.filter(h => h.status === 'confirmed' || h.status === 'approved').length;
-    const confirmedTests = tests.filter(t => t.status === 'confirmed' && t.score !== null);
-    const avgScore = confirmedTests.length > 0 ? Math.round(confirmedTests.reduce((s, t) => s + (t.score! / t.maxScore) * 100, 0) / confirmedTests.length) : null;
+    const avgScore = testScoreSummary(state.testRecords, studentId, date => date.startsWith(monthKey) && weekOfDate(date) === week).average;
     // 태도 점수 계산 (쉐도잉, 기본태도, 학습태도)
     const shadowingPos = attitude.reduce((s, a) => s + (a.shadowing > 0 ? a.shadowing : 0), 0);
     const shadowingNeg = attitude.reduce((s, a) => s + (a.shadowing < 0 ? a.shadowing : 0), 0);
@@ -677,15 +741,15 @@ function MonthlyReport({ studentId, monthKey, sections, printRef }: {
     const learningNeg = attitude.reduce((s, a) => s + (a.learningAttitude < 0 ? a.learningAttitude : 0), 0);
     const pos = shadowingPos + basicPos + learningPos;
     const neg = shadowingNeg + basicNeg + learningNeg;
-    return { week, present: presentDays, scheduled: scheduledCount, hwDone, hwTotal: hw.length, avgScore, pos, neg, net: pos + neg, shadowingPos, shadowingNeg, basicPos, basicNeg, learningPos, learningNeg };
-  });
+    return { week, present: presentDays, scheduled, makeup: makeupRecs.filter(record => weekOfDate(record.date) === week).length, hwDone, hwTotal: hw.length, avgScore, pos, neg, net: pos + neg, shadowingPos, shadowingNeg, basicPos, basicNeg, learningPos, learningNeg };
+  }).filter(row => row.scheduled > 0 || row.makeup > 0 || row.hwTotal > 0 || row.avgScore !== null || row.net !== 0);
 
   const totalPresent = weekData.reduce((s, w) => s + w.present, 0);
-  const totalScheduled = weekData.length * scheduledCount;
+  const totalScheduled = weekData.reduce((sum, row) => sum + row.scheduled, 0);
   const totalHwDone = weekData.reduce((s, w) => s + w.hwDone, 0);
   const totalHwAll = weekData.reduce((s, w) => s + w.hwTotal, 0);
-  const allTests = state.testRecords.filter(t => t.studentId === studentId && t.status === 'confirmed' && t.score !== null && weeks.some(w => t.week === w));
-  const monthAvgPct = allTests.length > 0 ? Math.round(allTests.reduce((s, t) => s + (t.score! / t.maxScore) * 100, 0) / allTests.length) : null;
+  const allTests = reportTestScores(state.testRecords, studentId, date => date.startsWith(monthKey), true);
+  const monthAvgPct = testScoreSummary(state.testRecords, studentId, date => date.startsWith(monthKey)).average;
   const shadowingPositive = weekData.reduce((s, w) => s + w.shadowingPos, 0);
   const shadowingNegative = weekData.reduce((s, w) => s + w.shadowingNeg, 0);
   const basicPositive = weekData.reduce((s, w) => s + w.basicPos, 0);
@@ -716,13 +780,13 @@ function MonthlyReport({ studentId, monthKey, sections, printRef }: {
       <div ref={printRef as React.RefObject<HTMLDivElement>} style={{ display: 'none' }}>
         <PrintReport student={student} periodLabel={monthLabel(monthKey)} isMonthly={true}
           dateRange={`${weeks.length}주 분량`} sections={sections}
-          reportData={{ attRecs: [], hwRecs: [], testRecs: allTests, attitudeNet, totalPositive: totalPos, totalNegative: totalNeg, shadowingPositive, shadowingNegative, basicPositive, basicNegative, learningPositive, learningNegative, teacherNotes: notes, teacherRequests: requests, scheduledDays, weekRows: weekRows4Print }} />
+          reportData={{ attRecs: [], makeupRecs, hwRecs: [], testRecs: allTests, attitudeNet, totalPositive: totalPos, totalNegative: totalNeg, shadowingPositive, shadowingNegative, basicPositive, basicNegative, learningPositive, learningNegative, teacherNotes: notes, teacherRequests: requests, scheduledDays, weekRows: weekRows4Print }} />
       </div>
 
       {/* 화면 요약 카드 */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 16 }}>
         {[
-          { label: '출석률', value: `${attRate}%`, sub: `${totalPresent}/${totalScheduled}일` },
+          { label: '정규 출석률', value: `${attRate}%`, sub: `${totalPresent}/${totalScheduled}일` },
           { label: '숙제 완료율', value: `${hwRate}%`, sub: `${totalHwDone}/${totalHwAll}건` },
           { label: '시험 평균', value: monthAvgPct !== null ? `${monthAvgPct}%` : '–', sub: monthAvgPct !== null ? scoreGrade(monthAvgPct) + '등급' : '응시 없음' },
           { label: '태도 점수', value: attitudeNet >= 0 ? `+${attitudeNet}` : String(attitudeNet), sub: `+${totalPos} / ${totalNeg}` },
@@ -735,6 +799,8 @@ function MonthlyReport({ studentId, monthKey, sections, printRef }: {
         ))}
       </div>
 
+      {sections.attendance && <div style={{ marginBottom: 16 }}><MakeupOverview records={makeupRecs} /></div>}
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {(sections.attendance || sections.homework) && (
           <SectionCard title="주별 학습 현황">
@@ -745,21 +811,23 @@ function MonthlyReport({ studentId, monthKey, sections, printRef }: {
                   <th style={SCR_TH}>주차</th>
                   {sections.attendance && <th style={{ ...SCR_TH, textAlign: 'center' }}>출석</th>}
                   {sections.attendance && <th style={{ ...SCR_TH, textAlign: 'center' }}>출석률</th>}
+                  {sections.attendance && <th style={{ ...SCR_TH, textAlign: 'center' }}>보충 참석</th>}
                   {sections.homework && <th style={{ ...SCR_TH, textAlign: 'center' }}>숙제 완료</th>}
                   {sections.tests && <th style={{ ...SCR_TH, textAlign: 'center' }}>시험 평균</th>}
                   {sections.attitude && <th style={{ ...SCR_TH, textAlign: 'center' }}>태도</th>}
                 </tr>
               </thead>
               <tbody>
-                {weekData.map(({ week, present, hwDone, hwTotal, avgScore, pos, neg }) => {
+                {weekData.map(({ week, present, scheduled, makeup, hwDone, hwTotal, avgScore, pos, neg }) => {
                   const { label: wLabel } = getWeekDateRange(week);
                   const net = pos + neg;
-                  const rate = scheduledCount > 0 ? Math.round(present / scheduledCount * 100) : 0;
+                  const rate = scheduled > 0 ? Math.round(present / scheduled * 100) : 0;
                   return (
                     <tr key={week}>
                       <td style={SCR_TD}>{wLabel}</td>
-                      {sections.attendance && <td style={{ ...SCR_TD, textAlign: 'center', fontWeight: 700 }}>{present}/{scheduledCount}일</td>}
+                      {sections.attendance && <td style={{ ...SCR_TD, textAlign: 'center', fontWeight: 700 }}>{present}/{scheduled}일</td>}
                       {sections.attendance && <td style={{ ...SCR_TD, textAlign: 'center', fontWeight: 700, color: rate >= 80 ? '#15803d' : '#f59e0b' }}>{rate}%</td>}
+                      {sections.attendance && <td style={{ ...SCR_TD, textAlign: 'center' }}>{makeup ? <span style={{ display: 'inline-block', padding: '4px 9px', borderRadius: 999, color: '#1d4ed8', background: '#dbeafe', fontWeight: 800 }}>{makeup}회</span> : <span style={{ color: '#94a3b8' }}>–</span>}</td>}
                       {sections.homework && <td style={{ ...SCR_TD, textAlign: 'center', fontWeight: 700 }}>{hwDone}/{hwTotal}건</td>}
                       {sections.tests && <td style={{ ...SCR_TD, textAlign: 'center', fontWeight: 700 }}>{avgScore !== null ? `${avgScore}%` : <span style={{ color: '#cbd5e1' }}>–</span>}</td>}
                       {sections.attitude && <td style={{ ...SCR_TD, textAlign: 'center', fontWeight: 700, color: net >= 0 ? '#15803d' : '#991b1b' }}>{net !== 0 ? (net > 0 ? `+${net}` : String(net)) : <span style={{ color: '#cbd5e1' }}>–</span>}</td>}
@@ -790,7 +858,7 @@ function MonthlyReport({ studentId, monthKey, sections, printRef }: {
                 </thead>
                 <tbody>
                   {allTests.map(t => {
-                    const pct = t.score !== null && t.maxScore > 0 ? Math.round((t.score! / t.maxScore) * 100) : null;
+                    const pct = validTestScore(t.score, t.maxScore) ? Math.round((t.score / t.maxScore) * 100) : null;
                     const gradeColor = pct === null ? '#94a3b8' : pct >= 90 ? '#15803d' : pct >= 70 ? '#1d4ed8' : '#991b1b';
                     return (
                       <tr key={t.id}>
@@ -917,7 +985,7 @@ export default function ReportsPage() {
     <div>
       {/* 헤더 */}
       <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0, color: '#0f2a52' }}>학생 리포트</h1>
+        <h2 style={{ fontSize: 20, fontWeight: 800, margin: 0, color: '#0f2a52' }}>학생별 리포트</h2>
         <p style={{ color: '#64748b', marginTop: 2, fontSize: 13 }}>주간 / 월간 학습 현황 및 성적 분석</p>
       </div>
 

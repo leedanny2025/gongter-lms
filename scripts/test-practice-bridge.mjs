@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import ts from 'typescript';
+const nodeRequire = createRequire(import.meta.url);
+
+const cache = new Map();
+function load(file) {
+  file = path.resolve(file);
+  if (file.endsWith('.json')) return JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (cache.has(file)) return cache.get(file).exports;
+  const mod = { exports: {} }; cache.set(file, mod);
+  const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, resolveJsonModule: true } }).outputText;
+  const req = name => {
+    if (!name.startsWith('.')) return requireModule(name);
+    const base = path.resolve(path.dirname(file), name);
+    const target = [base, `${base}.ts`, `${base}.json`].find(fs.existsSync);
+    if (!target) throw new Error(`Missing test module: ${name}`);
+    return load(target);
+  };
+  vm.runInThisContext(`(function(require,module,exports){${code}\n})`, { filename: file })(req, mod, mod.exports);
+  return mod.exports;
+}
+function requireModule(name) { return nodeRequire(name); }
+
+process.env.PRACTICE_SIGNING_SECRET = 'local-test-secret-with-more-than-thirty-two-characters';
+const { signTicket, verifyTicket } = load('src/lib/practice-bridge/auth.ts');
+const { gradePracticeSubmission } = load('src/lib/practice-bridge/grade.ts');
+const quiz = load('src/lib/practice-bridge/quiz.ts');
+const lesson = quiz.legacyQuizLesson;
+const now = new Date('2026-10-02T03:00:00Z');
+const ticket = signTicket({ purpose: 'practice-launch', studentId: 's1788498346974', studentName: '테스트', expiresAt: Date.now() + 60000 });
+assert.equal(verifyTicket(ticket, 'practice-launch')?.studentId, 's1788498346974');
+assert.equal(verifyTicket(ticket, 'student-session'), null);
+assert.equal(verifyTicket(ticket + 'x', 'practice-launch'), null);
+const expired = signTicket({ purpose: 'practice-launch', studentId: 's1788498346974', expiresAt: 1 });
+assert.equal(verifyTicket(expired, 'practice-launch'), null);
+assert.equal(lesson.questions.length, 15);
+const submission = { id: randomUUID(), contentVersion: lesson.version, startedAt: new Date(now.getTime() - 60000).toISOString(),
+  answers: lesson.questions.map(question => ({ questionId: question.id, selected: [...question.answer] })) };
+assert.equal(gradePracticeSubmission(submission, now, lesson).score, 100);
+submission.answers[0].selected = [lesson.questions[0].options.find(option => option !== lesson.questions[0].answer[0])];
+const graded = gradePracticeSubmission(submission, now, lesson);
+assert.equal(graded.score, 93);
+assert.equal(graded.correctCount, 14);
+assert.throws(() => gradePracticeSubmission({ ...submission, answers: submission.answers.slice(1) }, now, lesson));
+assert.throws(() => gradePracticeSubmission({ ...submission, contentVersion: 'wrong' }, now, lesson));
+const progress = [
+  { kind: 'course-progress', studentId: 's1', status: 'pending', courseId: 'GK004', time: 9, date: '2026-10-02' },
+  { kind: 'course-progress', studentId: 's1', status: 'confirmed', courseId: 'GK003', time: 3, confirmedAt: '2026-09-30', date: '2026-09-30' },
+  { kind: 'course-progress', studentId: 's1', status: 'confirmed', courseId: 'GK004', time: 4, confirmedAt: '2026-10-01', date: '2026-10-01' },
+];
+assert.equal(quiz.progressForPractice(progress, 's1').time, 4);
+assert.deepEqual(quiz.selectedPracticeProgress(progress, 's1'), {courseId:'GK004',time:4,fallback:false});
+assert.deepEqual(quiz.selectedPracticeProgress([], 's1'), {courseId:'GK003',time:3,fallback:true});
+assert.equal(quiz.buildPracticeLesson('GK004', 4, {}), null);
+assert.equal(quiz.buildPracticeLesson('GK003', 3, {})?.questions.length, 15);
+const bank = Object.fromEntries(Array.from({length: 15}, (_, i) => {
+  const item = { id: `authored-${i}`, courseId: 'GK004', time: 4, kind: i === 0 ? 'application' : 'word', prompt: `Prompt ${i}`, answer: i === 0 ? 'I like sunny days.' : `word${i}`, distractors: ['wrongA', 'wrongB'], vocabulary: i === 0 ? ['sunny'] : [], createdAt: new Date(2026, 9, 1, 0, i).toISOString() };
+  return [item.id, item];
+}));
+const custom = quiz.buildPracticeLesson('GK004', 4, bank);
+assert.equal(custom.questions.length, 15);
+assert.equal(custom.questions[0].type, 'vocabulary');
+const written = custom.questions.find(q => q.type === 'write');
+assert.equal(written.vocabulary[0], 'sunny');
+const writeAnswers = custom.questions.map(q => ({questionId:q.id,selected:[q.answer[0]]}));
+const customSubmission = {...submission, contentVersion:custom.version, answers:writeAnswers};
+assert.equal(gradePracticeSubmission(customSubmission, now, custom).score, 100);
+writeAnswers[custom.questions.findIndex(q => q.type === 'write')].selected = ['i like SUNNY days'];
+assert.equal(gradePracticeSubmission(customSubmission, now, custom).score, 100);
+assert.equal(quiz.buildPracticeLesson('GK004', 5, bank), null);
+const studentOnly = { p1: { id:'personal-1', studentId:'s1', courseId:'GK004', time:4, kind:'application', prompt:'Write a sentence', answer:'I like sunny days.', vocabulary:['sunny'], createdAt:'2026-10-02T00:00:00Z' } };
+const own = quiz.buildPracticeLesson('GK004', 4, bank, studentOnly, 's1');
+const other = quiz.buildPracticeLesson('GK004', 4, bank, studentOnly, 's2');
+assert.equal(own.questions[0].id, 'personal-1');
+assert.equal(own.questions.length, 15);
+assert.equal(quiz.assignedQuestionCount('GK004',4,studentOnly,'s1'),1);
+assert.equal(quiz.assignedQuestionCount('GK004',4,studentOnly,'s2'),0);
+assert.equal(other.questions.some(q=>q.id==='personal-1'),false);
+assert.equal(quiz.availableQuestionCount('GK004',4,{},studentOnly,'s1'),1);
+assert.equal(quiz.buildPracticeLesson('GK004',4,{},studentOnly,'s1'),null);
+assert.equal(quiz.buildPracticeLesson('GK004',5,bank,studentOnly,'s1'),null);
+console.log('PASS: signed launch, approved progress selection, TIME-specific 15 questions, application writing and LMS grading');
