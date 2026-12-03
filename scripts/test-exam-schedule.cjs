@@ -1,0 +1,69 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const Module = require('node:module');
+const ts = require('typescript');
+
+const cache = new Map();
+function loadTs(filename) {
+  const resolved = path.resolve(filename);
+  if (cache.has(resolved)) return cache.get(resolved).exports;
+  const source = fs.readFileSync(resolved, 'utf8');
+  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+  const loaded = new Module(resolved);
+  loaded.filename = resolved;
+  loaded.paths = Module._nodeModulePaths(path.dirname(resolved));
+  cache.set(resolved, loaded);
+  loaded._compile(code, resolved);
+  return loaded.exports;
+}
+const original = Module.prototype.require;
+Module.prototype.require = function patched(id) {
+  if (id.startsWith('.')) {
+    const base = path.resolve(path.dirname(this.filename), id);
+    if (fs.existsSync(`${base}.ts`)) return loadTs(`${base}.ts`);
+  }
+  return original.apply(this, arguments);
+};
+
+const { estimateVolumeExams, isStudyDay, progressPosition } = loadTs(path.join(__dirname, '../src/lib/exam-schedule.ts'));
+const weekdays = [1, 3, 5];
+
+const december = estimateVolumeExams({ today: '2026-12-23', currentTime: 11, weekdays });
+assert.equal(december.find(item => item.volume === 1).date, '2026-12-30');
+assert.equal(isStudyDay('2026-12-25', weekdays, {}, new Set()), false);
+assert.equal(isStudyDay('2026-12-28', weekdays, {}, new Set()), true);
+
+const withAbsence = estimateVolumeExams({ today: '2026-12-23', currentTime: 11, weekdays, absenceDates: ['2026-12-28'] });
+assert.equal(withAbsence.find(item => item.volume === 1).date, '2027-01-04');
+assert.equal(isStudyDay('2027-01-01', weekdays, {}, new Set()), false);
+
+const monthEnd = estimateVolumeExams({ today: '2026-12-30', currentTime: 12, weekdays });
+assert.equal(monthEnd.find(item => item.volume === 1).date, '2027-01-04');
+assert.equal(monthEnd.find(item => item.volume === 1).status, 'scheduled');
+
+const past = estimateVolumeExams({ today: '2026-12-03', currentTime: 13, weekdays });
+assert.equal(past.find(item => item.volume === 1).status, 'past');
+assert.equal(past.find(item => item.volume === 1).date, null);
+assert.equal(past.find(item => item.volume === 2).status, 'scheduled');
+assert.ok(past.find(item => item.volume === 3).date > past.find(item => item.volume === 2).date);
+
+const academyClosed = estimateVolumeExams({
+  today: '2026-12-02', currentTime: 12, weekdays, holidayDecisions: { '2026-12-04': { kind: 'closed' } },
+});
+assert.equal(academyClosed.find(item => item.volume === 1).date, '2026-12-07');
+assert.equal(isStudyDay('2026-12-04', weekdays, { '2026-12-04': { kind: 'closed' } }, new Set()), false);
+
+const lunar = estimateVolumeExams({ today: '2026-02-13', currentTime: 12, weekdays });
+assert.notEqual(lunar.find(item => item.volume === 1).date, '2026-02-16');
+assert.equal(isStudyDay('2026-02-16', weekdays, {}, new Set()), false);
+assert.equal(isStudyDay('2026-09-25', weekdays, {}, new Set()), false);
+
+assert.equal(progressPosition(29, 27, true), 27);
+assert.equal(progressPosition(29, 31, true), 29);
+assert.equal(progressPosition(29, 20, false), 29);
+assert.equal(progressPosition(null, 8, true), 8);
+assert.equal(estimateVolumeExams({ today: '2026-12-03', currentTime: null, weekdays })[0].status, 'unknown');
+
+console.log('exam schedule: holidays, absences, month end, past volume passed');

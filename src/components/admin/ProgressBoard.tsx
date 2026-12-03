@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { emptyProgress, expectedTimeOn, getCalendarWeeks, getPlanCoverageEnd, labelFor, loadProgress, makeMonthlyPlan, makeupCandidates, matchSnapshotRow, parseProgressWorkbook, resolveImportRows, saveProgress, suggestProgressStudents, validDate, type HolidayDecision, type ImportDecision, type ManualPlan, type ProgressData, type ProgressRow, type RosterIdentity, type Snapshot } from '@/lib/course-progress';
 import { koreanHolidaysBetween } from '@/lib/korean-holidays';
 import { numberedScheduleDays, resolveScheduleDays } from '@/lib/schedule-days';
 import { useStore } from '@/lib/store';
-import { isCourseProgressRecord, volumeForTime, type CourseProgressRecord } from '@/lib/course-progress-record';
+import { isBookProgressSubmission, isCourseProgressRecord, volumeForTime, type CourseProgressRecord } from '@/lib/course-progress-record';
+import { estimateVolumeExams, progressPosition } from '@/lib/exam-schedule';
+import { useSharedCalendar } from '@/lib/use-shared-calendar';
+import type { PlannedAbsence } from '@/lib/types';
 import { progressAtRecordDate, textbookDifference } from '@/lib/course-progress-overview';
 import type { Student } from '@/lib/types';
 import { koreanDateStr } from '@/lib/utils';
@@ -84,6 +87,26 @@ function StudentDetail({ card, data, bookRecord, onSaveManual, onClearManual, on
   </div>;
 }
 
+function AbsenceTools({ studentId, name, absences, onAdd, onUpdate }: {
+  studentId: string;
+  name: string;
+  absences: PlannedAbsence[];
+  onAdd: (studentId: string, date: string, note: string) => void;
+  onUpdate: (absence: PlannedAbsence, status: PlannedAbsence['status']) => void;
+}) {
+  const [date, setDate] = useState(today());
+  const [note, setNote] = useState('');
+  return <div className={styles.absenceBox}>
+    <h3>예정 결석</h3>
+    <form onSubmit={event => { event.preventDefault(); onAdd(studentId, date, note); setNote(''); }}>
+      <label>날짜<input type="date" value={date} onChange={event => setDate(event.target.value)} required /></label>
+      <label>메모<input value={note} onChange={event => setNote(event.target.value)} placeholder="선택" /></label>
+      <button type="submit">{name} 결석 등록</button>
+    </form>
+    {absences.length ? <ul>{absences.map(item => <li key={item.id}><span>{item.date.slice(5)} · {item.status === 'pending' ? '요청' : item.status === 'confirmed' ? '확정' : '거절'}{item.note ? ` · ${item.note}` : ''}</span>{item.status !== 'confirmed' && <button type="button" onClick={() => onUpdate(item, 'confirmed')}>확정</button>}{item.status !== 'rejected' && <button type="button" onClick={() => onUpdate(item, 'rejected')}>취소</button>}</li>)}</ul> : <p>등록된 예정 결석이 없습니다.</p>}
+  </div>;
+}
+
 function HolidaySettings({ holidays, cards, decisions, onChange }: {
   holidays: { date: string; name: string }[];
   cards: StudentCard[];
@@ -116,16 +139,20 @@ function HolidaySettings({ holidays, cards, decisions, onChange }: {
   </div>;
 }
 
-function MonthlyProgressTable({ cards, data, approvedRecords, month, onMonthChange, onSelect, onHolidayDecision }: {
+function MonthlyProgressTable({ cards, data, approvedRecords, absences, month, onMonthChange, onSelect, onHolidayDecision, onAddAbsence, onUpdateAbsence }: {
   cards: StudentCard[];
   data: ProgressData;
   approvedRecords: CourseProgressRecord[];
+  absences: PlannedAbsence[];
   month: string;
   onMonthChange: (month: string) => void;
   onSelect: (id: string) => void;
   onHolidayDecision: (date: string, decision: HolidayDecision | null) => void;
+  onAddAbsence: (studentId: string, date: string, note: string) => void;
+  onUpdateAbsence: (absence: PlannedAbsence, status: PlannedAbsence['status']) => void;
 }) {
   const [holidayOpen, setHolidayOpen] = useState(false);
+  const [closedDate, setClosedDate] = useState(today());
   const endDate = getPlanCoverageEnd(month);
   const currentDate = today();
   const coverageStart = getCalendarWeeks(month, true)[0]?.start ?? `${month}-01`;
@@ -145,6 +172,7 @@ function MonthlyProgressTable({ cards, data, approvedRecords, month, onMonthChan
   const actualSnapshots = cellSnapshots.filter(snapshot => snapshot.date >= `${month}-01`);
   const sortedApprovals = approvedRecords.filter(record => record.date <= currentDate).sort((a, b) => b.date.localeCompare(a.date)
     || (b.confirmedAt ?? b.submittedAt ?? '').localeCompare(a.confirmedAt ?? a.submittedAt ?? ''));
+  const computerApprovals = sortedApprovals.filter(record => !isBookProgressSubmission(record));
   const scheduledDays = [...new Set(cards.length ? cards.flatMap(card => card.weekdays) : data.weekdays)];
   const approvalDates = sortedApprovals.filter(record => record.date >= coverageStart && record.date <= endDate).map(record => record.date);
   const extraDates = [...makeupDates, ...cellSnapshots.map(snapshot => snapshot.date), ...approvalDates];
@@ -174,27 +202,32 @@ function MonthlyProgressTable({ cards, data, approvedRecords, month, onMonthChan
       actual = matchSnapshotRow(card, identities, snapshot);
       if (actual) { actualDate = snapshot.date; break; }
     }
-    const approved = sortedApprovals.find(record => record.studentId === card.id && inReportMonth(record.date));
+    const approved = computerApprovals.find(record => record.studentId === card.id && inReportMonth(record.date));
     if (approved && approved.date >= actualDate) {
       actual = toActual(approved);
       actualDate = approved.date;
     }
-    const book = sortedApprovals.find(record => record.studentId === card.id && record.bookTime != null && inReportMonth(record.date));
+    const book = sortedApprovals.find(record => record.studentId === card.id && record.bookTime != null);
     const bookGap = textbookDifference(actual, book?.bookTime != null ? { courseId: book.bookCourseId || book.courseId, time: book.bookTime } : null);
     const comparedDate = actualDate || reportDate;
     const applicableTimeline = startDate && comparedDate <= getPlanCoverageEnd(startDate.slice(0, 7)) ? timeline : [];
     const compared = progressAtRecordDate(plan, applicableTimeline, actual, comparedDate);
     const actuals = recordDates.flatMap(date => {
-      const approval = sortedApprovals.find(record => record.studentId === card.id && record.date === date);
+      const approval = computerApprovals.find(record => record.studentId === card.id && record.date === date);
       if (approval) return [{ date, courseId: approval.courseId, time: approval.time }];
       const recorded = matchSnapshotRow(card, identities, cellSnapshots.find(item => item.date === date));
       return recorded ? [{ date, courseId: recorded.courseId, time: recorded.time }] : [];
     });
+    const absenceDates = absences.filter(item => item.studentId === card.id && item.status !== 'rejected').map(item => item.date);
+    const sameCourse = !actual || !book || (book.bookCourseId || book.courseId) === actual.courseId;
+    const position = progressPosition(actual?.time ?? null, book?.bookTime ?? null, sameCourse);
+    const exams = estimateVolumeExams({ today: currentDate, currentTime: position, weekdays: card.weekdays, holidayDecisions: data.holidayDecisions, absenceDates });
     return {
       id: card.id, name: card.name, group: card.group, weekdays: card.weekdays, timeline, planCourseId: plan?.courseId ?? null,
       actuals, expected: compared.expected, actualTime: actual?.time ?? null, actualCourseId: actual?.courseId ?? null, actualDate,
       label: compared.label, status: compared.status, bookGap,
       bookLabel: book?.bookTime != null ? `${book.bookCourseId || book.courseId} · TIME ${book.bookTime}` : null,
+      exams, absenceDates,
     };
   });
 
@@ -202,7 +235,14 @@ function MonthlyProgressTable({ cards, data, approvedRecords, month, onMonthChan
     month={month} today={currentDate} rows={rows} weekdays={scheduledDays} holidayDecisions={data.holidayDecisions}
     extraDates={extraDates} makeupDates={makeupDates} onMonthChange={onMonthChange} onSelect={onSelect}
     holidayOpen={holidayOpen} onToggleHoliday={() => setHolidayOpen(open => !open)}
-    holidayPanel={publicHolidays.length ? <HolidaySettings holidays={publicHolidays} cards={cards} decisions={data.holidayDecisions} onChange={onHolidayDecision} /> : null}
+    holidayPanel={<>
+      {publicHolidays.length ? <HolidaySettings holidays={publicHolidays} cards={cards} decisions={data.holidayDecisions} onChange={onHolidayDecision} /> : <p>이 기간의 공휴일은 없습니다.</p>}
+      <form className={styles.closedHoliday} onSubmit={event => { event.preventDefault(); if (closedDate) { onHolidayDecision(closedDate, { kind: 'closed' }); setClosedDate(today()); } }}>
+        <label>학원 휴강 날짜<input type="date" value={closedDate} onChange={event => setClosedDate(event.target.value)} /></label>
+        <button type="submit">휴강으로 표시</button>
+      </form>
+    </>}
+    renderAbsenceTools={studentId => <AbsenceTools studentId={studentId} name={cards.find(card => card.id === studentId)?.name ?? ''} absences={absences.filter(item => item.studentId === studentId)} onAdd={onAddAbsence} onUpdate={onUpdateAbsence} />}
   />;
 }
 
@@ -251,6 +291,7 @@ function ImportReview({ rows, originalRows, roster, decisions, choices, pendingI
 
 export default function ProgressBoard() {
   const { state, refresh } = useStore();
+  const calendar = useSharedCalendar();
   const approvedRecords = state.testRecords.filter(isCourseProgressRecord).filter(record => record.status === 'confirmed');
   const roster: RosterStudent[] = state.students;
   const [data, setData] = useState<ProgressData>(emptyProgress);
@@ -273,10 +314,15 @@ export default function ProgressBoard() {
   const [checked, setChecked] = useState<string[]>([]);
   const [pageTab, setPageTab] = useState<ProgressTab>('monthly');
   const pendingProgress = state.testRecords.filter(record => record.kind === 'course-progress' && record.status === 'pending').length;
+  const hydrated = useRef(false);
   useEffect(() => {
-    const frame = requestAnimationFrame(() => { setData(loadProgress()); });
-    return () => cancelAnimationFrame(frame);
-  }, []);
+    if (hydrated.current || calendar.holidays === null) return;
+    hydrated.current = true;
+    const local = loadProgress();
+    const holidayDecisions = Object.keys(calendar.holidays).length ? calendar.holidays : local.holidayDecisions;
+    const remote = calendar.plans ?? local;
+    setData({ ...remote, holidayDecisions });
+  }, [calendar.holidays, calendar.plans]);
   useEffect(() => {
     const openFromHash = () => {
       if (window.location.hash === '#progress-upload') setPageTab('upload');
@@ -286,7 +332,19 @@ export default function ProgressBoard() {
     window.addEventListener('hashchange', openFromHash);
     return () => window.removeEventListener('hashchange', openFromHash);
   }, []);
-  function persist(next: ProgressData) { saveProgress(next); setData(next); }
+  function persist(next: ProgressData) {
+    saveProgress(next);
+    setData(next);
+    calendar.savePlans(next);
+  }
+  function addAbsence(studentId: string, date: string, note: string) {
+    const student = state.students.find(item => item.id === studentId);
+    if (!student || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    calendar.addAbsence({ id: `absence-${crypto.randomUUID()}`, studentId, studentName: student.name, date, note, status: 'confirmed', createdBy: 'admin', createdAt: new Date().toISOString() });
+  }
+  function updateAbsence(absence: PlannedAbsence, status: PlannedAbsence['status']) {
+    calendar.updateAbsence({ ...absence, status });
+  }
   async function readFile(file?: File) {
     if (!file) return;
     if (!mode) { setError('먼저 월간 예정 계획용 또는 실제 진도 업로드용을 선택하세요.'); return; }
@@ -356,7 +414,7 @@ export default function ProgressBoard() {
     const manual = data.manualPlans[student.id];
     const excelPlan = matchSnapshotRow(student, identities, data.plan);
     const excelActual = matchSnapshotRow(student, identities, data.actual);
-    const latestApproved = approvedRecords.filter(record => record.studentId === student.id).sort((a, b) => b.date.localeCompare(a.date) || (b.confirmedAt || '').localeCompare(a.confirmedAt || ''))[0];
+    const latestApproved = approvedRecords.filter(record => record.studentId === student.id && !isBookProgressSubmission(record)).sort((a, b) => b.date.localeCompare(a.date) || (b.confirmedAt || '').localeCompare(a.confirmedAt || ''))[0];
     const excelActualDate = excelActual ? data.actual?.date ?? '' : '';
     const useApproval = latestApproved && latestApproved.date >= excelActualDate;
     const actual = useApproval ? { studentId: student.id, name: student.name, courseId: latestApproved.courseId, time: latestApproved.time, attendance: '', source: '교사 승인' } : excelActual;
@@ -399,7 +457,7 @@ export default function ProgressBoard() {
       </div>
     </header>
     <div hidden={pageTab !== 'monthly'}>
-      <MonthlyProgressTable cards={cards} data={data} approvedRecords={approvedRecords} month={tableMonth} onMonthChange={setTableMonth} onSelect={id => { setGroup('all'); setFilter('all'); setQuery(''); setSelectedId(id); }} onHolidayDecision={setHolidayDecision} />
+      <MonthlyProgressTable cards={cards} data={data} approvedRecords={approvedRecords} absences={calendar.absences} month={tableMonth} onMonthChange={setTableMonth} onSelect={id => { setGroup('all'); setFilter('all'); setQuery(''); setSelectedId(id); }} onHolidayDecision={setHolidayDecision} onAddAbsence={addAbsence} onUpdateAbsence={updateAbsence} />
     </div>
     <section className={styles.card} hidden={pageTab !== 'students'}><div className={styles.sectionHead}><div><h2>학생 전체 목록</h2><p>LMS 학생 {roster.length}명 · 수업 요일은 학생 기본 정보에서 불러옵니다.</p></div><button type="button" className={styles.refreshButton} onClick={() => void refresh()}>기본 정보 새로고침</button></div>
       <div className={styles.toolbar}><input aria-label="학생 검색" placeholder="이름·반·단계 검색" value={query} onChange={event => setQuery(event.target.value)} /><select aria-label="반 필터" value={group} onChange={event => setGroup(event.target.value)}><option value="all">전체 반</option>{groups.map(value => <option key={value}>{value}</option>)}</select><select aria-label="상태 필터" value={filter} onChange={event => setFilter(event.target.value as Filter)}><option value="all">전체 상태</option><option value="unplanned">계획 미등록</option><option value="on-track">계획대로</option><option value="delayed">지연</option><option value="ahead">앞섬</option><option value="review">확인 필요</option></select></div>

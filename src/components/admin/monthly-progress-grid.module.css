@@ -72,7 +72,9 @@
 .dates { display: grid; }
 .dh { text-align: center; padding: 5px 0 4px; border-left: 1px solid #efebe3; font-variant-numeric: tabular-nums; min-width: 0; }
 .dayNum { display: block; font-size: 10px; font-weight: 700; color: #4a453e; }
-.dayName { display: block; font-size: 9px; font-weight: 500; color: #8a8378; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dayName, .dayKind { display: block; font-size: 9px; font-weight: 500; color: #8a8378; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dayKind { color: #0b6b5d; font-weight: 800; }
+.dhHoli .dayKind { color: #9b2c2c; }
 .dhHoli { background: repeating-linear-gradient(-45deg, transparent, transparent 3px, rgba(155, 44, 44, .08) 3px, rgba(155, 44, 44, .08) 6px); }
 .dhHoli .dayNum, .dhHoli .dayName { color: #9b2c2c; }
 .dhRef { background: rgba(11, 107, 93, .08); }
@@ -114,6 +116,14 @@
 .heat { display: grid; height: 16px; margin-top: 3px; }
 .heatCell { display: flex; align-items: center; justify-content: center; min-width: 0; }
 .heatHoli { background: repeating-linear-gradient(-45deg, transparent, transparent 3px, rgba(155, 44, 44, .08) 3px, rgba(155, 44, 44, .08) 6px); }
+.heatClass { box-shadow: inset 0 -2px 0 #0b6b5d; }
+.heatAbsence { background: #fdeee6; }
+.markRow { display: grid; margin-top: 1px; }
+.markRow span { font-size: 8px; text-align: center; line-height: 1.2; color: #8a8378; overflow: hidden; }
+.markOn { color: #0b6b5d; font-weight: 800; }
+.markOff { color: #9b2c2c; font-weight: 800; }
+.markAbs { color: #c2410c; font-weight: 800; font-size: 9px; }
+.examLine { margin: 4px 8px 0; font-size: 10.5px; color: #08554a; font-weight: 700; line-height: 1.4; }
 .sw { width: 72%; max-width: 18px; height: 9px; border-radius: 3px; display: block; }
 .swH2 { background: #a9d9c0; }
 .swH1 { background: #cdeadb; }

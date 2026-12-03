@@ -64,7 +64,7 @@ export interface TestRecord {
   maxScore: number;
   imageUrl?: string;
   submittedByStudent: boolean;
-  status: 'pending' | 'confirmed';
+  status: 'pending' | 'confirmed' | 'rejected';
   confirmedAt?: string;
   week: string;
   date: string;
@@ -217,6 +217,17 @@ export interface AwardRecord {
   amount: number;
   week: string;
   awardedAt: string;
+}
+
+export interface PlannedAbsence {
+  id: string;
+  studentId: string;
+  studentName: string;
+  date: string;
+  note?: string;
+  status: 'pending' | 'confirmed' | 'rejected';
+  createdBy: 'student' | 'admin';
+  createdAt: string;
 }
 
 export interface AppData {
