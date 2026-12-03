@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { getWeekKey, koreanDateStr } from '@/lib/utils';
-import { isCourseProgressRecord, parseScore, validProgress, volumeForTime } from '@/lib/course-progress-record';
+import { isCourseProgressRecord, parseScore, studentProgressText, validProgress, volumeForTime } from '@/lib/course-progress-record';
 import type { CourseProgressRecord } from '@/lib/course-progress-record';
 import { examsForStudent, examLabel } from '@/lib/exam-schedule';
 import { numberedScheduleDays, resolveScheduleDays } from '@/lib/schedule-days';
@@ -34,8 +34,8 @@ export default function StudentProgressPage() {
   const [notice, setNotice] = useState('');
   const records = state.testRecords.filter(isCourseProgressRecord).filter(record => record.studentId === id)
     .sort((a, b) => (b.submittedAt || b.date).localeCompare(a.submittedAt || a.date));
-  const approved = records.find(record => record.status === 'confirmed');
-  const approvedBook = records.find(record => record.status === 'confirmed' && record.bookTime != null);
+  const approved = records.find(record => record.status === 'confirmed' && record.subject !== '책 진도');
+  const progressText = studentProgressText(records, id);
   const courseOptions = [...new Set([...courses, initialCourse, courseId, bookCourseId].filter(Boolean))];
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -130,8 +130,9 @@ export default function StudentProgressPage() {
       <p>컴퓨터 TIME을 적고, 책도 했다면 함께 적어 주세요.</p>
       <div className={styles.currentGrid}>
         <div><span>💻 확인된 컴퓨터 진도</span><strong>{approved ? `${approved.courseId} · TIME ${paddedTime(approved.time)}` : '아직 없어요'}</strong></div>
-        <div><span>📖 확인된 책 진도</span><strong>{approvedBook ? `${approvedBook.bookCourseId || approvedBook.courseId} · TIME ${paddedTime(approvedBook.bookTime!)}` : '아직 없어요'}</strong></div>
+        <div><span>📖 확인된 책 진도</span><strong className={progressText.pending ? styles.pendingBook : undefined}>{progressText.label.split(' · ').slice(1).join(' · ')}</strong></div>
       </div>
+      <p className={styles.progressMatch}>{progressText.label}</p>
     </section>
     <section className={styles.panel}>
       <h2 className={styles.historyTitle}>예상 시험일</h2>

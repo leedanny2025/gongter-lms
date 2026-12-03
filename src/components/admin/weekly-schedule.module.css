@@ -40,6 +40,8 @@
 .students b { font-size: 15px; letter-spacing: -0.03em; }
 .group { margin-left: 6px; color: #6e6960; font-size: 12px; font-weight: 600; }
 .students p { margin: 4px 0 0; font-size: 14px; font-weight: 700; letter-spacing: -0.02em; }
+.book { color: #3d315c !important; font-size: 13px !important; }
+.pendingBook { color: #8a5a10 !important; font-size: 13px !important; }
 .absence { background: #f8ecec !important; }
 .absence p { color: #9b2c2c; }
 .closedStudent p { color: #9b2c2c; }

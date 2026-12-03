@@ -53,6 +53,7 @@ function DayCard({ day }: { day: WeekClassDay }) {
       {day.students.map(student => <li key={student.id} className={student.state === 'absence' ? styles.absence : student.state === 'holiday' ? styles.closedStudent : undefined}>
         <div><b>{student.name}</b>{student.group && <span className={styles.group}>{student.group}</span>}</div>
         <p>{student.note}</p>
+        <p className={student.progressLabel.includes('승인 대기') ? styles.pendingBook : styles.book}>{student.progressLabel}</p>
         {student.exams.map(exam => <span key={exam} className={styles.exam}>{exam}</span>)}
       </li>)}
     </ul>

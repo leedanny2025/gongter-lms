@@ -5,7 +5,7 @@ import { emptyProgress, expectedTimeOn, getCalendarWeeks, getPlanCoverageEnd, la
 import { koreanHolidaysBetween } from '@/lib/korean-holidays';
 import { numberedScheduleDays, resolveScheduleDays } from '@/lib/schedule-days';
 import { useStore } from '@/lib/store';
-import { isBookProgressSubmission, isCourseProgressRecord, volumeForTime, type CourseProgressRecord } from '@/lib/course-progress-record';
+import { isBookProgressSubmission, isCourseProgressRecord, studentProgressText, volumeForTime, type CourseProgressRecord } from '@/lib/course-progress-record';
 import { examsForStudent } from '@/lib/exam-schedule';
 import { mondayOf } from '@/lib/weekly-schedule';
 import WeeklySchedule from './WeeklySchedule';
@@ -141,10 +141,11 @@ function HolidaySettings({ holidays, cards, decisions, onChange }: {
   </div>;
 }
 
-function MonthlyProgressTable({ cards, data, approvedRecords, absences, month, onMonthChange, onSelect, onHolidayDecision, onAddAbsence, onUpdateAbsence }: {
+function MonthlyProgressTable({ cards, data, approvedRecords, progressRecords, absences, month, onMonthChange, onSelect, onHolidayDecision, onAddAbsence, onUpdateAbsence }: {
   cards: StudentCard[];
   data: ProgressData;
   approvedRecords: CourseProgressRecord[];
+  progressRecords: CourseProgressRecord[];
   absences: PlannedAbsence[];
   month: string;
   onMonthChange: (month: string) => void;
@@ -211,8 +212,8 @@ function MonthlyProgressTable({ cards, data, approvedRecords, absences, month, o
       actual = toActual(approved);
       actualDate = approved.date;
     }
-    const book = sortedApprovals.find(record => record.studentId === card.id && record.bookTime != null);
-    const bookGap = textbookDifference(actual, book?.bookTime != null ? { courseId: book.bookCourseId || book.courseId, time: book.bookTime } : null);
+    const progress = studentProgressText(progressRecords, card.id);
+    const bookGap = textbookDifference(actual, progress.bookTime != null ? { courseId: progress.bookCourseId || '', time: progress.bookTime } : null);
     const comparedDate = actualDate || reportDate;
     const applicableTimeline = startDate && comparedDate <= getPlanCoverageEnd(startDate.slice(0, 7)) ? timeline : [];
     const compared = progressAtRecordDate(plan, applicableTimeline, actual, comparedDate);
@@ -228,7 +229,8 @@ function MonthlyProgressTable({ cards, data, approvedRecords, absences, month, o
       id: card.id, name: card.name, group: card.group, weekdays: card.weekdays, timeline, planCourseId: plan?.courseId ?? null,
       actuals, expected: compared.expected, actualTime: actual?.time ?? null, actualCourseId: actual?.courseId ?? null, actualDate,
       label: compared.label, status: compared.status, bookGap,
-      bookLabel: book?.bookTime != null ? `${book.bookCourseId || book.courseId} · TIME ${book.bookTime}` : null,
+      bookLabel: progress.bookTime != null ? `${progress.bookCourseId} · TIME ${progress.bookTime}` : null,
+      bookTime: progress.bookTime, progressLabel: progress.label,
       exams, absenceDates,
     };
   });
@@ -305,7 +307,8 @@ function ImportReview({ rows, originalRows, roster, decisions, choices, pendingI
 export default function ProgressBoard() {
   const { state, refresh } = useStore();
   const calendar = useSharedCalendar();
-  const approvedRecords = state.testRecords.filter(isCourseProgressRecord).filter(record => record.status === 'confirmed');
+  const progressRecords = state.testRecords.filter(isCourseProgressRecord);
+  const approvedRecords = progressRecords.filter(record => record.status === 'confirmed');
   const roster: RosterStudent[] = state.students;
   const [data, setData] = useState<ProgressData>(emptyProgress);
   const [mode, setMode] = useState<Mode | null>(null);
@@ -471,7 +474,7 @@ export default function ProgressBoard() {
       </div>
     </header>
     <div hidden={pageTab !== 'monthly'}>
-      <MonthlyProgressTable cards={cards} data={viewData} approvedRecords={approvedRecords} absences={calendar.absences} month={tableMonth} onMonthChange={setTableMonth} onSelect={id => { setGroup('all'); setFilter('all'); setQuery(''); setSelectedId(id); }} onHolidayDecision={setHolidayDecision} onAddAbsence={addAbsence} onUpdateAbsence={updateAbsence} />
+      <MonthlyProgressTable cards={cards} data={viewData} approvedRecords={approvedRecords} progressRecords={progressRecords} absences={calendar.absences} month={tableMonth} onMonthChange={setTableMonth} onSelect={id => { setGroup('all'); setFilter('all'); setQuery(''); setSelectedId(id); }} onHolidayDecision={setHolidayDecision} onAddAbsence={addAbsence} onUpdateAbsence={updateAbsence} />
     </div>
     <section className={styles.card} hidden={pageTab !== 'students'}><div className={styles.sectionHead}><div><h2>학생 전체 목록</h2><p>LMS 학생 {roster.length}명 · 수업 요일은 학생 기본 정보에서 불러옵니다.</p></div><button type="button" className={styles.refreshButton} onClick={() => void refresh()}>기본 정보 새로고침</button></div>
       <div className={styles.toolbar}><input aria-label="학생 검색" placeholder="이름·반·단계 검색" value={query} onChange={event => setQuery(event.target.value)} /><select aria-label="반 필터" value={group} onChange={event => setGroup(event.target.value)}><option value="all">전체 반</option>{groups.map(value => <option key={value}>{value}</option>)}</select><select aria-label="상태 필터" value={filter} onChange={event => setFilter(event.target.value as Filter)}><option value="all">전체 상태</option><option value="unplanned">계획 미등록</option><option value="on-track">계획대로</option><option value="delayed">지연</option><option value="ahead">앞섬</option><option value="review">확인 필요</option></select></div>

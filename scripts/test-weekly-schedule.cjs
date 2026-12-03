@@ -38,16 +38,18 @@ const rows = [
     id: 'student-001', name: '김철수', group: '초급반', weekdays: [1, 3, 5], timeline: [], planCourseId: 'GK003',
     actuals: [{ date: '2026-12-02', courseId: 'GK003', time: 3 }], absenceDates: ['2026-12-04'],
     exams: [{ volume: 1, end: 12, status: 'scheduled', date: '2026-12-04', classDaysUntilExam: 1 }],
+    progressLabel: '컴퓨터 TIME 3 · 교재 GK003 TIME 12',
   },
   {
     id: 'student-002', name: '이영희', group: '초급반', weekdays: [2, 4], timeline: [], planCourseId: null,
-    actuals: [], absenceDates: [], exams: [],
+    actuals: [], absenceDates: [], exams: [], progressLabel: '컴퓨터 기록 없음 · 교재 기록 없음',
   },
 ];
 const days = weekClassDays('2026-11-30', '2026-12-03', rows, {});
 assert.deepEqual(days.map(day => day.date), ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04']);
 const wednesday = days.find(day => day.date === '2026-12-02');
 assert.equal(wednesday.students[0].note, 'GK003 · TIME 3');
+assert.equal(wednesday.students[0].progressLabel, '컴퓨터 TIME 3 · 교재 GK003 TIME 12');
 assert.equal(wednesday.today, false);
 const friday = days.find(day => day.date === '2026-12-04');
 assert.equal(friday.students[0].state, 'absence');

@@ -49,6 +49,7 @@ export type WeekStudent = {
   actuals: { date: string; courseId: string; time: number }[];
   absenceDates: string[];
   exams: VolumeExam[];
+  progressLabel: string;
 };
 
 export type WeekClassStudent = {
@@ -60,6 +61,7 @@ export type WeekClassStudent = {
   time: number | null;
   note: string;
   exams: string[];
+  progressLabel: string;
 };
 
 export type WeekClassDay = {
@@ -113,7 +115,7 @@ export function weekClassDays(monday: string, today: string, rows: WeekStudent[]
               : attendsMakeup
                 ? '보충 수업'
                 : '수업';
-      return [{ id: row.id, name: row.name, group: row.group, state, courseId, time, note, exams }];
+      return [{ id: row.id, name: row.name, group: row.group, state, courseId, time, note, exams, progressLabel: row.progressLabel }];
     }).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     if (!students.length) return [];
     return [{

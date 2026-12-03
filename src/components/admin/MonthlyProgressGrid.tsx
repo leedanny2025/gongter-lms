@@ -26,6 +26,8 @@ export type MonthlyGridRow = {
   status: 'on-track' | 'ahead' | 'delayed' | 'review';
   bookGap: string | null;
   bookLabel: string | null;
+  bookTime: number | null;
+  progressLabel: string;
   exams: VolumeExam[];
   absenceDates: string[];
 };
@@ -115,17 +117,18 @@ function TrackSvg({ columns, planSegments, actualSegments, bands }: {
   </svg>;
 }
 
-function TrackView({ columns, presented, referenceDate, actualDate, expected, actualTime, spark = false }: {
+function TrackView({ columns, presented, referenceDate, actualDate, expected, actualTime, bookTime, spark = false }: {
   columns: GridColumn[];
   presented: Presented;
   referenceDate: string;
   actualDate: string;
   expected: number | null;
   actualTime: number | null;
+  bookTime: number | null;
   spark?: boolean;
 }) {
   const count = columns.length;
-  const scale = timeScale([...presented.plan, ...presented.actual, expected, actualTime].filter((value): value is number => value !== null));
+  const scale = timeScale([...presented.plan, ...presented.actual, expected, actualTime, bookTime].filter((value): value is number => value !== null));
   // A one-TIME gap is only a few pixels on the month-long scale, so the actual
   // mark lifts off the plan line by a fixed step. The heatmap still uses the real difference.
   const lift = (time: number, planned: number | null) => {
@@ -134,7 +137,7 @@ function TrackView({ columns, presented, referenceDate, actualDate, expected, ac
   };
   const planSegments = lineSegments(presented.plan, count, scale);
   const actualSegments = segmentsAt(presented.actual.map((time, index) => time === null ? null : lift(time, presented.plan[index])), count);
-  const blank = presented.plan.every(value => value === null) && presented.actual.every(value => value === null) && actualTime === null && expected === null;
+  const blank = presented.plan.every(value => value === null) && presented.actual.every(value => value === null) && actualTime === null && expected === null && bookTime === null;
   const referenceIndex = columns.findIndex(column => column.date === referenceDate);
   const firstActual = presented.actual.findIndex(value => value !== null);
   const snapped = columns.findLastIndex(column => column.date <= (actualDate || referenceDate));
@@ -142,6 +145,11 @@ function TrackView({ columns, presented, referenceDate, actualDate, expected, ac
   const planAtMarker = markerIndex >= 0 ? presented.plan[markerIndex] : null;
   const planTop = expected === null ? null : timeTop(planAtMarker ?? expected, scale);
   const actualTop = actualTime === null || markerIndex < 0 ? null : lift(actualTime, planAtMarker);
+  const bookAnchor = markerIndex >= 0 ? markerIndex : snapped;
+  const bookTop = bookTime === null || bookAnchor < 0 ? null : lift(bookTime, actualTime ?? planAtMarker);
+  const bookWhisker = bookTop !== null && actualTop !== null && bookTop !== actualTop;
+  const bookWhiskerTop = bookWhisker ? Math.min(bookTop, actualTop) : 0;
+  const bookWhiskerHeight = bookWhisker ? Math.abs(bookTop - actualTop) : 0;
   const showStart = firstActual >= 0 && firstActual !== markerIndex;
   const showWhisker = planTop !== null && actualTop !== null && planTop !== actualTop;
   const whiskerTop = showWhisker ? Math.min(planTop, actualTop) : 0;
@@ -155,7 +163,9 @@ function TrackView({ columns, presented, referenceDate, actualDate, expected, ac
     {showWhisker && <i className={styles.whisker} style={{ left: `${columnX(markerIndex, count)}%`, top: `${whiskerTop}%`, height: `${whiskerHeight}%` }} />}
     {planTop !== null && markerIndex >= 0 && <i className={`${styles.marker} ${styles.markerPlan}`} style={{ left: `${columnX(markerIndex, count)}%`, top: `${planTop}%` }} />}
     {showStart && <i className={`${styles.marker} ${styles.markerStart}`} style={{ left: `${columnX(firstActual, count)}%`, top: `${lift(presented.actual[firstActual] ?? 0, presented.plan[firstActual])}%` }} />}
-    {actualTop !== null && <i className={`${styles.marker} ${styles.markerActual}`} style={{ left: `${columnX(markerIndex, count)}%`, top: `${actualTop}%` }} />}
+    {bookWhisker && <i className={`${styles.whisker} ${styles.whiskerBook}`} style={{ left: `${columnX(bookAnchor, count)}%`, top: `${bookWhiskerTop}%`, height: `${bookWhiskerHeight}%` }} />}
+    {actualTop !== null && <i className={`${styles.marker} ${styles.markerActual}`} title={`컴퓨터 TIME ${actualTime}`} style={{ left: `${columnX(markerIndex, count)}%`, top: `${actualTop}%` }} />}
+    {bookTop !== null && <i className={`${styles.marker} ${styles.markerBook}`} title={`교재 TIME ${bookTime}`} style={{ left: `${columnX(bookAnchor, count)}%`, top: `${bookTop}%` }} />}
   </div>;
 }
 
@@ -189,6 +199,10 @@ function Heatmap({ columns, presented, row }: { columns: GridColumn[]; presented
 
 function ExamLine({ exams }: { exams: VolumeExam[] }) {
   return <p className={styles.examLine}>{exams.map(exam => examLabel(exam)).join(' · ')}</p>;
+}
+
+function ProgressCaption({ label }: { label: string }) {
+  return <p className={`${styles.progressLine} ${label.includes('승인 대기') ? styles.progressPending : ''}`}>{label}</p>;
 }
 
 function Detail({ row, presented, columns, referenceDate, sheet = false, onClose, absenceTools }: {
@@ -226,13 +240,14 @@ function Detail({ row, presented, columns, referenceDate, sheet = false, onClose
       <div className={styles.kpi}><div className={styles.kpiKey}>차이</div><div className={`${styles.kpiValue} ${deltaClass ?? ''}`}>{presented.difference === null ? '—' : formatDelta(presented.difference)}</div></div>
     </div>
     {presented.word === '확인' && <p className={styles.bookLine}>{row.label}</p>}
-    {(row.bookLabel || row.bookGap) && <p className={styles.bookLine}>{[row.bookLabel ? `교재 ${row.bookLabel}` : null, row.bookGap?.replace(/^교재 /, '')].filter(Boolean).join(' · ')}</p>}
+    <ProgressCaption label={row.progressLabel} />
+    {row.bookGap && <p className={styles.bookLine}>{row.bookGap}</p>}
     <ExamLine exams={row.exams} />
     {absenceTools}
     {hasTrack && columns.length > 0 && <div className={styles.block}>
       <h3>이번 달 흐름</h3>
       <div className={styles.spark}>
-        <TrackView columns={columns} presented={presented} referenceDate={referenceDate} actualDate={row.actualDate} expected={row.expected} actualTime={row.actualTime} spark />
+        <TrackView columns={columns} presented={presented} referenceDate={referenceDate} actualDate={row.actualDate} expected={row.expected} actualTime={row.actualTime} bookTime={row.bookTime} spark />
         <div className={styles.sparkCaption}>
           <span>{formatMonthDay(columns[0].date)}</span>
           <span>{goal !== undefined ? `계획 목표 TIME ${goal}` : '계획 없음'}</span>
@@ -266,8 +281,9 @@ function SwatchRow({ row, presented, columns, referenceDate }: {
       <span className={`${styles.chip} ${TONE_CLASS[presented.bucket]}`}>{presented.difference === null ? presented.word === '확인' ? '확인' : '미기록' : formatDelta(presented.difference)}</span>
     </div>
     <div className={styles.mid}>
-      <TrackView columns={columns} presented={presented} referenceDate={referenceDate} actualDate={row.actualDate} expected={row.expected} actualTime={row.actualTime} />
+      <TrackView columns={columns} presented={presented} referenceDate={referenceDate} actualDate={row.actualDate} expected={row.expected} actualTime={row.actualTime} bookTime={row.bookTime} />
       <Heatmap columns={columns} presented={presented} row={row} />
+      <ProgressCaption label={row.progressLabel} />
       <ExamLine exams={row.exams} />
     </div>
     <div className={styles.right}>
@@ -375,9 +391,9 @@ export default function MonthlyProgressGrid({ month, today, rows, weekdays, holi
         <div className={styles.meta}>기준일 <b>{formatMonthDay(basis)}</b> · 지난 수업 <b>{pastLessons}</b>회 · 남은 수업 <b>{remainingLessons}</b>회</div>
         <div className={styles.spacer} />
         <div className={styles.legend} aria-hidden="true">
-          <span><i className={styles.lineKey} />실제</span>
+          <span><i className={styles.lineKey} />컴퓨터</span>
+          <span><i className={styles.bookKey} />교재</span>
           <span><i className={styles.lineKeyPlan} />계획</span>
-          <span>◇ 그날의 계획값</span>
         </div>
         <input className={styles.search} type="search" aria-label="진도 현황 학생 검색" placeholder="이름·반·단계 검색" value={query} onChange={event => setQuery(event.target.value)} />
         <button type="button" className={styles.holidayBtn} aria-expanded={holidayOpen} onClick={onToggleHoliday}>공휴일 설정 {cancelled > 0 && <span className={styles.holidayCount}>휴강 {cancelled}</span>}</button>
@@ -429,8 +445,9 @@ export default function MonthlyProgressGrid({ month, today, rows, weekdays, holi
               <div className={styles.whoMeta}><div className={styles.name}>{row.name}</div><div className={styles.className}>{[row.group || '반 미등록', presented.displayCourse].filter(Boolean).join(' · ')}</div></div>
               <span className={`${styles.chip} ${TONE_CLASS[presented.bucket]}`}>{presented.difference === null ? presented.word === '확인' ? '확인' : '미기록' : formatDelta(presented.difference)}</span>
             </div>
-            <TrackView columns={columns} presented={presented} referenceDate={referenceDate} actualDate={row.actualDate} expected={row.expected} actualTime={row.actualTime} />
+            <TrackView columns={columns} presented={presented} referenceDate={referenceDate} actualDate={row.actualDate} expected={row.expected} actualTime={row.actualTime} bookTime={row.bookTime} />
             <Heatmap columns={columns} presented={presented} row={row} />
+            <ProgressCaption label={row.progressLabel} />
             <ExamLine exams={row.exams} />
           </button>;
         })}

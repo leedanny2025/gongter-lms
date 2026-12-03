@@ -28,6 +28,7 @@ Module.prototype.require = function patched(id) {
 };
 
 const { estimateVolumeExams, examsForStudent, isStudyDay, progressPosition } = loadTs(path.join(__dirname, '../src/lib/exam-schedule.ts'));
+const { studentProgressText } = loadTs(path.join(__dirname, '../src/lib/course-progress-record.ts'));
 const weekdays = [1, 3, 5];
 
 const december = estimateVolumeExams({ today: '2026-12-23', currentTime: 11, weekdays });
@@ -83,5 +84,17 @@ assert.equal(progressPosition(29, 31, true), 29);
 assert.equal(progressPosition(29, 20, false), 29);
 assert.equal(progressPosition(null, 8, true), 8);
 assert.equal(estimateVolumeExams({ today: '2026-12-03', currentTime: null, weekdays })[0].status, 'unknown');
+
+const captionRecords = [
+  { studentId: 'student-001', status: 'confirmed', subject: '컴퓨터 진도', courseId: 'GK003', time: 3, date: '2026-12-02' },
+  { studentId: 'student-001', status: 'confirmed', subject: '책 진도', courseId: 'GK003', time: 12, bookCourseId: 'GK003', bookTime: 12, date: '2026-12-03' },
+  { studentId: 'student-002', status: 'pending', subject: '책 진도', courseId: 'GK002', time: 4, bookCourseId: 'GK002', bookTime: 4, date: '2026-12-03' },
+];
+assert.equal(studentProgressText(captionRecords, 'student-001').label, '컴퓨터 TIME 3 · 교재 GK003 TIME 12');
+assert.equal(studentProgressText(captionRecords, 'student-002').label, '컴퓨터 기록 없음 · 교재 승인 대기');
+assert.equal(studentProgressText([], 'student-003').label, '컴퓨터 기록 없음 · 교재 기록 없음');
+const waitingUpdate = studentProgressText([...captionRecords, { studentId: 'student-001', status: 'pending', subject: '책 진도', courseId: 'GK003', time: 13, bookTime: 13, date: '2026-12-04' }], 'student-001');
+assert.equal(waitingUpdate.label, '컴퓨터 TIME 3 · 교재 GK003 TIME 12 · 승인 대기');
+assert.equal(waitingUpdate.bookTime, 12);
 
 console.log('exam schedule: holidays, absences, month end, past volume passed');

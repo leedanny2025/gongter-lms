@@ -23,8 +23,9 @@
 .spacer { flex: 1; }
 .legend { display: flex; gap: 12px; align-items: center; font-size: 11.5px; color: #6e6960; font-weight: 500; }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
-.lineKey, .lineKeyPlan { width: 16px; height: 0; border-top: 2.4px solid #0b6b5d; border-radius: 2px; }
+.lineKey, .lineKeyPlan, .bookKey { width: 16px; height: 0; border-top: 2.4px solid #0b6b5d; border-radius: 2px; }
 .lineKeyPlan { border-top-style: dashed; border-top-color: rgba(11, 107, 93, .4); }
+.bookKey { border-top-color: #5c4d86; }
 .search {
   height: 32px; border: 1px solid #e5e0d6; border-radius: 8px; background: #fff; color: #1b1814;
   padding: 0 10px; font: inherit; font-size: 12.5px; min-width: 0; width: 168px;
@@ -109,6 +110,8 @@
 .marker { position: absolute; box-sizing: border-box; transform: translate(-50%, -50%); z-index: 2; }
 .markerStart { width: 7px; height: 7px; border-radius: 99px; background: #fffcf8; border: 2px solid #0b6b5d; }
 .markerActual { width: 9px; height: 9px; border-radius: 99px; background: #0b6b5d; border: 2px solid #fffcf8; box-shadow: 0 0 0 1px rgba(11, 107, 93, .22); }
+.markerBook { width: 8px; height: 8px; background: #5c4d86; border: 2px solid #fffcf8; border-radius: 1px; transform: translate(-50%, -50%) rotate(45deg); box-shadow: 0 0 0 1px rgba(92, 77, 134, .35); }
+.whiskerBook { border-left-color: #5c4d86; border-left-style: solid; }
 .markerPlan { width: 7px; height: 7px; background: #fffcf8; border: 2px solid rgba(11, 107, 93, .55); border-radius: 1.5px; transform: translate(-50%, -50%) rotate(45deg); }
 .whisker { position: absolute; width: 0; border-left: 1.5px dashed rgba(11, 107, 93, .45); transform: translateX(-50%); z-index: 1; }
 .volume { position: absolute; top: 1px; transform: translateX(-50%); font-size: 8.5px; font-weight: 700; color: #8a8378; letter-spacing: -0.04em; background: rgba(255, 252, 248, .9); padding: 0 3px; border-radius: 3px; z-index: 2; line-height: 1.25; white-space: nowrap; }
@@ -123,7 +126,9 @@
 .markOn { color: #0b6b5d; font-weight: 800; }
 .markOff { color: #9b2c2c; font-weight: 800; }
 .markAbs { color: #c2410c; font-weight: 800; font-size: 9px; }
-.examLine { margin: 4px 8px 0; font-size: 10.5px; color: #08554a; font-weight: 700; line-height: 1.4; }
+.examLine { margin: 2px 8px 0; font-size: 10.5px; color: #08554a; font-weight: 700; line-height: 1.4; }
+.progressLine { margin: 3px 8px 0; font-size: 11px; font-weight: 800; color: #3d315c; line-height: 1.35; letter-spacing: -0.02em; }
+.progressPending { color: #8a5a10; }
 .sw { width: 72%; max-width: 18px; height: 9px; border-radius: 3px; display: block; }
 .swH2 { background: #a9d9c0; }
 .swH1 { background: #cdeadb; }
