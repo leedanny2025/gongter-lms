@@ -28,6 +28,7 @@ Module.prototype.require = function patched(id) {
 };
 
 const { mondayOf, shiftWeek, formatWeekRange, weekClassDays } = loadTs(path.join(__dirname, '../src/lib/weekly-schedule.ts'));
+const { weekGridColumns } = loadTs(path.join(__dirname, '../src/lib/monthly-progress-grid.ts'));
 
 assert.equal(mondayOf('2026-12-03'), '2026-11-30');
 assert.equal(shiftWeek('2026-11-30', 1), '2026-12-07');
@@ -65,4 +66,9 @@ assert.equal(christmas.holidayName, '성탄절');
 assert.equal(closed.cancelled, true);
 assert.equal(closed.students[0].state, 'holiday');
 
-console.log('weekly schedule: class days, absence, holiday passed');
+const weekTable = weekGridColumns('2026-11-30', [1, 3, 5], { '2026-12-02': { kind: 'closed' } }, [], [], '2026-12-03');
+assert.deepEqual(weekTable.columns.map(column => column.date), ['2026-11-30', '2026-12-02', '2026-12-04']);
+assert.equal(weekTable.columns[1].cancelled, true);
+assert.equal(weekTable.referenceDate, '2026-11-30');
+
+console.log('weekly schedule: class days, absence, holiday, week table passed');

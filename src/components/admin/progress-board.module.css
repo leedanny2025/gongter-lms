@@ -1,4 +1,5 @@
 .page{max-width:none;margin:0;display:grid;gap:14px;color:#1b1814}
+.page > div{min-width:0}
 .page .pageHead h1{font-size:21px;font-weight:800;letter-spacing:-.04em;margin:0;line-height:1.15}
 .page .pageHead p{margin:3px 0 0;font-size:12px;color:#6e6960;font-weight:500}
 .pageTabs{display:flex;gap:3px;margin-top:12px;padding:3px;background:#e4dfd6;border-radius:11px;width:fit-content;max-width:100%;overflow-x:auto}
