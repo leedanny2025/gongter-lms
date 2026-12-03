@@ -8,7 +8,6 @@ import { useStore } from '@/lib/store';
 import { isBookProgressSubmission, isCourseProgressRecord, studentProgressText, volumeForTime, type CourseProgressRecord } from '@/lib/course-progress-record';
 import { examsForStudent } from '@/lib/exam-schedule';
 import { mondayOf } from '@/lib/weekly-schedule';
-import WeeklySchedule from './WeeklySchedule';
 import { useSharedCalendar } from '@/lib/use-shared-calendar';
 import type { PlannedAbsence } from '@/lib/types';
 import { progressAtRecordDate, textbookDifference } from '@/lib/course-progress-overview';
@@ -242,7 +241,20 @@ function MonthlyProgressTable({ cards, data, approvedRecords, progressRecords, a
   return <>
     {rangeSwitch}
     {range === 'week' ? <div id="progress-range-panel" role="tabpanel" aria-labelledby="progress-range-week">
-      <WeeklySchedule monday={weekStart} today={currentDate} rows={rows} holidayDecisions={data.holidayDecisions} onWeekChange={setWeekStart} />
+      <MonthlyProgressGrid
+        month={weekStart.slice(0, 7)} today={currentDate} rows={rows} weekdays={scheduledDays} holidayDecisions={data.holidayDecisions}
+        extraDates={extraDates} makeupDates={makeupDates} onMonthChange={onMonthChange} onSelect={onSelect}
+        weekNav={{ monday: weekStart, onChange: setWeekStart }}
+        holidayOpen={holidayOpen} onToggleHoliday={() => setHolidayOpen(open => !open)}
+        holidayPanel={<>
+          {publicHolidays.length ? <HolidaySettings holidays={publicHolidays} cards={cards} decisions={data.holidayDecisions} onChange={onHolidayDecision} /> : <p>이 기간의 공휴일은 없습니다.</p>}
+          <form className={styles.closedHoliday} onSubmit={event => { event.preventDefault(); if (closedDate) { onHolidayDecision(closedDate, { kind: 'closed' }); setClosedDate(today()); } }}>
+            <label>학원 휴강 날짜<input type="date" value={closedDate} onChange={event => setClosedDate(event.target.value)} /></label>
+            <button type="submit">휴강으로 표시</button>
+          </form>
+        </>}
+        renderAbsenceTools={studentId => <AbsenceTools studentId={studentId} name={cards.find(card => card.id === studentId)?.name ?? ''} absences={absences.filter(item => item.studentId === studentId)} onAdd={onAddAbsence} onUpdate={onUpdateAbsence} />}
+      />
     </div> : <div id="progress-range-panel" role="tabpanel" aria-labelledby="progress-range-month">
     <MonthlyProgressGrid
     month={month} today={currentDate} rows={rows} weekdays={scheduledDays} holidayDecisions={data.holidayDecisions}

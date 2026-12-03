@@ -79,6 +79,43 @@ export function monthGridColumns(
   return { columns, referenceDate, pastLessons, remainingLessons };
 }
 
+// Class days inside one Monday–Sunday week. Holidays stay in the table as cancelled columns.
+export function weekGridColumns(
+  monday: string,
+  weekdays: number[],
+  holidayDecisions: Record<string, HolidayDecision>,
+  extraDates: string[],
+  makeupDates: string[],
+  today: string,
+) {
+  const end = addDay(monday, 6);
+  const extras = new Set(extraDates.filter(date => date >= monday && date <= end));
+  const makeups = new Set(makeupDates);
+  const columns: GridColumn[] = [];
+  for (let date = monday; date <= end; date = addDay(date)) {
+    const day = new Date(`${date}T12:00:00`).getDay();
+    if (!weekdays.includes(day) && !extras.has(date)) continue;
+    const holidayName = koreanHoliday(date);
+    columns.push({
+      date,
+      weekday: WEEKDAYS[day],
+      holidayName,
+      cancelled: holidayDecisions[date]?.kind === 'closed' || Boolean(holidayName && holidayDecisions[date]?.kind !== 'class'),
+      makeup: makeups.has(date),
+      inMonth: true,
+    });
+  }
+  const lessons = columns.filter(column => !column.cancelled).map(column => column.date);
+  const referenceDate = today < monday
+    ? ''
+    : today > end
+      ? lessons.at(-1) ?? ''
+      : [...lessons].reverse().find(date => date <= today) ?? '';
+  const pastLessons = referenceDate ? lessons.filter(date => date <= referenceDate).length : 0;
+  const remainingLessons = lessons.filter(date => referenceDate ? date > referenceDate : true).length;
+  return { columns, referenceDate, pastLessons, remainingLessons };
+}
+
 export function uncoveredHolidayYears(columns: GridColumn[]) {
   return [...new Set(columns.map(column => column.date.slice(0, 4)))].filter(year => !hasKoreanHolidayYear(year));
 }

@@ -9,7 +9,7 @@
 .currentGrid span{font-size:12px;font-weight:700;color:#475569}
 .currentGrid strong{font-size:17px;overflow-wrap:anywhere}
 .pendingBook{color:#92400e}
-.progressMatch{margin:12px 0 0;background:#eef2ff;color:#312e81;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:800}
+.hero .progressMatch{position:relative;z-index:1;margin:12px 0 0;background:#fff;color:#1e1b4b;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:800;line-height:1.4}
 .panel{background:#fff;border:1px solid #e2e8f0}
 .formIntro h2,.historyTitle{font-size:20px;margin:0 0 5px;letter-spacing:-.02em}
 .formIntro p{font-size:14px;color:#64748b;margin:0 0 18px}
