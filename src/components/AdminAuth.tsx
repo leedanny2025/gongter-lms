@@ -1,68 +1,64 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ShieldCheck, KeyRound, Eye, EyeOff } from 'lucide-react';
-
-const ADMIN_PIN = '8552';
-const SESSION_KEY = 'admin_auth_v2';
+import { ShieldCheck, Eye, EyeOff } from 'lucide-react';
 
 export function useAdminAuth() {
   const [authed, setAuthed] = useState(false);
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    // 초기화: sessionStorage에서 인증 상태 읽기
-    const stored = sessionStorage.getItem(SESSION_KEY);
-    const isAuthed = stored === 'authenticated_8552';
-    setAuthed(isAuthed);
-    setChecked(true);
+    fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' })
+      .then(res => res.json())
+      .then(body => { setAuthed(body?.role === 'admin'); setChecked(true); })
+      .catch(() => setChecked(true));
   }, []);
 
-  const login = (pin: string): boolean => {
-    // PIN 길이 확인
-    if (!pin || typeof pin !== 'string' || pin.length !== 4) {
-      return false;
+  const login = async (pin: string): Promise<true | false | 'config'> => {
+    if (!pin || pin.length < 4) return false;
+    const res = await fetch('/api/auth/admin', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin }),
+    });
+    if (res.ok) {
+      setAuthed(true);
+      return true;
     }
-
-    // PIN 값 확인 (반드시 '8552'여야 함)
-    if (pin !== '8552') {
-      return false;
-    }
-
-    // 로그인 성공
-    sessionStorage.setItem(SESSION_KEY, 'authenticated_8552');
-    setAuthed(true);
-    return true;
+    const body = await res.json().catch(() => null) as { error?: string } | null;
+    if (body?.error === 'admin_pin_not_configured' || body?.error === 'session_not_configured') return 'config';
+    return false;
   };
 
   const logout = () => {
-    sessionStorage.removeItem(SESSION_KEY);
-    setAuthed(false);
+    fetch('/api/auth/session', { method: 'POST', credentials: 'same-origin' })
+      .finally(() => setAuthed(false));
   };
 
   return { authed, checked, login, logout };
 }
 
-export default function AdminAuthScreen({ onAuth }: { onAuth: (pin: string) => boolean }) {
+export default function AdminAuthScreen({ onAuth }: { onAuth: (pin: string) => boolean | 'config' | Promise<boolean | 'config'> }) {
   const [password, setPassword] = useState('');
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'bad' | 'config' | null>(null);
   const [shake, setShake] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!password || password.length === 0) {
-      setError(true);
+      setError('bad');
       setShake(true);
-      setTimeout(() => { setShake(false); setError(false); }, 600);
+      setTimeout(() => { setShake(false); setError(null); }, 600);
       return;
     }
-    const result = onAuth(password);
-    if (result) {
+    const result = await onAuth(password);
+    if (result === true) {
       setPassword('');
     } else {
-      setError(true);
+      setError(result === 'config' ? 'config' : 'bad');
       setShake(true);
-      setTimeout(() => { setShake(false); setPassword(''); setError(false); }, 600);
+      setTimeout(() => { setShake(false); setPassword(''); setError(null); }, result === 'config' ? 2500 : 600);
     }
   };
 
@@ -91,7 +87,7 @@ export default function AdminAuthScreen({ onAuth }: { onAuth: (pin: string) => b
             value={password}
             onChange={e => {
               setPassword(e.target.value);
-              setError(false);
+              setError(null);
             }}
             onKeyPress={handleKeyPress}
             placeholder="암호 입력"
@@ -147,7 +143,7 @@ export default function AdminAuthScreen({ onAuth }: { onAuth: (pin: string) => b
           로그인
         </button>
 
-        {error && <p style={{ color: '#ef4444', fontSize: 13, margin: 0, fontWeight: 600 }}>암호가 틀렸습니다</p>}
+        {error && <p style={{ color: '#ef4444', fontSize: 13, margin: 0, fontWeight: 600 }}>{error === 'config' ? '서버에 ADMIN_PIN 과 LMS_SESSION_SECRET 을 먼저 설정하세요' : '암호가 틀렸습니다'}</p>}
       </div>
       <style>{`
         @keyframes shake {

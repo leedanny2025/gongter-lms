@@ -1,40 +1,59 @@
 'use client';
 
 import { getWeekKey } from '@/lib/utils';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useStore } from '@/lib/store';
 import { GraduationCap, Search, ChevronRight, KeyRound, X } from 'lucide-react';
 
 type Step = 'search' | 'pin';
+type DirectoryStudent = { id: string; name: string; grade: string; classGroup: string };
 
-export default function StudentLoginPage() {
-  const { state } = useStore();
+function StudentLoginPage() {
+  const { refresh } = useStore();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [step, setStep] = useState<Step>('search');
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<typeof state.students[0] | null>(null);
+  const [results, setResults] = useState<DirectoryStudent[]>([]);
+  const filtered = query.trim() ? results : [];
+  const [selected, setSelected] = useState<DirectoryStudent | null>(null);
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
+  const [errorText, setErrorText] = useState('비밀번호가 틀렸습니다 😢');
   const [shake, setShake] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const CHOSUNG = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
-  const getChosung = (str: string) => str.split('').map(ch => {
-    const code = ch.charCodeAt(0) - 0xAC00;
-    return (code >= 0 && code <= 11171) ? CHOSUNG[Math.floor(code / 28 / 21)] : ch;
-  }).join('');
-  const matchName = (name: string, q: string) => {
-    if (name.includes(q)) return true;
-    if ([...q].every(ch => CHOSUNG.includes(ch))) return getChosung(name).includes(q);
-    return false;
-  };
+  useEffect(() => {
+    const id = searchParams.get('id');
+    if (!id) return;
+    let cancelled = false;
+    fetch(`/api/students/directory?id=${encodeURIComponent(id)}`, { cache: 'no-store' })
+      .then(res => res.json())
+      .then(body => {
+        if (cancelled || !body?.student) return;
+        setSelected(body.student);
+        setStep('pin');
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [searchParams]);
 
-  const filtered = !query.trim() ? [] : state.students.filter(s =>
-    matchName(s.name, query.trim())
-  );
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      fetch(`/api/students/directory?q=${encodeURIComponent(q)}`, { cache: 'no-store' })
+        .then(res => res.json())
+        .then(body => { if (!cancelled) setResults(Array.isArray(body?.students) ? body.students : []); })
+        .catch(() => { if (!cancelled) setResults([]); });
+    }, 150);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [query]);
 
-  const selectStudent = (s: typeof state.students[0]) => {
+  const selectStudent = (s: DirectoryStudent) => {
     setSelected(s);
     setPin('');
     setError(false);
@@ -42,6 +61,7 @@ export default function StudentLoginPage() {
   };
 
   const handlePad = (digit: string) => {
+    if (busy) return;
     const next = (pin + digit).slice(0, 4);
     setPin(next);
     setError(false);
@@ -50,17 +70,35 @@ export default function StudentLoginPage() {
     }
   };
 
-  const tryLogin = (inputPin: string) => {
-    if (!selected) return;
-    const correctPin = selected.pin || '1111';
-    if (inputPin === correctPin) {
-      sessionStorage.removeItem(`weekly-notice:${selected.id}:${getWeekKey()}`);
-      router.push(`/student/${selected.id}`);
-    } else {
-      setError(true);
-      setShake(true);
-      setTimeout(() => { setShake(false); setPin(''); setError(false); }, 600);
-    }
+  const tryLogin = async (inputPin: string) => {
+    if (!selected || busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch('/api/auth/student', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentId: selected.id, pin: inputPin }),
+      });
+      if (res.ok) {
+        sessionStorage.removeItem(`weekly-notice:${selected.id}:${getWeekKey()}`);
+        await refresh();
+        router.push(`/student/${selected.id}`);
+        return;
+      }
+      const body = await res.json().catch(() => null) as { error?: string } | null;
+      if (body?.error === 'session_not_configured' || body?.error === 'database_not_configured') {
+        setBusy(false);
+        setErrorText('서버 환경변수가 아직 설정되지 않았습니다');
+        setError(true);
+        return;
+      }
+      setErrorText(body?.error === 'rate_limited' ? '너무 많이 시도했습니다. 잠시 후 다시 시도하세요' : '비밀번호가 틀렸습니다 😢');
+    } catch {}
+    setBusy(false);
+    setError(true);
+    setShake(true);
+    setTimeout(() => { setShake(false); setPin(''); setError(false); }, 600);
   };
 
   const backspace = () => setPin(p => p.slice(0, -1));
@@ -97,13 +135,13 @@ export default function StudentLoginPage() {
               <Search size={16} color="#94a3b8" style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
               <input
                 value={query}
-                onChange={e => setQuery(e.target.value)}
+                onChange={e => { setQuery(e.target.value); setResults([]); }}
                 placeholder="이름 검색..."
                 style={{ paddingLeft: 38, fontSize: 15 }}
                 autoFocus
               />
               {query && (
-                <button onClick={() => setQuery('')} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', padding: 2 }}>
+                <button onClick={() => { setQuery(''); setResults([]); }} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', padding: 2 }}>
                   <X size={15} color="#94a3b8" />
                 </button>
               )}
@@ -204,7 +242,7 @@ export default function StudentLoginPage() {
 
             {error && (
               <p style={{ textAlign: 'center', color: '#ef4444', fontSize: 13, fontWeight: 600, marginTop: 14 }}>
-                비밀번호가 틀렸습니다 😢
+                {errorText}
               </p>
             )}
 
@@ -227,5 +265,13 @@ export default function StudentLoginPage() {
         }
       `}</style>
     </div>
+  );
+}
+
+export default function StudentLogin() {
+  return (
+    <Suspense>
+      <StudentLoginPage />
+    </Suspense>
   );
 }

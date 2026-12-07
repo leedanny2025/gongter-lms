@@ -2,17 +2,16 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useStore } from '@/lib/store';
+import { KioskStudent, lookupKioskStudents } from '@/lib/kiosk-client';
 import { GraduationCap, LogIn, LogOut, BookOpen } from 'lucide-react';
 
 function ScanContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { state, refresh } = useStore();
   const idParam = searchParams.get('id');
 
-  const [student, setStudent] = useState<typeof state.students[0] | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [student, setStudent] = useState<KioskStudent | null>(null);
+  const [loading, setLoading] = useState(Boolean(idParam));
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -21,15 +20,15 @@ function ScanContent() {
   }, []);
 
   useEffect(() => {
-    if (!idParam) { setLoading(false); return; }
-    if (state.students.length === 0) {
-      refresh().then(() => setLoading(false));
-      return;
-    }
-    const found = state.students.find(s => s.id === idParam);
-    setStudent(found ?? null);
-    setLoading(false);
-  }, [idParam, state.students]);
+    if (!idParam) return;
+    let cancelled = false;
+    lookupKioskStudents({ id: idParam }).then(list => {
+      if (cancelled) return;
+      setStudent(list[0] ?? null);
+      setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [idParam]);
 
   const timeStr = now.toTimeString().slice(0, 5);
   const dateStr = now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
@@ -92,7 +91,7 @@ function ScanContent() {
       desc: '숙제·시험·출석 확인',
       bg: 'linear-gradient(135deg, #6366f1, #4f46e5)',
       shadow: '0 8px 24px rgba(99,102,241,0.35)',
-      onClick: () => router.push(`/student/${student.id}`),
+      onClick: () => router.push(`/student?id=${student.id}`),
     },
   ];
 

@@ -330,7 +330,19 @@ function applyFirebaseData(data: Record<string, unknown>, dispatch: React.Dispat
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, rawDispatch] = useReducer(reducer, initialData);
+  const [state, rawDispatch] = useReducer(reducer, {
+    ...initialData,
+    students: [],
+    attendanceRecords: [],
+    dayHomeworks: [],
+    testRecords: [],
+    attitudeRecords: [],
+    makeupRequests: [],
+    reports: [],
+    purchases: [],
+    awardRecords: [],
+    shopItems: [],
+  });
   const [ready, setReady] = useState(false);
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -424,6 +436,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       case 'ADD_MAKEUP':
       case 'UPDATE_MAKEUP':
         fbSet(`lms/makeup/${action.payload.id}`, action.payload); break;
+      case 'DELETE_MAKEUP':
+        fbDelete(`lms/makeup/${action.payload}`); break;
       case 'WEEK_RESET':
         // Progress is scoped by the current learning week; never erase historical data.
         break;
@@ -476,77 +490,37 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   }, []);
 
-  const loadCol = useCallback(async (_col: ColName) => {
-    try {
-      const d = await fbGet('lms');
-      if (d && typeof d === 'object') applyFirebaseData(d as Record<string, unknown>, rawDispatch);
-    } catch {}
+  const LOCAL_GRACE = 5000;
+  const pull = useCallback(async (force: boolean) => {
+    const sessionRes = await fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' });
+    const session = await sessionRes.json().catch(() => null) as { role?: string } | null;
+    if (!session?.role) {
+      rawDispatch({ type: '_SET', payload: {
+        students: [], attendanceRecords: [], dayHomeworks: [], testRecords: [],
+        attitudeRecords: [], makeupRequests: [], reports: [], purchases: [], awardRecords: [], shopItems: [],
+      } });
+      return;
+    }
+    const data = await fbGet('lms');
+    if (!force && Date.now() - lastLocalActionRef.current < LOCAL_GRACE) return;
+    if (data && typeof data === 'object') applyFirebaseData(data as Record<string, unknown>, rawDispatch);
   }, []);
+
+  const loadCol = useCallback(async (_col: ColName) => {
+    try { await pull(true); } catch {}
+  }, [pull]);
 
   const refresh = useCallback(async () => {
-    try {
-      const data = await fbGet('lms');
-      if (data && typeof data === 'object') applyFirebaseData(data as Record<string, unknown>, rawDispatch);
-    } catch {}
-  }, []);
+    try { await pull(true); } catch {}
+  }, [pull]);
 
-  // Firebase SSE 실시간 스트리밍
   useEffect(() => {
-    const FB_URL = 'https://gongteo--lms-default-rtdb.firebaseio.com';
-    const LOCAL_GRACE = 5000;
-    let es: EventSource | null = null;
-    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-    let fallbackInterval: ReturnType<typeof setInterval> | null = null;
-
-    const applyData = (data: unknown, isInitial = false) => {
-      if (!isInitial && Date.now() - lastLocalActionRef.current < LOCAL_GRACE) return;
-      if (data && typeof data === 'object') {
-        applyFirebaseData(data as Record<string, unknown>, rawDispatch);
-      }
-      setReady(true);
-    };
-
-    const reload = () => fbGet('lms').then(d => applyData(d)).catch(() => {});
-
-    const connect = () => {
-      if (es) { es.close(); es = null; }
-      try {
-        es = new EventSource(`${FB_URL}/lms.json`);
-        es.addEventListener('put', (e: MessageEvent) => {
-          try {
-            const { path, data } = JSON.parse(e.data) as { path: string; data: unknown };
-            if (path === '/') {
-              // Use Firebase data as fallback when Supabase returned nothing
-              const isEmpty = stateRef.current.students.length === 0 && stateRef.current.testRecords.length === 0;
-              if (isEmpty) applyData(data, true);
-            } else {
-              reload();
-            }
-          } catch {}
-        });
-        es.addEventListener('patch', reload);
-        es.onerror = () => {
-          es?.close(); es = null;
-          if (!reconnectTimer) reconnectTimer = setTimeout(() => { reconnectTimer = null; connect(); }, 2000);
-          if (!fallbackInterval) fallbackInterval = setInterval(reload, 15000);
-        };
-        es.addEventListener('open', () => {
-          if (fallbackInterval) { clearInterval(fallbackInterval); fallbackInterval = null; }
-        });
-      } catch {
-        if (!fallbackInterval) fallbackInterval = setInterval(reload, 15000);
-      }
-    };
-
-    // connect() must run after fbGet so SSE doesn't get overwritten by stale Supabase response
-    fbGet('lms').then(d => { applyData(d, true); connect(); }).catch(() => { setReady(true); connect(); });
-
-    return () => {
-      es?.close();
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      if (fallbackInterval) clearInterval(fallbackInterval);
-    };
-  }, []);
+    let cancelled = false;
+    const run = (force: boolean) => pull(force).catch(() => {}).finally(() => { if (!cancelled) setReady(true); });
+    run(true);
+    const timer = setInterval(() => { if (!cancelled) void run(false); }, 8000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [pull]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;

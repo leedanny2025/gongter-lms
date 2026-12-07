@@ -21,8 +21,7 @@ const navItems = [
   { href: '/admin/settings',   label: '설정',     icon: Settings },
 ];
 
-function Sidebar({ pathname }: { pathname: string }) {
-  const { logout } = useAdminAuth();
+function Sidebar({ pathname, onLogout }: { pathname: string; onLogout: () => void }) {
   return (
     <aside style={{
       width: 200, minHeight: '100vh', background: '#1e293b',
@@ -56,7 +55,7 @@ function Sidebar({ pathname }: { pathname: string }) {
         })}
       </nav>
       <div style={{ padding: '12px 8px', borderTop: '1px solid #334155' }}>
-        <button onClick={logout} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', borderRadius: 8, fontSize: 13 }}>
+        <button onClick={onLogout} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', borderRadius: 8, fontSize: 13 }}>
           <LogOut size={15} /> 로그아웃
         </button>
       </div>
@@ -125,9 +124,16 @@ function UndoBar() {
 }
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { authed, checked, login } = useAdminAuth();
+  const { authed, checked, login, logout } = useAdminAuth();
+  const { refresh } = useStore();
   const pathname = usePathname();
   const [isMobile, setIsMobile] = useState(false);
+
+  const loginAndLoad = async (pin: string) => {
+    const ok = await login(pin);
+    if (ok) await refresh();
+    return ok;
+  };
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth <= 768);
@@ -137,11 +143,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, []);
 
   if (!checked) return null;
-  if (!authed) return <AdminAuthScreen onAuth={login} />;
+  if (!authed) return <AdminAuthScreen onAuth={loginAndLoad} />;
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh' }}>
-      {!isMobile && <Sidebar pathname={pathname} />}
+      {!isMobile && <Sidebar pathname={pathname} onLogout={logout} />}
       <main style={{
         flex: 1, minWidth: 0,
         padding: isMobile ? '16px 12px 90px' : '24px 28px',
