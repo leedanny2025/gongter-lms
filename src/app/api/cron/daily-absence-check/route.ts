@@ -1,19 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { localDateStr } from '@/lib/utils';
+import { rtdbDelete, rtdbGet, rtdbPut } from '@/lib/server/rtdb';
 
-const FB_URL = 'https://gongteo--lms-default-rtdb.firebaseio.com';
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 async function fbRead(path: string) {
-  const res = await fetch(`${FB_URL}/${path}.json`, { cache: 'no-store' });
-  return res.json();
+  return rtdbGet(path);
 }
 
 async function fbWrite(path: string, data: unknown) {
-  await fetch(`${FB_URL}/${path}.json`, {
-    method: data === null ? 'DELETE' : 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: data === null ? undefined : JSON.stringify(data),
-  });
+  if (data === null) await rtdbDelete(path);
+  else await rtdbPut(path, data);
 }
 
 export async function GET(req: NextRequest) {

@@ -2,32 +2,26 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useStore } from '@/lib/store';
+import { KioskStudent, lookupKioskStudents, submitKioskAttendance } from '@/lib/kiosk-client';
 import { GraduationCap, CheckCircle, Clock, UserCheck } from 'lucide-react';
-
-function localDateStr(d: Date) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
 
 function localTimeStr(d: Date) {
   return d.toTimeString().slice(0, 5);
 }
 
 function CheckInContent() {
-  const { state, dispatch, refresh } = useStore();
   const searchParams = useSearchParams();
   const idParam = searchParams.get('id');
 
   const [step, setStep] = useState<'enter' | 'pick' | 'confirm' | 'done'>('enter');
   const [nameInput, setNameInput] = useState('');
   const [notFound, setNotFound] = useState(false);
-  const [selectedStudent, setSelectedStudent] = useState<typeof state.students[0] | null>(null);
+  const [matches, setMatches] = useState<KioskStudent[]>([]);
+  const [selectedStudent, setSelectedStudent] = useState<KioskStudent | null>(null);
   const [now, setNow] = useState(new Date());
   const [checkType, setCheckType] = useState<'checkin' | 'checkout'>('checkin');
   const [registeredTime, setRegisteredTime] = useState('');
+  const [serverLate, setServerLate] = useState<boolean | null>(null);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -36,15 +30,15 @@ function CheckInContent() {
 
   useEffect(() => {
     if (!idParam) return;
-    if (state.students.length === 0) { refresh(); return; }
-    const student = state.students.find(s => s.id === idParam);
-    if (student && step === 'enter') {
-      setSelectedStudent(student);
-      setStep('confirm');
-    }
-  }, [idParam, state.students]);
+    let cancelled = false;
+    lookupKioskStudents({ id: idParam }).then(list => {
+      if (cancelled || !list[0]) return;
+      setSelectedStudent(current => current ?? list[0]);
+      setStep(current => current === 'enter' ? 'confirm' : current);
+    });
+    return () => { cancelled = true; };
+  }, [idParam]);
 
-  const todayStr = localDateStr(now);
   const timeStr = localTimeStr(now);
   const currentDayKey = ['sun','mon','tue','wed','thu','fri','sat'][now.getDay()];
   const schedTime = selectedStudent
@@ -52,19 +46,18 @@ function CheckInContent() {
     : '';
   const isLate = schedTime ? timeStr > schedTime : false;
 
-  const alreadyChecked = selectedStudent
-    ? state.attendanceRecords.find(a => a.studentId === selectedStudent.id && a.date === todayStr)
-    : null;
+  const alreadyChecked = selectedStudent?.todayAttendance ?? null;
 
-  const submitName = () => {
+  const submitName = async () => {
     const trimmed = nameInput.trim();
     if (!trimmed) return;
-    const matches = state.students.filter(s => s.name === trimmed);
-    if (matches.length === 1) {
-      setSelectedStudent(matches[0]);
+    const list = await lookupKioskStudents({ name: trimmed });
+    setMatches(list);
+    if (list.length === 1) {
+      setSelectedStudent(list[0]);
       setStep('confirm');
       setNotFound(false);
-    } else if (matches.length > 1) {
+    } else if (list.length > 1) {
       setStep('pick');
       setNotFound(false);
     } else {
@@ -72,59 +65,17 @@ function CheckInContent() {
     }
   };
 
-  const confirmCheckIn = () => {
+  const confirmCheckIn = async () => {
     if (!selectedStudent) return;
-    const actual = new Date();
-    const actualDate = localDateStr(actual);
-    const actualTime = localTimeStr(actual);
-
-    if (checkType === 'checkin') {
-      if (alreadyChecked) return;
-      const actualDayKey = ['sun','mon','tue','wed','thu','fri','sat'][actual.getDay()];
-      const actualSchedTime = selectedStudent.scheduleTimes?.[actualDayKey] || selectedStudent.scheduleTime || '';
-      const actualLate = actualSchedTime ? actualTime > actualSchedTime : false;
-      dispatch({
-        type: 'ADD_ATTENDANCE',
-        payload: {
-          id: `a${Date.now()}`,
-          studentId: selectedStudent.id,
-          studentName: selectedStudent.name,
-          classGroup: selectedStudent.classGroup,
-          date: actualDate,
-          checkInTime: actualTime,
-          status: actualLate ? 'late' : 'present',
-        },
-      });
-    } else {
-      // checkout
-      if (alreadyChecked) {
-        // 입실이 있으면 UPDATE
-        dispatch({
-          type: 'UPDATE_ATTENDANCE',
-          payload: {
-            ...alreadyChecked,
-            checkOutTime: actualTime,
-          },
-        });
-      } else {
-        // 입실이 없으면 새로 ADD (퇴실만)
-        dispatch({
-          type: 'ADD_ATTENDANCE',
-          payload: {
-            id: `a${Date.now()}`,
-            studentId: selectedStudent.id,
-            studentName: selectedStudent.name,
-            classGroup: selectedStudent.classGroup,
-            date: actualDate,
-            checkInTime: '',
-            checkOutTime: actualTime,
-            status: 'present',
-          },
-        });
-      }
+    if (checkType === 'checkin' && alreadyChecked) return;
+    try {
+      const result = await submitKioskAttendance(selectedStudent.id, checkType);
+      setServerLate(result.status === 'late');
+      setRegisteredTime(result.time);
+      setStep('done');
+    } catch {
+      setNotFound(true);
     }
-    setRegisteredTime(actualTime);
-    setStep('done');
   };
 
   const reset = () => {
@@ -134,9 +85,10 @@ function CheckInContent() {
     setNotFound(false);
     setCheckType('checkin');
     setRegisteredTime('');
+    setServerLate(null);
   };
 
-  const matches = state.students.filter(s => s.name === nameInput.trim());
+  const lateNow = serverLate ?? isLate;
 
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', padding: '24px 16px' }}>
@@ -181,7 +133,7 @@ function CheckInContent() {
                   등록되지 않은 이름입니다.
                 </p>
                 <button
-                  onClick={async () => { await refresh(); submitName(); }}
+                  onClick={() => { void submitName(); }}
                   style={{ fontSize: 12, color: '#6366f1', background: '#eff0ff', border: 'none', borderRadius: 8, padding: '6px 14px', cursor: 'pointer', fontWeight: 600 }}
                 >
                   🔄 데이터 새로고침 후 재시도
@@ -317,25 +269,25 @@ function CheckInContent() {
           <div style={{ padding: '36px 20px', textAlign: 'center' }}>
             <div style={{
               width: 80, height: 80, borderRadius: '50%',
-              background: checkType === 'checkin' ? (isLate ? '#fef3c7' : '#d1fae5') : '#dbeafe',
+              background: checkType === 'checkin' ? (lateNow ? '#fef3c7' : '#d1fae5') : '#dbeafe',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               margin: '0 auto 16px', animation: 'fadeUp 0.3s ease'
             }}>
               {checkType === 'checkin' ? (
-                isLate ? <Clock size={40} color="#d97706" /> : <CheckCircle size={40} color="#16a34a" />
+                lateNow ? <Clock size={40} color="#d97706" /> : <CheckCircle size={40} color="#16a34a" />
               ) : (
                 <CheckCircle size={40} color="#0369a1" />
               )}
             </div>
             <div style={{ fontSize: 24, fontWeight: 900, marginBottom: 6 }}>
               {checkType === 'checkin'
-                ? (isLate ? '지각 처리 완료' : '입실 완료! ✓')
+                ? (lateNow ? '지각 처리 완료' : '입실 완료! ✓')
                 : '퇴실 완료! ✓'}
             </div>
             <div style={{ fontSize: 16, color: '#374151', marginBottom: 4 }}>{selectedStudent.name}</div>
             <div style={{
               fontSize: 20, fontWeight: 800,
-              color: checkType === 'checkin' ? (isLate ? '#d97706' : '#16a34a') : '#0369a1',
+              color: checkType === 'checkin' ? (lateNow ? '#d97706' : '#16a34a') : '#0369a1',
               marginBottom: 24
             }}>
               {registeredTime}

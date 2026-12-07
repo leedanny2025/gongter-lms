@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test --test-concurrency=1 --experimental-strip-types tests/rtdb-access.test.ts && node scripts/test-weekly-progress.cjs"
   },
   "dependencies": {
     "date-fns": "^4.1.0",

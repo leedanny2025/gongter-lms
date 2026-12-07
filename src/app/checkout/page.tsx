@@ -2,30 +2,24 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useStore } from '@/lib/store';
-import { GraduationCap, CheckCircle, LogOut, UserCheck } from 'lucide-react';
-
-function localDateStr(d: Date) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
+import { KioskStudent, lookupKioskStudents, submitKioskAttendance } from '@/lib/kiosk-client';
+import { GraduationCap, CheckCircle, LogOut } from 'lucide-react';
 
 function localTimeStr(d: Date) {
   return d.toTimeString().slice(0, 5);
 }
 
 function CheckOutContent() {
-  const { state, dispatch, refresh } = useStore();
   const searchParams = useSearchParams();
   const idParam = searchParams.get('id');
 
   const [step, setStep] = useState<'enter' | 'pick' | 'confirm' | 'done'>('enter');
   const [nameInput, setNameInput] = useState('');
   const [notFound, setNotFound] = useState(false);
-  const [selectedStudent, setSelectedStudent] = useState<typeof state.students[0] | null>(null);
+  const [matches, setMatches] = useState<KioskStudent[]>([]);
+  const [selectedStudent, setSelectedStudent] = useState<KioskStudent | null>(null);
   const [now, setNow] = useState(new Date());
+  const [registeredTime, setRegisteredTime] = useState('');
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -34,30 +28,28 @@ function CheckOutContent() {
 
   useEffect(() => {
     if (!idParam) return;
-    if (state.students.length === 0) { refresh(); return; }
-    const student = state.students.find(s => s.id === idParam);
-    if (student && step === 'enter') {
-      setSelectedStudent(student);
-      setStep('confirm');
-    }
-  }, [idParam, state.students]);
+    let cancelled = false;
+    lookupKioskStudents({ id: idParam }).then(list => {
+      if (cancelled || !list[0]) return;
+      setSelectedStudent(prev => prev ?? list[0]);
+      setStep(current => current === 'enter' ? 'confirm' : current);
+    });
+    return () => { cancelled = true; };
+  }, [idParam]);
 
-  const todayStr = localDateStr(now);
   const timeStr = localTimeStr(now);
+  const todayRecord = selectedStudent?.todayAttendance ?? null;
 
-  const todayRecord = selectedStudent
-    ? state.attendanceRecords.find(a => a.studentId === selectedStudent.id && a.date === todayStr)
-    : null;
-
-  const submitName = () => {
+  const submitName = async () => {
     const trimmed = nameInput.trim();
     if (!trimmed) return;
-    const matches = state.students.filter(s => s.name === trimmed);
-    if (matches.length === 1) {
-      setSelectedStudent(matches[0]);
+    const list = await lookupKioskStudents({ name: trimmed });
+    setMatches(list);
+    if (list.length === 1) {
+      setSelectedStudent(list[0]);
       setStep('confirm');
       setNotFound(false);
-    } else if (matches.length > 1) {
+    } else if (list.length > 1) {
       setStep('pick');
       setNotFound(false);
     } else {
@@ -65,15 +57,15 @@ function CheckOutContent() {
     }
   };
 
-  const confirmCheckOut = () => {
-    if (!selectedStudent || !todayRecord) return;
-    const actual = new Date();
-    const actualTime = localTimeStr(actual);
-    dispatch({
-      type: 'UPDATE_ATTENDANCE',
-      payload: { ...todayRecord, checkOutTime: actualTime },
-    });
-    setStep('done');
+  const confirmCheckOut = async () => {
+    if (!selectedStudent || !todayRecord || todayRecord.checkOutTime) return;
+    try {
+      const result = await submitKioskAttendance(selectedStudent.id, 'checkout');
+      setRegisteredTime(result.time);
+      setStep('done');
+    } catch {
+      setNotFound(true);
+    }
   };
 
   const reset = () => {
@@ -81,9 +73,8 @@ function CheckOutContent() {
     setNameInput('');
     setSelectedStudent(null);
     setNotFound(false);
+    setRegisteredTime('');
   };
-
-  const matches = state.students.filter(s => s.name === nameInput.trim());
 
   return (
     <div style={{
@@ -132,7 +123,7 @@ function CheckOutContent() {
                   등록되지 않은 이름입니다.
                 </p>
                 <button
-                  onClick={async () => { await refresh(); submitName(); }}
+                  onClick={() => { void submitName(); }}
                   style={{ fontSize: 12, color: '#f59e0b', background: '#fffbeb', border: 'none', borderRadius: 8, padding: '6px 14px', cursor: 'pointer', fontWeight: 600 }}
                 >
                   🔄 데이터 새로고침 후 재시도
@@ -239,10 +230,10 @@ function CheckOutContent() {
             </div>
             <div style={{ fontSize: 24, fontWeight: 900, marginBottom: 6 }}>퇴원 완료! 👋</div>
             <div style={{ fontSize: 16, color: '#374151', marginBottom: 4 }}>{selectedStudent.name}</div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: '#d97706', marginBottom: 8 }}>{timeStr}</div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: '#d97706', marginBottom: 8 }}>{registeredTime || timeStr}</div>
             {todayRecord && (
               <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 24 }}>
-                입실 {todayRecord.checkInTime} → 퇴실 {timeStr}
+                입실 {todayRecord.checkInTime} → 퇴실 {registeredTime || timeStr}
               </div>
             )}
             <button onClick={reset} style={{ padding: '12px 28px', borderRadius: 10, border: '1px solid #e2e8f0', background: 'white', cursor: 'pointer', fontWeight: 600 }}>
