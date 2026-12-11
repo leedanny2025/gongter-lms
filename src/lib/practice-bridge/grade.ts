@@ -1,7 +1,8 @@
 import type { QuizLesson } from './quiz';
 import { normalizeWrittenAnswer } from './quiz';
 
-type Submission = { id: string; startedAt: string; contentVersion: string; answers: { questionId: string; selected: string[] }[] };
+type Difficulty = 'easy' | 'standard' | 'challenge';
+type Submission = { id: string; startedAt: string; contentVersion: string; difficulties?: Difficulty[]; answers: { questionId: string; selected: string[] }[] };
 
 export function gradePracticeSubmission(value: unknown, now: Date, lesson: QuizLesson) {
   if (!value || typeof value !== 'object') throw new Error('답안 형식이 올바르지 않아요.');
@@ -11,17 +12,26 @@ export function gradePracticeSubmission(value: unknown, now: Date, lesson: QuizL
   const started = Date.parse(submission.startedAt);
   if (!Number.isFinite(started) || started > now.getTime() + 60_000 || now.getTime() - started > 2 * 60 * 60 * 1000) throw new Error('퀴즈 시간이 지났어요. 다시 시작해 주세요.');
   if (!Array.isArray(submission.answers) || submission.answers.length !== lesson.questions.length) throw new Error('15문제를 모두 풀어 주세요.');
+  if (submission.difficulties && (!Array.isArray(submission.difficulties)
+    || submission.difficulties.length !== Math.ceil(lesson.questions.length / 5)
+    || submission.difficulties.some(level => !['easy', 'standard', 'challenge'].includes(level))))
+    throw new Error('난이도 선택을 확인해 주세요.');
   const review = lesson.questions.map((question, index) => {
     const answer = submission.answers[index];
     if (!answer || answer.questionId !== question.id || !Array.isArray(answer.selected)) throw new Error('답안 순서를 확인해 주세요.');
     const selected = answer.selected;
+    const typedChallenge = submission.difficulties?.[Math.floor(index / 5)] === 'challenge' && question.type === 'vocabulary';
     if (question.type === 'write') {
       if (selected.length !== 1 || typeof selected[0] !== 'string' || !selected[0].trim() || selected[0].length > 500) throw new Error('문장 답안을 확인해 주세요.');
+    } else if (typedChallenge) {
+      if (selected.length !== 1 || typeof selected[0] !== 'string' || !selected[0].trim() || selected[0].length > 200)
+        throw new Error('직접 입력한 답을 확인해 주세요.');
     } else {
       const count = question.type === 'arrange' ? question.options.length : 1;
       if (selected.length !== count || new Set(selected).size !== selected.length || selected.some(item => typeof item !== 'string' || !question.options.includes(item))) throw new Error('답안을 확인해 주세요.');
     }
-    const correct = question.type === 'write' ? [question.answer[0], ...(question.acceptedAnswers || [])].some(value => normalizeWrittenAnswer(selected[0]) === normalizeWrittenAnswer(value)) :
+    const correct = question.type === 'write' ? [question.answer[0], ...(question.acceptedAnswers || [])].some(value => normalizeWrittenAnswer(selected[0]) === normalizeWrittenAnswer(value)) : typedChallenge
+      ? normalizeWrittenAnswer(selected[0]) === normalizeWrittenAnswer(question.answer[0]) :
       selected.length === question.answer.length && selected.every((item, answerIndex) => item === question.answer[answerIndex]);
     return { questionId: question.id, type: question.type, prompt: question.prompt, selected, expected: question.answer, correct, explanation: question.explanation };
   });
