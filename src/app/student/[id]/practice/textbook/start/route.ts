@@ -21,7 +21,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     await savePracticeLesson(lesson);
     const ticket = signTicket({ purpose: 'practice-launch', studentId: id, studentName: student.name, lessonVersion: lesson.version,
       expiresAt: Date.now() + 2 * 60 * 60 * 1000 });
-    const destination = new URL(process.env.QUIZ_SITE_URL || 'https://gongter-homework-site.vercel.app/');
+    const destination = new URL(`/student/${id}/practice/textbook/play`, request.url);
     destination.searchParams.set('ticket', ticket);
     const response = NextResponse.redirect(destination);
     response.headers.set('Referrer-Policy', 'no-referrer');
