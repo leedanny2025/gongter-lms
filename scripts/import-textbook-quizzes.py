@@ -16,6 +16,19 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "data" / "textbook-source"
 OUTPUT = ROOT / "src" / "lib" / "textbook-quiz-bank.json"
 
+# The regenerated GK005 workbook repeats the same wrong choice in these rows.
+# Keep the source workbook intact and repair only the published quiz choices.
+GK005_DISTRACTOR_2 = {
+    "Q-GK005-V1-T10-011": "There is a nice beds in my bedroom.",
+    "Q-GK005-V2-T13-011": "There are three rabbit.",
+    "Q-GK005-V2-T14-011": "Bear playing the violin.",
+    "Q-GK005-V2-T15-011": "Rabbit is play the flute.",
+    "Q-GK005-V2-T22-011": "I have science in 11:30.",
+    "Q-GK005-V3-T28-011": "There are lot of tall buildings.",
+    "Q-GK005-V3-T35-011": "Mountains is taller than trees.",
+    "Q-GK005-V3-T36-011": "My dad is the most tallest.",
+}
+
 
 def records(book, sheet_name):
     rows = book[sheet_name].iter_rows(values_only=True)
@@ -49,6 +62,8 @@ def main():
             prompt = clean(item["문제"])
             answer = clean(item["정답"])
             distractors = [clean(item["오답1"]), clean(item["오답2"])]
+            if identifier in GK005_DISTRACTOR_2:
+                distractors[1] = GK005_DISTRACTOR_2[identifier]
             if identifier in ids or not identifier or not prompt or not answer:
                 raise ValueError(f"Missing or duplicate question: {identifier}")
             if kind not in ("단어", "문장", "활용영작") or not 1 <= time <= 36:
@@ -56,7 +71,7 @@ def main():
             if any(distractors):
                 if len(set([answer, *distractors])) != 3 or not all(distractors):
                     raise ValueError(f"Invalid choices: {identifier}")
-            elif kind != "활용영작" and "문장 비교" not in clean(item["채점방식"]):
+            elif kind != "활용영작" and not any(method in clean(item["채점방식"]) for method in ("문장 비교", "문장 일치")):
                 raise ValueError(f"Missing choices: {identifier}")
             passage_id = clean(item["지문ID"])
             passage = passages.get(passage_id, "") if clean(item["지원상태"]) == "지문 연결 필요" else ""
