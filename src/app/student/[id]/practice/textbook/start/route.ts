@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readStudent, savePracticeLesson } from '@/lib/practice-bridge/database';
-import { buildTextbookLesson } from '@/lib/practice-bridge/textbook';
+import { buildTextbookLesson, textbookQuizCoverage } from '@/lib/practice-bridge/textbook';
+import { readTextbookDifficulties } from '@/lib/practice-bridge/textbook-settings';
 import { signTicket, STUDENT_SESSION_COOKIE, verifyTicket } from '@/lib/practice-bridge/auth';
 
 export const runtime = 'nodejs';
@@ -16,7 +17,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const courseId = query.get('courseId') || '';
     const timeRaw = query.get('time') || '';
     const time = /^\d{1,2}$/.test(timeRaw) ? Number(timeRaw) : NaN;
-    const lesson = buildTextbookLesson(courseId, time);
+    if (!textbookQuizCoverage()[courseId]?.includes(time))
+      return NextResponse.redirect(new URL(`/student/${id}/practice?textbookUnavailable=1`, request.url));
+    const difficulties = await readTextbookDifficulties(courseId);
+    const lesson = buildTextbookLesson(courseId, time, difficulties);
     if (!lesson) return NextResponse.redirect(new URL(`/student/${id}/practice?textbookUnavailable=1`, request.url));
     await savePracticeLesson(lesson);
     const ticket = signTicket({ purpose: 'practice-launch', studentId: id, studentName: student.name, lessonVersion: lesson.version,

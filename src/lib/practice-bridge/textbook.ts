@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import bank from '@/lib/textbook-quiz-bank.json';
 import type { QuizLesson, QuizQuestion } from './quiz';
+import { extraTextbookQuestions, sourceSkill } from './textbook-extra';
+import { DEFAULT_TEXTBOOK_DIFFICULTIES, type TextbookDifficulty } from './textbook-settings';
 
 type TextbookQuestion = {
   id: string;
@@ -37,7 +39,8 @@ export function textbookQuizCoverage() {
   return coverage;
 }
 
-export function buildTextbookLesson(courseId: string, textbookTime: number): QuizLesson | null {
+export function buildTextbookLesson(courseId: string, textbookTime: number,
+  stageDifficulties: TextbookDifficulty[] = DEFAULT_TEXTBOOK_DIFFICULTIES): QuizLesson | null {
   if (!/^(GK|GR)\d{3}$/.test(courseId) || !Number.isInteger(textbookTime) || textbookTime < 1 || textbookTime > 36) return null;
   const source = byLesson.get(`${courseId}:${textbookTime}`) || [];
   if (source.length !== 15) return null;
@@ -74,13 +77,14 @@ export function buildTextbookLesson(courseId: string, textbookTime: number): Qui
     return options;
   };
   const converted: QuizQuestion[] = ordered.map(item => {
+    const skill = sourceSkill(item);
     const prompt = item.passage
       ? `${courseId.startsWith('GR') ? 'Read the story and answer.' : '다음 이야기를 읽고 답하세요.'}\n\n${item.passage}\n\n${item.prompt}`
       : item.prompt;
     const explanation = [item.explanation, `출처: ${item.sourceFile} · ${item.sourcePage}`].filter(Boolean).join(' · ');
     if (item === cardQuestion) {
       const answer = cardWords(item);
-      return { id: item.id, type: 'arrange',
+      return { id: item.id, type: 'arrange', skill: 'structure',
         prompt: `다음 이야기를 읽고 답하세요.\n\n${item.passage}\n\n🧱 문장 카드 미션 · 주어와 동사를 먼저 찾고, 단어 카드를 눌러 교재 문장을 완성하세요.`,
         options: shuffledCards(answer, item.id), answer,
         explanation: `주어와 동사의 순서를 확인해요. ${answer.join(' ')} · ${explanation}` };
@@ -92,27 +96,29 @@ export function buildTextbookLesson(courseId: string, textbookTime: number): Qui
         const answerIndex = sentences.indexOf(item.answer);
         const start = answerIndex < 1 ? 0 : Math.min(answerIndex - 1, sentences.length - 3);
         const answer = sentences.slice(start, start + 3);
-        return { id: item.id, type: 'arrange',
+        return { id: item.id, type: 'arrange', skill: 'story',
           prompt: `Read the story.\n\n${item.passage}\n\n📚 Story sequence · Tap the three events in the order they happen.`,
           options: shuffledCards(answer, item.id), answer,
           explanation: `The story goes: ${answer.join(' → ')} · ${explanation}` };
       }
     }
     if (!item.distractors.length) {
-      return { id: item.id, type: 'write', prompt, options: [], answer: [item.answer],
+      return { id: item.id, type: 'write', skill, prompt, options: [], answer: [item.answer],
         acceptedAnswers: item.acceptedAnswers, explanation };
     }
     const choices = [item.answer, ...item.distractors];
     const offset = [...item.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 3;
-    return { id: item.id, type: 'vocabulary', prompt, options: [...choices.slice(offset), ...choices.slice(0, offset)],
+    return { id: item.id, type: 'vocabulary', skill, prompt, options: [...choices.slice(offset), ...choices.slice(0, offset)],
       answer: [item.answer], explanation };
   });
-  const version = `practice-${createHash('sha256').update(JSON.stringify({ courseId, textbookTime, converted })).digest('hex').slice(0, 20)}`;
+  const allQuestions = [...converted, ...extraTextbookQuestions(source, converted)];
+  const version = `practice-${createHash('sha256').update(JSON.stringify({ courseId, textbookTime, stageDifficulties, allQuestions })).digest('hex').slice(0, 20)}`;
   const isGR = courseId.startsWith('GR');
   return { course_id: courseId, lesson_id: `교재 TIME ${String(textbookTime).padStart(2, '0')}`,
     title: `${courseId} · 교재 TIME ${String(textbookTime).padStart(2, '0')} ${isGR ? '영영·스토리 미션' : '단어·문장 탐험'}`, version,
+    stageDifficulties: [...stageDifficulties],
     content_notice: isGR
       ? 'GR · 영어 뜻 찾기 → 이야기 속 어휘 → 문장 읽기 → 이야기 단서 찾기 → 영작 · 교재 TIME 기준'
       : 'GK · 쉬운 단어 → 이야기 속 단어 → 문장 만들기 → 주어·동사 찾기 → 이야기 이해 → 직접 쓰기 · 교재 TIME 기준',
-    vocabulary: [], sentences: [], questions: converted, audioFiles: {} };
+    vocabulary: [], sentences: [], questions: allQuestions, audioFiles: {} };
 }

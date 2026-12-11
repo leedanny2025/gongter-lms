@@ -36,7 +36,7 @@ export default function TextbookPracticeChooser({ studentId }: { studentId: stri
   return <section style={{ background: 'white', borderRadius: 20, padding: 22, boxShadow: '0 4px 16px #1e293b12' }}>
     <div style={{ fontSize: 12, fontWeight: 800, color: '#047857' }}>교재 TIME 기준</div>
     <h1 style={{ margin: '8px 0', fontSize: 22, color: '#1e293b' }}>공터 교재 연습 퀴즈</h1>
-    <p style={{ margin: '0 0 18px', color: '#64748b', fontSize: 14, lineHeight: 1.6 }}>GK는 단어·주어와 동사·이야기, GR은 영영 어휘·스토리 문제를 풀어요. 현재 문제은행이 완성된 교재 TIME만 시작할 수 있습니다.</p>
+    <p style={{ margin: '0 0 18px', color: '#64748b', fontSize: 14, lineHeight: 1.6 }}>교재 TIME마다 기본 20문제를 풀어요. GK는 단어·주어와 동사, GR은 영영 어휘·스토리 중심입니다. 네 단계 난이도는 관리자가 설정합니다.</p>
     {error ? <p role="status">{error}</p> : courses.length ? <>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
         <label style={{ display: 'grid', gap: 6, minWidth: 130, fontSize: 13, fontWeight: 700 }}>교재 과정

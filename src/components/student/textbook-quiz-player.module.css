@@ -32,6 +32,8 @@
 .tray { min-height: 86px; border: 2px dashed #a9c69f; border-radius: 16px; background: #f4faef; padding: 14px; align-items: center; }
 .tray > span { color: #62805e; }
 .cards button, .tray button { background: white; border: 1px solid #a4bfa0; border-bottom-width: 3px; border-radius: 11px; padding: 10px 14px; cursor: pointer; color: #183d35; }
+.cards button, .tray button { touch-action: none; }
+.touchGhost { position: fixed; z-index: 50; pointer-events: none; max-width: 70vw; transform: translate(-50%, -70%); border: 2px solid #5da454; border-radius: 11px; background: #fff; color: #183d35; box-shadow: 0 8px 25px #15382244; padding: 10px 14px; }
 .cards button:disabled { opacity: .4; cursor: default; }
 .storyCards { flex-direction: column; }
 .storyCards button { text-align: left; line-height: 1.5; }
@@ -48,7 +50,10 @@
 .score { font-size: 68px; font-weight: 900; color: #50a745; margin: 10px 0; }
 .score small { font-size: 25px; color: #72846c; }
 .review { border-top: 1px solid #dcebd7; margin-top: 28px; padding-top: 12px; }
+.skillSummary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 20px 0; }
+.skillSummary > div { display: flex; justify-content: space-between; gap: 8px; border-radius: 12px; background: #f0f7e8; padding: 12px; font-size: 14px; }
+.skillSummary span { font-weight: 900; color: #3b7833; }
 .review h2 { font-size: 20px; }
 .review > div { padding: 12px 0; border-bottom: 1px solid #e9efe7; }
 .review p { margin: 5px 0 0; color: #426239; }
-@media (max-width: 650px) { .levels { grid-template-columns: 1fr; } .levels button { min-height: 0; } .stats span { font-size: 12px; } }
+@media (max-width: 650px) { .levels, .skillSummary { grid-template-columns: 1fr; } .levels button { min-height: 0; } .stats span { font-size: 12px; } }
