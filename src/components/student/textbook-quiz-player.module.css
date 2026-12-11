@@ -57,3 +57,16 @@
 .review > div { padding: 12px 0; border-bottom: 1px solid #e9efe7; }
 .review p { margin: 5px 0 0; color: #426239; }
 @media (max-width: 650px) { .levels, .skillSummary { grid-template-columns: 1fr; } .levels button { min-height: 0; } .stats span { font-size: 12px; } }
+
+.story summary { cursor: pointer; font-weight: 800; }
+.match { margin: 20px 0 24px; }
+.match p { color: #536d61; margin-bottom: 10px; }
+.matchColumns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.matchColumns > div { display: grid; align-content: start; gap: 8px; min-width: 0; }
+.matchColumns button { text-align: left; min-height: 48px; overflow-wrap: anywhere; border: 2px solid #d5dfd2;
+  border-radius: 12px; background: #fff; color: #183d35; padding: 9px 12px; cursor: pointer; }
+.matchColumns button:disabled { cursor: default; }
+.matchColumns button[data-matched='true'] { background: #f0f7ec; }
+.matchColumns button[aria-pressed='true'] { border-color: #28785a; background: #e4f5ea; }
+.matchColumns small { display: block; margin-top: 3px; color: #285e46; }
+.explanation { white-space: pre-line; }

@@ -89,6 +89,7 @@ const { buildTextbookLesson, textbookQuizCoverage } = load('src/lib/practice-bri
 for (const [courseId, times] of Object.entries(textbookQuizCoverage())) {
   for (const time of times) {
     const textbook = buildTextbookLesson(courseId, time);
+    assert.ok(textbook, courseId + ' TIME ' + time);
     assert.equal(textbook.questions.length, 20);
     assert.equal(new Set(textbook.questions.map(question => question.id)).size, 20);
     assert.equal(textbook.questions.filter(question => question.id.startsWith('X-')).length, 5);
@@ -108,6 +109,11 @@ for (const [courseId, times] of Object.entries(textbookQuizCoverage())) {
     }
     for (const skill of courseId === 'GK005' ? ['vocabulary', 'structure'] : ['vocabulary', 'structure', 'story'])
       assert.ok(textbook.questions.some(question => question.skill === skill), `${courseId} TIME ${time} missing ${skill}`);
+    const match = textbook.questions.find(question => question.type === 'match');
+    assert.ok(match?.matchLabels.length >= 2 && match.matchLabels.length <= 3);
+    assert.equal(match.answer.length, match.matchLabels.length);
+    assert.deepEqual([...match.options].sort(), [...match.answer].sort());
+    assert.notDeepEqual(match.options, match.answer);
     const cardQuestions = textbook.questions.filter(question => question.type === 'arrange');
     assert.equal(cardQuestions.length, 2, `${courseId} TIME ${time} should have two card missions`);
     for (const cards of cardQuestions) {
@@ -126,10 +132,19 @@ const challengeAnswers = challengeLesson.questions.map(question => ({ questionId
 const challengeSubmission = { ...submission, contentVersion: challengeLesson.version,
   difficulties: challengeLesson.stageDifficulties, answers: challengeAnswers };
 assert.equal(gradePracticeSubmission(challengeSubmission, now, challengeLesson).score, 100);
-const typedIndex = challengeLesson.questions.findIndex((question, index) => index < 5 && question.type === 'vocabulary');
-assert.notEqual(typedIndex, -1);
-challengeAnswers[typedIndex].selected = ['잘 모르겠어요'];
+const choiceIndex = challengeLesson.questions.findIndex((question, index) => index < 5 && question.type === 'vocabulary');
+assert.notEqual(choiceIndex, -1);
+const choice = challengeLesson.questions[choiceIndex];
+assert.equal(choice.keepOptions, true);
+challengeAnswers[choiceIndex].selected = [choice.options.find(option => option !== choice.answer[0])];
 assert.equal(gradePracticeSubmission(challengeSubmission, now, challengeLesson).correctCount, 19);
+const matchIndex = challengeLesson.questions.findIndex(question => question.type === 'match');
+challengeAnswers[choiceIndex].selected = [...choice.answer];
+challengeAnswers[matchIndex].selected.reverse();
+assert.equal(gradePracticeSubmission(challengeSubmission, now, challengeLesson).correctCount, 19);
+challengeAnswers[matchIndex].selected[0] = challengeAnswers[matchIndex].selected[1];
+assert.throws(() => gradePracticeSubmission(challengeSubmission, now, challengeLesson), /답안을 확인/);
+challengeAnswers[matchIndex].selected = [...challengeLesson.questions[matchIndex].answer];
 assert.throws(() => gradePracticeSubmission({ ...challengeSubmission, difficulties: ['challenge'] }, now, challengeLesson));
 assert.throws(() => gradePracticeSubmission({ ...challengeSubmission, difficulties: ['easy', 'easy', 'standard', 'challenge'] }, now, challengeLesson));
 const settings = load('src/lib/practice-bridge/textbook-settings.ts');
