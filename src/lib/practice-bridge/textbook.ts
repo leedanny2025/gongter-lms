@@ -50,11 +50,54 @@ export function buildTextbookLesson(courseId: string, textbookTime: number): Qui
     return 2;
   };
   const ordered = [...source].sort((left, right) => stage(left) - stage(right));
+  const cardWords = (item: TextbookQuestion) => {
+    const words = item.answer.trim().split(/\s+/);
+    return item.kind === '활용영작' || item.kind === '문장'
+      ? words.length >= 3 && words.length <= 10 && /[.!?]$/.test(item.answer)
+        && new Set(words.map(word => word.toLocaleLowerCase())).size === words.length ? words : []
+      : [];
+  };
+  const isGK = courseId.startsWith('GK');
+  const cardQuestion = isGK
+    ? ordered.find(item => item.kind === '활용영작' && cardWords(item).length)
+      || ordered.find(item => item.kind === '문장' && cardWords(item).length)
+    : undefined;
+  const storyQuestion = !isGK ? ordered.find(item => item.prompt.startsWith('🔎 Story order')) : undefined;
+  const shuffledCards = (answer: string[], id: string) => {
+    const seed = createHash('sha256').update(id).digest();
+    const options = [...answer];
+    for (let index = options.length - 1; index > 0; index--) {
+      const swap = seed[index] % (index + 1);
+      [options[index], options[swap]] = [options[swap], options[index]];
+    }
+    if (options.every((word, index) => word === answer[index])) options.push(options.shift()!);
+    return options;
+  };
   const converted: QuizQuestion[] = ordered.map(item => {
     const prompt = item.passage
       ? `${courseId.startsWith('GR') ? 'Read the story and answer.' : '다음 이야기를 읽고 답하세요.'}\n\n${item.passage}\n\n${item.prompt}`
       : item.prompt;
     const explanation = [item.explanation, `출처: ${item.sourceFile} · ${item.sourcePage}`].filter(Boolean).join(' · ');
+    if (item === cardQuestion) {
+      const answer = cardWords(item);
+      return { id: item.id, type: 'arrange',
+        prompt: `다음 이야기를 읽고 답하세요.\n\n${item.passage}\n\n🧱 문장 카드 미션 · 주어와 동사를 먼저 찾고, 단어 카드를 눌러 교재 문장을 완성하세요.`,
+        options: shuffledCards(answer, item.id), answer,
+        explanation: `주어와 동사의 순서를 확인해요. ${answer.join(' ')} · ${explanation}` };
+    }
+    if (item === storyQuestion) {
+      const sentences = [...new Set(item.passage.replace(/\n/g, ' ').split(/(?<=[.!?])\s+/)
+        .map(sentence => sentence.trim()).filter(sentence => sentence.split(/\s+/).length >= 3 && sentence.length <= 170))];
+      if (sentences.length >= 3) {
+        const answerIndex = sentences.indexOf(item.answer);
+        const start = answerIndex < 1 ? 0 : Math.min(answerIndex - 1, sentences.length - 3);
+        const answer = sentences.slice(start, start + 3);
+        return { id: item.id, type: 'arrange',
+          prompt: `Read the story.\n\n${item.passage}\n\n📚 Story sequence · Tap the three events in the order they happen.`,
+          options: shuffledCards(answer, item.id), answer,
+          explanation: `The story goes: ${answer.join(' → ')} · ${explanation}` };
+      }
+    }
     if (!item.distractors.length) {
       return { id: item.id, type: 'write', prompt, options: [], answer: [item.answer],
         acceptedAnswers: item.acceptedAnswers, explanation };
