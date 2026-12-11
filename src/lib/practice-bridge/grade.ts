@@ -22,14 +22,14 @@ export function gradePracticeSubmission(value: unknown, now: Date, lesson: QuizL
     const answer = submission.answers[index];
     if (!answer || answer.questionId !== question.id || !Array.isArray(answer.selected)) throw new Error('답안 순서를 확인해 주세요.');
     const selected = answer.selected;
-    const typedChallenge = (lesson.stageDifficulties || submission.difficulties)?.[Math.floor(index / 5)] === 'challenge' && question.type === 'vocabulary';
+    const typedChallenge = (lesson.stageDifficulties || submission.difficulties)?.[Math.floor(index / 5)] === 'challenge' && question.type === 'vocabulary' && !question.keepOptions;
     if (question.type === 'write') {
       if (selected.length !== 1 || typeof selected[0] !== 'string' || !selected[0].trim() || selected[0].length > 500) throw new Error('문장 답안을 확인해 주세요.');
     } else if (typedChallenge) {
       if (selected.length !== 1 || typeof selected[0] !== 'string' || !selected[0].trim() || selected[0].length > 200)
         throw new Error('직접 입력한 답을 확인해 주세요.');
     } else {
-      const count = question.type === 'arrange' ? question.options.length : 1;
+      const count = question.type === 'match' ? question.matchLabels?.length : question.type === 'arrange' ? question.options.length : 1;
       if (selected.length !== count || new Set(selected).size !== selected.length || selected.some(item => typeof item !== 'string' || !question.options.includes(item))) throw new Error('답안을 확인해 주세요.');
     }
     const correct = question.type === 'write' ? [question.answer[0], ...(question.acceptedAnswers || [])].some(value => normalizeWrittenAnswer(selected[0]) === normalizeWrittenAnswer(value)) : typedChallenge
