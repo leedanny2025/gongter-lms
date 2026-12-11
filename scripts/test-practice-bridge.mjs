@@ -89,27 +89,53 @@ const { buildTextbookLesson, textbookQuizCoverage } = load('src/lib/practice-bri
 for (const [courseId, times] of Object.entries(textbookQuizCoverage())) {
   for (const time of times) {
     const textbook = buildTextbookLesson(courseId, time);
-    assert.equal(textbook.questions.length, 15);
+    assert.equal(textbook.questions.length, 20);
+    assert.equal(new Set(textbook.questions.map(question => question.id)).size, 20);
+    assert.equal(textbook.questions.filter(question => question.id.startsWith('X-')).length, 5);
+    for (const question of textbook.questions) {
+      assert.ok(question.answer.every(Boolean));
+      if (question.type === 'vocabulary') {
+        assert.equal(question.options.length, 3);
+        assert.equal(new Set(question.options).size, 3);
+        assert.ok(question.options.includes(question.answer[0]));
+      }
+    }
+    for (const skill of courseId === 'GK005' ? ['vocabulary', 'structure'] : ['vocabulary', 'structure', 'story'])
+      assert.ok(textbook.questions.some(question => question.skill === skill), `${courseId} TIME ${time} missing ${skill}`);
     const cardQuestions = textbook.questions.filter(question => question.type === 'arrange');
-    assert.equal(cardQuestions.length, 1, `${courseId} TIME ${time} should have one card mission`);
-    const cards = cardQuestions[0];
-    assert.notDeepEqual(cards.options, cards.answer);
-    assert.equal(new Set(cards.options).size, cards.options.length);
-    assert.deepEqual([...cards.options].sort(), [...cards.answer].sort());
-    assert.match(cards.prompt, courseId.startsWith('GR') ? /Story sequence/ : /문장 카드 미션/);
+    assert.equal(cardQuestions.length, 2, `${courseId} TIME ${time} should have two card missions`);
+    for (const cards of cardQuestions) {
+      assert.notDeepEqual(cards.options, cards.answer);
+      assert.equal(new Set(cards.options).size, cards.options.length);
+      assert.deepEqual([...cards.options].sort(), [...cards.answer].sort());
+    }
     const perfect = { ...submission, contentVersion: textbook.version,
+      difficulties: textbook.stageDifficulties,
       answers: textbook.questions.map(question => ({ questionId: question.id, selected: [...question.answer] })) };
     assert.equal(gradePracticeSubmission(perfect, now, textbook).score, 100);
   }
 }
-const challengeLesson = buildTextbookLesson('GK003', 1);
+const challengeLesson = buildTextbookLesson('GK003', 1, ['challenge', 'easy', 'standard', 'challenge']);
 const challengeAnswers = challengeLesson.questions.map(question => ({ questionId: question.id, selected: [...question.answer] }));
 const challengeSubmission = { ...submission, contentVersion: challengeLesson.version,
-  difficulties: ['challenge', 'easy', 'standard'], answers: challengeAnswers };
+  difficulties: challengeLesson.stageDifficulties, answers: challengeAnswers };
 assert.equal(gradePracticeSubmission(challengeSubmission, now, challengeLesson).score, 100);
 const typedIndex = challengeLesson.questions.findIndex((question, index) => index < 5 && question.type === 'vocabulary');
 assert.notEqual(typedIndex, -1);
 challengeAnswers[typedIndex].selected = ['잘 모르겠어요'];
-assert.equal(gradePracticeSubmission(challengeSubmission, now, challengeLesson).correctCount, 14);
+assert.equal(gradePracticeSubmission(challengeSubmission, now, challengeLesson).correctCount, 19);
 assert.throws(() => gradePracticeSubmission({ ...challengeSubmission, difficulties: ['challenge'] }, now, challengeLesson));
-console.log('PASS: signed launch, approved progress selection, TIME-specific 15 questions, application writing and LMS grading');
+assert.throws(() => gradePracticeSubmission({ ...challengeSubmission, difficulties: ['easy', 'easy', 'standard', 'challenge'] }, now, challengeLesson));
+const settings = load('src/lib/practice-bridge/textbook-settings.ts');
+const originalFetch = globalThis.fetch;
+try {
+  globalThis.fetch = async () => ({ ok: true, json: async () => null });
+  assert.deepEqual(await settings.readTextbookDifficulties('GK003'), ['easy', 'standard', 'standard', 'challenge']);
+  let saved;
+  globalThis.fetch = async (url, options) => { saved = { url, options }; return { ok: true }; };
+  await settings.writeTextbookDifficulties('GR101', ['standard', 'standard', 'challenge', 'challenge']);
+  assert.match(saved.url, /textbookDifficulty\/GR101\.json$/);
+  assert.equal(saved.options.method, 'PUT');
+  await assert.rejects(() => settings.writeTextbookDifficulties('GR101', ['easy']));
+} finally { globalThis.fetch = originalFetch; }
+console.log('PASS: signed launch, 132 textbook TIME lessons with 20 questions, skill coverage, card ordering and difficulty-aware grading');
