@@ -87,7 +87,7 @@ export interface TestRecord {
   quizDurationSeconds?: number;
   quizReview?: {
     questionId: string;
-    type: 'listen' | 'vocabulary' | 'arrange' | 'write';
+    type: import('./practice-bridge/quiz').QuizQuestionType;
     skill?: 'vocabulary' | 'structure' | 'story';
     prompt: string;
     selected: string[];
