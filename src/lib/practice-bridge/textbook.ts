@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import bank from '@/lib/textbook-quiz-bank.json';
 import type { QuizLesson, QuizQuestion } from './quiz';
-import { extraTextbookQuestions, sourceSkill } from './textbook-extra';
+import { conciseTextbookPrompt, extraTextbookQuestions, sourceSkill } from './textbook-extra';
 import { DEFAULT_TEXTBOOK_DIFFICULTIES, type TextbookDifficulty } from './textbook-settings';
 
 type TextbookQuestion = {
@@ -66,6 +66,9 @@ export function buildTextbookLesson(courseId: string, textbookTime: number,
       || ordered.find(item => item.kind === '문장' && cardWords(item).length)
     : undefined;
   const storyQuestion = !isGK ? ordered.find(item => item.prompt.startsWith('🔎 Story order')) : undefined;
+  const clozeQuestion = ordered.find(item => item !== storyQuestion && item !== cardQuestion
+    && item.distractors.length > 0 && /_{2,}/.test(item.prompt)
+    && item.answer.trim().split(/\s+/).length <= 3);
   const shuffledCards = (answer: string[], id: string) => {
     const seed = createHash('sha256').update(id).digest();
     const options = [...answer];
@@ -79,13 +82,13 @@ export function buildTextbookLesson(courseId: string, textbookTime: number,
   const converted: QuizQuestion[] = ordered.map(item => {
     const skill = sourceSkill(item);
     const prompt = item.passage
-      ? `${courseId.startsWith('GR') ? 'Read the story and answer.' : '다음 이야기를 읽고 답하세요.'}\n\n${item.passage}\n\n${item.prompt}`
-      : item.prompt;
+      ? `${courseId.startsWith('GR') ? 'Read the story.' : '이야기를 읽으세요.'}\n\n${item.passage}\n\n${conciseTextbookPrompt(item.prompt)}`
+      : conciseTextbookPrompt(item.prompt);
     const explanation = [item.explanation, `출처: ${item.sourceFile} · ${item.sourcePage}`].filter(Boolean).join(' · ');
     if (item === cardQuestion) {
       const answer = cardWords(item);
       return { id: item.id, type: 'arrange', skill: 'structure',
-        prompt: `다음 이야기를 읽고 답하세요.\n\n${item.passage}\n\n🧱 문장 카드 미션 · 주어와 동사를 먼저 찾고, 단어 카드를 눌러 교재 문장을 완성하세요.`,
+        prompt: '🧱 단어를 올바른 순서로 배열하세요.',
         options: shuffledCards(answer, item.id), answer,
         explanation: `주어와 동사의 순서를 확인해요. ${answer.join(' ')} · ${explanation}` };
     }
@@ -103,15 +106,37 @@ export function buildTextbookLesson(courseId: string, textbookTime: number,
       }
     }
     if (!item.distractors.length) {
-      return { id: item.id, type: 'write', skill, prompt, options: [], answer: [item.answer],
+      return { id: item.id, type: 'write', skill, answerMode: item.answer.split(/\s+/).length <= 4 ? 'short' : 'sentence', prompt, options: [], answer: [item.answer],
         acceptedAnswers: item.acceptedAnswers, explanation };
+    }
+    if (item === clozeQuestion) {
+      const blank = conciseTextbookPrompt(item.prompt).replace(/^(?:🔤|🧱|📖)\s*/, '');
+      return { id: item.id, type: 'write', skill, answerMode: 'short',
+        prompt: `✍️ 빈칸에 들어갈 말을 직접 쓰세요.\n${blank}`,
+        options: [], answer: [item.answer], acceptedAnswers: item.acceptedAnswers, explanation };
     }
     const choices = [item.answer, ...item.distractors];
     const offset = [...item.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 3;
     return { id: item.id, type: 'vocabulary', skill, prompt, options: [...choices.slice(offset), ...choices.slice(0, offset)],
       answer: [item.answer], explanation };
   });
-  const allQuestions = [...converted, ...extraTextbookQuestions(source, converted)];
+  const remaining = [...converted, ...extraTextbookQuestions(source, converted)];
+  const choices = remaining.filter(item => item.type === 'vocabulary');
+  const active = remaining.filter(item => item.type !== 'vocabulary');
+  const stages: QuizQuestion[][] = Array.from({ length: 4 }, () => []);
+  for (const [index, stageQuestions] of stages.entries()) {
+    stageQuestions.push(choices.shift()!);
+    const preferred = active.findIndex(item => item.type === (index % 2 === 0 ? 'arrange' : 'write'));
+    stageQuestions.push(active.splice(preferred < 0 ? 0 : preferred, 1)[0]);
+  }
+  while (choices.length || active.length) {
+    for (const stageQuestions of stages) {
+      if (stageQuestions.length === 5) continue;
+      const next = stageQuestions.length === 3 && active.length ? active.shift()! : choices.shift() || active.shift()!;
+      stageQuestions.push(next);
+    }
+  }
+  const allQuestions = stages.flat();
   const version = `practice-${createHash('sha256').update(JSON.stringify({ courseId, textbookTime, stageDifficulties, allQuestions })).digest('hex').slice(0, 20)}`;
   const isGR = courseId.startsWith('GR');
   return { course_id: courseId, lesson_id: `교재 TIME ${String(textbookTime).padStart(2, '0')}`,
