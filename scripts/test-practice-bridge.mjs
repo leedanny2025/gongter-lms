@@ -15,6 +15,7 @@ function load(file) {
   const mod = { exports: {} }; cache.set(file, mod);
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, resolveJsonModule: true } }).outputText;
   const req = name => {
+    if (name.startsWith('@/')) return load(path.resolve('src', name.slice(2)));
     if (!name.startsWith('.')) return requireModule(name);
     const base = path.resolve(path.dirname(file), name);
     const target = [base, `${base}.ts`, `${base}.json`].find(fs.existsSync);
@@ -84,4 +85,21 @@ assert.equal(other.questions.some(q=>q.id==='personal-1'),false);
 assert.equal(quiz.availableQuestionCount('GK004',4,{},studentOnly,'s1'),1);
 assert.equal(quiz.buildPracticeLesson('GK004',4,{},studentOnly,'s1'),null);
 assert.equal(quiz.buildPracticeLesson('GK004',5,bank,studentOnly,'s1'),null);
+const { buildTextbookLesson, textbookQuizCoverage } = load('src/lib/practice-bridge/textbook.ts');
+for (const [courseId, times] of Object.entries(textbookQuizCoverage())) {
+  for (const time of times) {
+    const textbook = buildTextbookLesson(courseId, time);
+    assert.equal(textbook.questions.length, 15);
+    const cardQuestions = textbook.questions.filter(question => question.type === 'arrange');
+    assert.equal(cardQuestions.length, 1, `${courseId} TIME ${time} should have one card mission`);
+    const cards = cardQuestions[0];
+    assert.notDeepEqual(cards.options, cards.answer);
+    assert.equal(new Set(cards.options).size, cards.options.length);
+    assert.deepEqual([...cards.options].sort(), [...cards.answer].sort());
+    assert.match(cards.prompt, courseId.startsWith('GR') ? /Story sequence/ : /문장 카드 미션/);
+    const perfect = { ...submission, contentVersion: textbook.version,
+      answers: textbook.questions.map(question => ({ questionId: question.id, selected: [...question.answer] })) };
+    assert.equal(gradePracticeSubmission(perfect, now, textbook).score, 100);
+  }
+}
 console.log('PASS: signed launch, approved progress selection, TIME-specific 15 questions, application writing and LMS grading');
