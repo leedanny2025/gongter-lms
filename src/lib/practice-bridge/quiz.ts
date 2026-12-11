@@ -16,7 +16,8 @@ export type PracticeQuestion = {
   createdAt: string;
 };
 export type QuizSkill = 'vocabulary' | 'structure' | 'story';
-export type QuizQuestion = { id: string; type: 'listen' | 'vocabulary' | 'arrange' | 'write'; skill?: QuizSkill; answerMode?: 'short' | 'sentence'; prompt: string; audio?: string; options: string[]; answer: string[]; acceptedAnswers?: string[]; explanation: string; vocabulary?: string[] };
+export type QuizQuestionType = 'listen' | 'vocabulary' | 'arrange' | 'write' | 'match';
+export type QuizQuestion = { id: string; type: QuizQuestionType; matchLabels?: string[]; keepOptions?: boolean; skill?: QuizSkill; answerMode?: 'short' | 'sentence'; prompt: string; audio?: string; options: string[]; answer: string[]; acceptedAnswers?: string[]; explanation: string; vocabulary?: string[] };
 export type QuizLesson = { course_id: string; lesson_id: string; title: string; version: string; content_notice: string; stageDifficulties?: import('./textbook-settings').TextbookDifficulty[]; vocabulary: { word: string; meaning: string }[]; sentences: { english: string; korean: string }[]; questions: QuizQuestion[]; audioFiles: Record<string, Record<string, string>> };
 export const legacyQuizLesson: QuizLesson = { course_id: bundled.courseId, lesson_id: bundled.lessonId, title: bundled.title, version: bundled.version, content_notice: '기존 연습 문제', vocabulary: [], sentences: [], questions: bundled.questions as QuizQuestion[], audioFiles: {} };
 const all = <T>(raw: unknown): T[] => Object.values((raw || {}) as Record<string, T>).filter(Boolean);
