@@ -15,11 +15,11 @@ export type PracticeQuestion = {
   explanation?: string;
   createdAt: string;
 };
-export type QuizQuestion = { id: string; type: 'listen' | 'vocabulary' | 'arrange' | 'write'; prompt: string; audio?: string; options: string[]; answer: string[]; explanation: string; vocabulary?: string[] };
+export type QuizQuestion = { id: string; type: 'listen' | 'vocabulary' | 'arrange' | 'write'; prompt: string; audio?: string; options: string[]; answer: string[]; acceptedAnswers?: string[]; explanation: string; vocabulary?: string[] };
 export type QuizLesson = { course_id: string; lesson_id: string; title: string; version: string; content_notice: string; vocabulary: { word: string; meaning: string }[]; sentences: { english: string; korean: string }[]; questions: QuizQuestion[]; audioFiles: Record<string, Record<string, string>> };
 export const legacyQuizLesson: QuizLesson = { course_id: bundled.courseId, lesson_id: bundled.lessonId, title: bundled.title, version: bundled.version, content_notice: '기존 연습 문제', vocabulary: [], sentences: [], questions: bundled.questions as QuizQuestion[], audioFiles: {} };
 const all = <T>(raw: unknown): T[] => Object.values((raw || {}) as Record<string, T>).filter(Boolean);
-export const normalizeWrittenAnswer = (value: string) => value.normalize('NFKC').trim().toLowerCase().replace(/[.!?]+$/g, '').replace(/\s+/g, ' ');
+export const normalizeWrittenAnswer = (value: string) => value.normalize('NFKC').trim().toLowerCase().replace(/[‘’]/g, "'").replace(/[.!?]+$/g, '').replace(/\s+/g, ' ');
 export const progressForPractice = (records: TestRecord[], studentId: string) => records
   .filter(record => record.studentId === studentId && record.kind === 'course-progress' && record.status === 'confirmed' && /^(GK|GR)\d{3}$/.test(record.courseId || '') && Number.isInteger(record.time) && Number(record.time) >= 1 && Number(record.time) <= 35)
   .sort((a, b) => (b.confirmedAt || b.submittedAt || b.date).localeCompare(a.confirmedAt || a.submittedAt || a.date))[0];
