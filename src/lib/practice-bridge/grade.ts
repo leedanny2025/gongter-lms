@@ -11,7 +11,9 @@ export function gradePracticeSubmission(value: unknown, now: Date, lesson: QuizL
   if (submission.contentVersion !== lesson.version) throw new Error('문제 버전이 달라요. 퀴즈를 다시 열어 주세요.');
   const started = Date.parse(submission.startedAt);
   if (!Number.isFinite(started) || started > now.getTime() + 60_000 || now.getTime() - started > 2 * 60 * 60 * 1000) throw new Error('퀴즈 시간이 지났어요. 다시 시작해 주세요.');
-  if (!Array.isArray(submission.answers) || submission.answers.length !== lesson.questions.length) throw new Error('15문제를 모두 풀어 주세요.');
+  if (!Array.isArray(submission.answers) || submission.answers.length !== lesson.questions.length) throw new Error(`${lesson.questions.length}문제를 모두 풀어 주세요.`);
+  if (lesson.stageDifficulties && JSON.stringify(submission.difficulties) !== JSON.stringify(lesson.stageDifficulties))
+    throw new Error('관리자가 설정한 난이도로 다시 시작해 주세요.');
   if (submission.difficulties && (!Array.isArray(submission.difficulties)
     || submission.difficulties.length !== Math.ceil(lesson.questions.length / 5)
     || submission.difficulties.some(level => !['easy', 'standard', 'challenge'].includes(level))))
@@ -20,7 +22,7 @@ export function gradePracticeSubmission(value: unknown, now: Date, lesson: QuizL
     const answer = submission.answers[index];
     if (!answer || answer.questionId !== question.id || !Array.isArray(answer.selected)) throw new Error('답안 순서를 확인해 주세요.');
     const selected = answer.selected;
-    const typedChallenge = submission.difficulties?.[Math.floor(index / 5)] === 'challenge' && question.type === 'vocabulary';
+    const typedChallenge = (lesson.stageDifficulties || submission.difficulties)?.[Math.floor(index / 5)] === 'challenge' && question.type === 'vocabulary';
     if (question.type === 'write') {
       if (selected.length !== 1 || typeof selected[0] !== 'string' || !selected[0].trim() || selected[0].length > 500) throw new Error('문장 답안을 확인해 주세요.');
     } else if (typedChallenge) {
@@ -33,7 +35,8 @@ export function gradePracticeSubmission(value: unknown, now: Date, lesson: QuizL
     const correct = question.type === 'write' ? [question.answer[0], ...(question.acceptedAnswers || [])].some(value => normalizeWrittenAnswer(selected[0]) === normalizeWrittenAnswer(value)) : typedChallenge
       ? normalizeWrittenAnswer(selected[0]) === normalizeWrittenAnswer(question.answer[0]) :
       selected.length === question.answer.length && selected.every((item, answerIndex) => item === question.answer[answerIndex]);
-    return { questionId: question.id, type: question.type, prompt: question.prompt, selected, expected: question.answer, correct, explanation: question.explanation };
+    return { questionId: question.id, type: question.type, skill: question.skill, prompt: question.prompt,
+      selected, expected: question.answer, correct, explanation: question.explanation };
   });
   const correctCount = review.filter(item => item.correct).length;
   return { submission, review, correctCount, score: Math.round(correctCount / review.length * 100), durationSeconds: Math.max(0, Math.round((now.getTime() - started) / 1000)) };
