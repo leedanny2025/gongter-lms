@@ -64,6 +64,80 @@ def context_clue(passage, word):
     return ""
 
 
+def story_sentences(passage):
+    return list(dict.fromkeys(sentence.strip() for sentence in re.split(r"(?<=[.!?])\s+", passage.replace("\n", " "))
+                              if 3 <= len(sentence.split()) <= 25 and len(sentence) <= 170))
+
+
+def add_story_order(items, passage):
+    sentences = story_sentences(passage)
+    if len(sentences) < 4:
+        return
+    candidates = [item for item in items if item["kind"] == "문장" and not item["passage"]
+                  and not item["prompt"].startswith("🧱 문장 탐정")]
+    if not candidates:
+        return
+    start = (items[0]["textbookTime"] - 1) % (len(sentences) - 3)
+    before, answer = sentences[start:start + 2]
+    others = [sentence for sentence in sentences if sentence not in (before, answer)]
+    target = candidates[0]
+    target.update(prompt=(f"🔎 Story order · What happens right after “{before}”?" if items[0]["courseId"].startswith("GR")
+                          else f"🔎 이야기 순서 · “{before}” 다음에 나오는 문장은?"),
+                  answer=answer, distractors=others[:2], acceptedAnswers=[], passage=passage,
+                  explanation=f"교재 지문에서 “{before}” 바로 뒤에 “{answer}”가 나옵니다.")
+
+
+def low_quality_choice(value):
+    return (value.startswith("Incorrect:") or value.startswith("지문에 없는")
+            or value.startswith("원문의 의미와 다른") or value.startswith("문장 구조 없음")
+            or value.startswith("등장 단어 하나만") or value.startswith("지문의 핵심 표현과 반대")
+            or value.startswith("시제와 관계없는 임의")
+            or value.endswith(" not") or value.startswith("Do "))
+
+
+def repair_placeholder_choices(items, translations, themes, sentences):
+    current_passage = " ".join(item["passage"] for item in items if item["passage"])
+    for item in items:
+        if not item["distractors"] or not any(low_quality_choice(choice) for choice in item["distractors"]):
+            continue
+        answer = item["answer"]
+        if "중심 내용" in item["prompt"]:
+            pool = themes
+        elif re.search(r"[가-힣]", answer):
+            pool = translations
+        else:
+            pool = sentences
+        options = [choice for choice in item["distractors"] if not low_quality_choice(choice) and choice != answer]
+        for choice in pool:
+            if choice != answer and choice not in options and choice not in current_passage:
+                options.append(choice)
+            if len(options) == 2:
+                break
+        if len(options) < 2:
+            raise ValueError(f"Could not repair source choices: {item['id']}")
+        item["distractors"] = options[:2]
+
+
+def ground_story_statements(items, sentence_pool):
+    if items[0]["courseId"] != "GK004":
+        return
+    for item in items:
+        if not item["passage"] or "지문 내용과 일치" not in item["prompt"]:
+            continue
+        evidence = story_sentences(item["passage"])
+        if not evidence:
+            continue
+        answer = evidence[(items[0]["textbookTime"] - 1) % len(evidence)]
+        alternatives = [sentence for sentence in sentence_pool
+                        if sentence != answer and sentence not in item["passage"]]
+        alternatives = list(dict.fromkeys(alternatives))
+        if len(alternatives) < 2:
+            continue
+        item.update(prompt="🔎 이야기 단서 · 지문에 실제로 나오는 문장은?",
+                    answer=answer, distractors=alternatives[:2], acceptedAnswers=[],
+                    explanation=f"지문에 “{answer}”가 그대로 나옵니다.")
+
+
 def sentence_parts(answer):
     sentence = answer.strip('“”" ').replace("’", "'")
     sentence = re.sub(r"^(It|I|He|She|We|They)'(s|m|re|ve)\b", lambda m: {
@@ -202,6 +276,7 @@ def main():
     ids = set()
     coverage = Counter()
     all_lesson_passages = {}
+    all_lesson_translations = {}
     for source in sorted(SOURCE.glob("*.xlsx")):
         book = load_workbook(source, read_only=True, data_only=True)
         materials = list(records(book, "학습자료"))
@@ -215,6 +290,12 @@ def main():
             for item in materials
             if item.get("자료유형") == "지문" and item.get("교재TIME")
         })
+        for material in materials:
+            if material.get("자료유형") == "문장" and material.get("교재TIME"):
+                key = (clean(material["과정"]), int(material["교재TIME"]))
+                meaning = clean(material.get("뜻·해석"))
+                if meaning:
+                    all_lesson_translations.setdefault(key, []).append(meaning)
         for item in records(book, "문제은행"):
             identifier = clean(item["문제ID"])
             course = clean(item["과정"])
@@ -264,9 +345,21 @@ def main():
     lessons = {}
     for item in questions:
         lessons.setdefault((item["courseId"], item["textbookTime"]), []).append(item)
+    course_themes = {}
+    course_sentences = {}
+    for item in questions:
+        if "중심 내용" in item["prompt"]:
+            course_themes.setdefault(item["courseId"], []).append(item["answer"])
+        if item["kind"] == "문장" and sentence_parts(item["answer"]):
+            course_sentences.setdefault(item["courseId"], []).append(item["answer"])
     for (course, time), lesson in lessons.items():
         story_time = (time - 1) // 4 * 4 + 1 if course == "GR103" else time
-        enrich_lesson(lesson, all_lesson_passages.get((course, time), "") or all_lesson_passages.get((course, story_time), ""))
+        passage = all_lesson_passages.get((course, time), "") or all_lesson_passages.get((course, story_time), "")
+        enrich_lesson(lesson, passage)
+        add_story_order(lesson, passage)
+        ground_story_statements(lesson, course_sentences.get(course, []))
+        repair_placeholder_choices(lesson, all_lesson_translations.get((course, time), []),
+                                   course_themes.get(course, []), course_sentences.get(course, []))
     for item in questions:
         choices = [item["answer"], *item["distractors"]]
         if item["distractors"] and (len(set(choices)) != 3 or not all(choices)):

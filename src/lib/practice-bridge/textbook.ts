@@ -51,7 +51,9 @@ export function buildTextbookLesson(courseId: string, textbookTime: number): Qui
   };
   const ordered = [...source].sort((left, right) => stage(left) - stage(right));
   const converted: QuizQuestion[] = ordered.map(item => {
-    const prompt = item.passage ? `다음 지문을 읽고 답하세요.\n\n${item.passage}\n\n${item.prompt}` : item.prompt;
+    const prompt = item.passage
+      ? `${courseId.startsWith('GR') ? 'Read the story and answer.' : '다음 이야기를 읽고 답하세요.'}\n\n${item.passage}\n\n${item.prompt}`
+      : item.prompt;
     const explanation = [item.explanation, `출처: ${item.sourceFile} · ${item.sourcePage}`].filter(Boolean).join(' · ');
     if (!item.distractors.length) {
       return { id: item.id, type: 'write', prompt, options: [], answer: [item.answer],
