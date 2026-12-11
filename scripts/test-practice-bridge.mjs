@@ -102,4 +102,14 @@ for (const [courseId, times] of Object.entries(textbookQuizCoverage())) {
     assert.equal(gradePracticeSubmission(perfect, now, textbook).score, 100);
   }
 }
+const challengeLesson = buildTextbookLesson('GK003', 1);
+const challengeAnswers = challengeLesson.questions.map(question => ({ questionId: question.id, selected: [...question.answer] }));
+const challengeSubmission = { ...submission, contentVersion: challengeLesson.version,
+  difficulties: ['challenge', 'easy', 'standard'], answers: challengeAnswers };
+assert.equal(gradePracticeSubmission(challengeSubmission, now, challengeLesson).score, 100);
+const typedIndex = challengeLesson.questions.findIndex((question, index) => index < 5 && question.type === 'vocabulary');
+assert.notEqual(typedIndex, -1);
+challengeAnswers[typedIndex].selected = ['잘 모르겠어요'];
+assert.equal(gradePracticeSubmission(challengeSubmission, now, challengeLesson).correctCount, 14);
+assert.throws(() => gradePracticeSubmission({ ...challengeSubmission, difficulties: ['challenge'] }, now, challengeLesson));
 console.log('PASS: signed launch, approved progress selection, TIME-specific 15 questions, application writing and LMS grading');
