@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import PracticeQuestionManager from '@/components/admin/PracticeQuestionManager';
+import TextbookPracticeOverview from '@/components/admin/TextbookPracticeOverview';
 
 export default function AdminPracticePage() {
   const { state } = useStore();
@@ -13,6 +14,7 @@ export default function AdminPracticePage() {
   const completedStudents = new Set(records.map(item => item.studentId)).size;
   return <div style={{ maxWidth: 1050, margin: '0 auto', display: 'grid', gap: 16 }}>
     <div><h1 style={{ margin: 0, fontSize: 24 }}>연습 퀴즈 기록</h1><p style={{ margin: '7px 0 0', color: '#64748b', fontSize: 14 }}>학생별 15문제 풀이 결과와 오답을 확인합니다.</p></div>
+    <TextbookPracticeOverview />
     <PracticeQuestionManager students={state.students} progressRecords={state.testRecords} />
     <section style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: 16, padding: 18 }}>
       <label style={{ display: 'grid', gap: 7, maxWidth: 320, fontSize: 13, fontWeight: 700 }}>학생 선택

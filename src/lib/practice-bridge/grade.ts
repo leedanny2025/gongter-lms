@@ -21,7 +21,7 @@ export function gradePracticeSubmission(value: unknown, now: Date, lesson: QuizL
       const count = question.type === 'arrange' ? question.options.length : 1;
       if (selected.length !== count || new Set(selected).size !== selected.length || selected.some(item => typeof item !== 'string' || !question.options.includes(item))) throw new Error('답안을 확인해 주세요.');
     }
-    const correct = question.type === 'write' ? normalizeWrittenAnswer(selected[0]) === normalizeWrittenAnswer(question.answer[0]) :
+    const correct = question.type === 'write' ? [question.answer[0], ...(question.acceptedAnswers || [])].some(value => normalizeWrittenAnswer(selected[0]) === normalizeWrittenAnswer(value)) :
       selected.length === question.answer.length && selected.every((item, answerIndex) => item === question.answer[answerIndex]);
     return { questionId: question.id, type: question.type, prompt: question.prompt, selected, expected: question.answer, correct, explanation: question.explanation };
   });
