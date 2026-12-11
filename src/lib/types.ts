@@ -88,6 +88,7 @@ export interface TestRecord {
   quizReview?: {
     questionId: string;
     type: 'listen' | 'vocabulary' | 'arrange' | 'write';
+    skill?: 'vocabulary' | 'structure' | 'story';
     prompt: string;
     selected: string[];
     expected: string[];
