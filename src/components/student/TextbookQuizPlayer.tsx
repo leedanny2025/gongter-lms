@@ -28,7 +28,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [checked, setChecked] = useState(false);
-  const [showStory, setShowStory] = useState(false);
+  const [activeMatch, setActiveMatch] = useState<number | null>(null);
   const [streak, setStreak] = useState(0);
   const [xp, setXp] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -70,20 +70,30 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
   const stageIndex = Math.floor(index / 5);
   const stageCount = Math.ceil((lesson?.questions.length || 20) / 5);
   const difficulty = difficulties[stageIndex] || 'standard';
-  const typedChallenge = difficulty === 'challenge' && question?.type === 'vocabulary';
+  const typedChallenge = difficulty === 'challenge' && question?.type === 'vocabulary' && !question.keepOptions;
   const taskParts = question?.prompt.split('\n\n') || [];
   const hasStory = taskParts.length >= 3;
   const task = hasStory ? taskParts.at(-1) : question?.prompt;
   const story = hasStory ? taskParts.slice(1, -1).join('\n\n') : '';
+  const isFirstReading = hasStory && !lesson?.questions.slice(0, index)
+    .some(previous => previous.prompt.split('\n\n').slice(1, -1).join('\n\n') === story);
   const correct = question ? correctAnswer(question, selected, typedChallenge) : false;
   const canCheck = question && (question.type === 'write' || typedChallenge
     ? Boolean(selected[0]?.trim())
-    : selected.length === (question.type === 'arrange' ? question.options.length : 1));
+    : question.type === 'match'
+      ? question.matchLabels?.every((_, position) => Boolean(selected[position]))
+      : selected.length === (question.type === 'arrange' ? question.options.length : 1));
   const visibleOptions = question?.options || [];
 
   function startStage() {
     setPhase('question');
-    setShowStory(false);
+  }
+
+  function matchWord(word: string) {
+    if (activeMatch === null || checked || !question?.matchLabels) return;
+    setSelected(current => question.matchLabels!.map((_, position) =>
+      position === activeMatch ? word : current[position] === word ? '' : current[position] || ''));
+    setActiveMatch(null);
   }
 
   function placeCard(part: string, position?: number) {
@@ -140,8 +150,8 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
       setAnswers(nextAnswers);
       setSelected([]);
       setChecked(false);
-      setShowStory(false);
-      setIndex(nextAnswers.length);
+      setActiveMatch(null);
+        setIndex(nextAnswers.length);
       if (nextAnswers.length % 5 === 0) setPhase('stage');
       return;
     }
@@ -173,9 +183,8 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
   if (!lesson || !question) return null;
 
   const isGR = lesson.course_id.startsWith('GR');
-  const stageNames = isGR ? ['영영 어휘', '스토리 단서', '이야기 완성', '종합 실력 확인']
-    : lesson.course_id === 'GK005' ? ['단어 탐험', '문장 탐정', '문장 활용', '종합 실력 확인']
-      : ['단어 탐험', '문장 탐정', '이야기 완성', '종합 실력 확인'];
+  const stageNames = isGR ? ['영어로 뜻 찾기', '이야기 속 문장', '사건의 단서 찾기', '내가 쓰는 한 문장']
+    : ['단어 짝 찾기', '문장 만들기', '문장과 이야기', '영어 한 문장 쓰기'];
   const levelNames: Record<TextbookDifficulty, string> = { easy: '🌱 쉬움', standard: '⭐ 보통', challenge: '🔥 도전' };
   const skillSummary = result?.review.reduce((summary, item) => {
     if (item.skill) {
@@ -193,31 +202,48 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
     {phase === 'stage' && <section className={styles.panel}>
       <span className={styles.badge}>STAGE {stageIndex + 1} / {stageCount}</span>
       <h1>{stageNames[stageIndex] || '마지막 도전'}</h1>
-      <p>{stageIndex > 0 ? '한 단계를 완성했어요! ' : ''}이번 5문제는 관리자가 정한 <strong>{levelNames[difficulty]}</strong> 난이도예요.</p>
-      <p className={styles.note}>{difficulty === 'easy' ? '선택·배열·입력 문제로 차근차근 익혀요.'
-        : difficulty === 'challenge' ? '선택지 없이 어휘를 직접 입력하는 문제도 나와요.' : '교재 문장을 읽고 스스로 답해 보세요.'}</p>
+      <p>5문제 · {levelNames[difficulty]}</p>
       <button className={styles.mainButton} onClick={startStage}>이 단계 시작하기 →</button>
     </section>}
 
     {phase === 'question' && <section className={styles.panel}>
       <span className={styles.badge}>{levelNames[difficulty]} · {stageNames[stageIndex]}</span>
-      {hasStory && (difficulty !== 'challenge' || showStory
-        ? <div className={styles.story}><strong>{isGR ? 'READ THE STORY' : '이야기 읽기'}</strong><p>{story}</p></div>
-        : <button className={styles.storyButton} onClick={() => setShowStory(true)}>📖 이야기 읽기</button>)}
+      {hasStory && <details key={question.id} className={styles.story} open={isFirstReading && difficulty !== 'challenge'}>
+        <summary>{isGR ? 'Read the story' : '이야기 읽기'}</summary>
+        <p>{story}</p>
+      </details>}
       <h1 className={styles.task}>{task}</h1>
 
-      {question.type === 'write' ? <div>
+      {question.type === 'match' ? <div className={styles.match}>
+        <p>{activeMatch === null ? '왼쪽 카드부터 하나 골라요.' : '오른쪽에서 짝을 골라요.'}</p>
+        <div className={styles.matchColumns}>
+          <div aria-label="뜻 카드">
+            {question.matchLabels?.map((label, position) => <button key={label} type="button"
+              disabled={checked} aria-pressed={activeMatch === position}
+              onClick={() => setActiveMatch(position)}>
+              {label}{selected[position] && <small>↔ {selected[position]}</small>}
+            </button>)}
+          </div>
+          <div aria-label="연결할 카드">
+            {question.options.map(option => <button key={option} type="button"
+              disabled={checked || activeMatch === null} data-matched={selected.includes(option)}
+              onClick={() => matchWord(option)}>
+              {option}{selected.includes(option) ? ' ✓' : ''}
+            </button>)}
+          </div>
+        </div>
+      </div> : question.type === 'write' ? <div>
         {question.answerMode === 'short'
-          ? <input aria-label="빈칸 답안" type="text" maxLength={200} autoComplete="off"
+          ? <input aria-label="짧은 답안" type="text" maxLength={200} autoComplete="off"
             value={selected[0] || ''} disabled={checked} onChange={event => setSelected([event.target.value])}
             placeholder="답을 직접 입력하세요" />
-          : <textarea aria-label="직접 쓴 답안" rows={3} value={selected[0] || ''} disabled={checked}
+          : <textarea aria-label="직접 쓴 답안" rows={3} maxLength={500} value={selected[0] || ''} disabled={checked}
             onChange={event => setSelected([event.target.value])} placeholder="답을 직접 써 보세요" />}
       </div> : question.type === 'arrange' ? <div>
-        <p className={styles.note}>카드를 드래그해 순서를 만들어요. 모바일에서는 카드를 눌러도 됩니다.</p>
+        <p className={styles.note}>카드를 누르거나 끌어 순서대로 놓아요.</p>
         <div className={styles.tray} data-card-drop="tray" aria-label="선택한 카드" aria-live="polite"
           onDragOver={event => event.preventDefault()} onDrop={event => onCardDrop(event)}>
-          {selected.length === 0 && <span>{isGR && question.skill === 'story' ? '이야기 장면을 순서대로 놓아요' : '주어와 동사를 먼저 찾아요'}</span>}
+          {selected.length === 0 && <span>여기에 카드를 놓아요</span>}
           {selected.map((part, partIndex) => <button key={part} data-card-drop="tray" data-card-index={partIndex}
             draggable={!checked} disabled={checked}
             onDragStart={event => event.dataTransfer.setData('text/plain', part)}
@@ -241,14 +267,14 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
       </div> : typedChallenge ? <div><label htmlFor="typed-answer">정답을 직접 입력해 보세요.</label>
         <input id="typed-answer" type="text" maxLength={200} autoComplete="off" value={selected[0] || ''}
           disabled={checked} onChange={event => setSelected([event.target.value])} /></div>
-        : <div className={styles.choices}>{visibleOptions.map((option, optionIndex) =>
+        : <div className={styles.choices}>{visibleOptions.map(option =>
           <button key={option} aria-pressed={selected[0] === option} disabled={checked}
             className={selected[0] === option ? styles.picked : ''} onClick={() => setSelected([option])}>
-            <span>{optionIndex + 1}</span>{option}</button>)}</div>}
+            {option}</button>)}</div>}
 
       {checked && <div role="status" className={correct ? styles.success : styles.tryAgain}>
         <strong>{correct ? `✓ 정답! ${streak}문제 연속 성공` : '한 번 더 기억해요!'}</strong>
-        <p>{question.explanation}</p>
+        <p className={styles.explanation}>{question.explanation}</p>
       </div>}
       {saveError && <p role="alert" className={styles.error}>{saveError}</p>}
       <button className={styles.mainButton} disabled={checked ? saving : !canCheck} onClick={checked ? next : check}>
@@ -269,7 +295,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
       </div>}
       {result.review.some(item => !item.correct) && <div className={styles.review}><h2>다시 볼 문제</h2>
         {result.review.filter(item => !item.correct).map(item => <div key={item.questionId}>
-          <strong>{item.prompt.split('\n\n').at(-1)}</strong><p>정답: {item.expected.join(' ')}</p></div>)}</div>}
+          <strong>{item.prompt.split('\n\n').at(-1)}</strong><p>{item.explanation || item.expected.join(' ')}</p></div>)}</div>}
       <a className={styles.backLink} href={result.returnUrl}>내 학습 화면으로 돌아가기 →</a>
     </section>}
   </main>;
