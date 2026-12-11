@@ -95,10 +95,16 @@ for (const [courseId, times] of Object.entries(textbookQuizCoverage())) {
     for (const question of textbook.questions) {
       assert.ok(question.answer.every(Boolean));
       if (question.type === 'vocabulary') {
-        assert.equal(question.options.length, 3);
-        assert.equal(new Set(question.options).size, 3);
+        assert.ok(question.options.length >= 3 && question.options.length <= 4);
+        assert.equal(new Set(question.options).size, question.options.length);
         assert.ok(question.options.includes(question.answer[0]));
       }
+    }
+    assert.ok(textbook.questions.some(question => question.type === 'write' && question.answerMode === 'short' && /_{2,}/.test(question.prompt)), `${courseId} TIME ${time} needs a typed blank`);
+    for (let stage = 0; stage < 4; stage++) {
+      const stageQuestions = textbook.questions.slice(stage * 5, stage * 5 + 5);
+      assert.ok(stageQuestions.some(question => question.type === 'vocabulary'), `${courseId} TIME ${time} stage ${stage} missing choice`);
+      assert.ok(stageQuestions.some(question => question.type !== 'vocabulary'), `${courseId} TIME ${time} stage ${stage} missing active answer`);
     }
     for (const skill of courseId === 'GK005' ? ['vocabulary', 'structure'] : ['vocabulary', 'structure', 'story'])
       assert.ok(textbook.questions.some(question => question.skill === skill), `${courseId} TIME ${time} missing ${skill}`);
