@@ -41,7 +41,16 @@ export function buildTextbookLesson(courseId: string, textbookTime: number): Qui
   if (!/^(GK|GR)\d{3}$/.test(courseId) || !Number.isInteger(textbookTime) || textbookTime < 1 || textbookTime > 36) return null;
   const source = byLesson.get(`${courseId}:${textbookTime}`) || [];
   if (source.length !== 15) return null;
-  const converted: QuizQuestion[] = source.map(item => {
+  const stage = (item: TextbookQuestion) => {
+    if (/^(🌱|🧩)/u.test(item.prompt)) return 0;
+    if (item.prompt.startsWith('🔤')) return 1;
+    if (item.prompt.startsWith('🧱 문장 탐정')) return 3;
+    if (item.prompt.startsWith('🔎')) return 4;
+    if (item.prompt.startsWith('✍️')) return 5;
+    return 2;
+  };
+  const ordered = [...source].sort((left, right) => stage(left) - stage(right));
+  const converted: QuizQuestion[] = ordered.map(item => {
     const prompt = item.passage ? `다음 지문을 읽고 답하세요.\n\n${item.passage}\n\n${item.prompt}` : item.prompt;
     const explanation = [item.explanation, `출처: ${item.sourceFile} · ${item.sourcePage}`].filter(Boolean).join(' · ');
     if (!item.distractors.length) {
@@ -54,8 +63,11 @@ export function buildTextbookLesson(courseId: string, textbookTime: number): Qui
       answer: [item.answer], explanation };
   });
   const version = `practice-${createHash('sha256').update(JSON.stringify({ courseId, textbookTime, converted })).digest('hex').slice(0, 20)}`;
+  const isGR = courseId.startsWith('GR');
   return { course_id: courseId, lesson_id: `교재 TIME ${String(textbookTime).padStart(2, '0')}`,
-    title: `${courseId} · 교재 TIME ${String(textbookTime).padStart(2, '0')} 연습`, version,
-    content_notice: '교재 TIME 기준 연습 문제 · 컴퓨터 진도 TIME과 별개',
+    title: `${courseId} · 교재 TIME ${String(textbookTime).padStart(2, '0')} ${isGR ? '영영·스토리 미션' : '단어·문장 탐험'}`, version,
+    content_notice: isGR
+      ? 'GR · 영어 뜻 찾기 → 이야기 속 어휘 → 문장 읽기 → 이야기 단서 찾기 → 영작 · 교재 TIME 기준'
+      : 'GK · 쉬운 단어 → 이야기 속 단어 → 문장 만들기 → 주어·동사 찾기 → 이야기 이해 → 직접 쓰기 · 교재 TIME 기준',
     vocabulary: [], sentences: [], questions: converted, audioFiles: {} };
 }
