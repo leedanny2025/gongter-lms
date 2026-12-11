@@ -79,10 +79,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
   const canCheck = question && (question.type === 'write' || typedChallenge
     ? Boolean(selected[0]?.trim())
     : selected.length === (question.type === 'arrange' ? question.options.length : 1));
-  const visibleOptions = question && (question.type === 'vocabulary' || question.type === 'listen') && difficulty === 'easy'
-    ? question.options.filter(option => option === question.answer[0]
-      || option === question.options.find(candidate => candidate !== question.answer[0]))
-    : question?.options || [];
+  const visibleOptions = question?.options || [];
 
   function startStage() {
     setPhase('question');
@@ -197,8 +194,8 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
       <span className={styles.badge}>STAGE {stageIndex + 1} / {stageCount}</span>
       <h1>{stageNames[stageIndex] || '마지막 도전'}</h1>
       <p>{stageIndex > 0 ? '한 단계를 완성했어요! ' : ''}이번 5문제는 관리자가 정한 <strong>{levelNames[difficulty]}</strong> 난이도예요.</p>
-      <p className={styles.note}>{difficulty === 'easy' ? '힌트와 간단한 선택지로 익혀요.'
-        : difficulty === 'challenge' ? '어휘를 직접 입력하고 필요한 힌트를 열어 보세요.' : '교재 문장을 읽고 스스로 답해 보세요.'}</p>
+      <p className={styles.note}>{difficulty === 'easy' ? '선택·배열·입력 문제로 차근차근 익혀요.'
+        : difficulty === 'challenge' ? '선택지 없이 어휘를 직접 입력하는 문제도 나와요.' : '교재 문장을 읽고 스스로 답해 보세요.'}</p>
       <button className={styles.mainButton} onClick={startStage}>이 단계 시작하기 →</button>
     </section>}
 
@@ -206,18 +203,16 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
       <span className={styles.badge}>{levelNames[difficulty]} · {stageNames[stageIndex]}</span>
       {hasStory && (difficulty !== 'challenge' || showStory
         ? <div className={styles.story}><strong>{isGR ? 'READ THE STORY' : '이야기 읽기'}</strong><p>{story}</p></div>
-        : <button className={styles.storyButton} onClick={() => setShowStory(true)}>📖 이야기 힌트 보기</button>)}
+        : <button className={styles.storyButton} onClick={() => setShowStory(true)}>📖 이야기 읽기</button>)}
       <h1 className={styles.task}>{task}</h1>
-      {difficulty === 'easy' && question.type === 'vocabulary' && <p className={styles.hint}>💡 첫 글자: {question.answer[0][0]}</p>}
-      {difficulty === 'easy' && question.type === 'write' && question.answer[0].split(/\s+/).length <= 2
-        && <p className={styles.hint}>💡 첫 글자: {question.answer[0][0]}</p>}
 
       {question.type === 'write' ? <div>
-        {difficulty === 'easy' && question.answer[0].split(/\s+/).length > 2 && !/[가-힣]/.test(question.answer[0])
-          && <div className={styles.cards}>{question.answer[0].split(/\s+/).map((word, wordIndex) =>
-          <button key={`${word}-${wordIndex}`} disabled={checked} onClick={() => setSelected([`${selected[0] || ''} ${word}`.trim()])}>{word}</button>)}</div>}
-        <textarea aria-label="직접 쓴 답안" rows={3} value={selected[0] || ''} disabled={checked}
-          onChange={event => setSelected([event.target.value])} placeholder="답을 직접 써 보세요" />
+        {question.answerMode === 'short'
+          ? <input aria-label="빈칸 답안" type="text" maxLength={200} autoComplete="off"
+            value={selected[0] || ''} disabled={checked} onChange={event => setSelected([event.target.value])}
+            placeholder="답을 직접 입력하세요" />
+          : <textarea aria-label="직접 쓴 답안" rows={3} value={selected[0] || ''} disabled={checked}
+            onChange={event => setSelected([event.target.value])} placeholder="답을 직접 써 보세요" />}
       </div> : question.type === 'arrange' ? <div>
         <p className={styles.note}>카드를 드래그해 순서를 만들어요. 모바일에서는 카드를 눌러도 됩니다.</p>
         <div className={styles.tray} data-card-drop="tray" aria-label="선택한 카드" aria-live="polite"
