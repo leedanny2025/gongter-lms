@@ -8,6 +8,32 @@ export type SourceQuestion = {
 
 const unique = <T>(values: T[]) => [...new Set(values)];
 const provenance = (item: SourceQuestion) => `출처: ${item.sourceFile} · ${item.sourcePage}`;
+const pictureEmoji: Record<string, string> = {
+  elephant: '🐘', rabbit: '🐰', monkey: '🐵', tiger: '🐯', horse: '🐴', parrot: '🦜',
+  dog: '🐶', cat: '🐱', bird: '🐦', fish: '🐟', apple: '🍎', banana: '🍌',
+  pencil: '✏️', book: '📖', umbrella: '☂️', bicycle: '🚲', airplane: '✈️',
+  sunny: '☀️', rainy: '🌧️', snowy: '❄️', cloudy: '☁️', windy: '🌬️', foggy: '🌫️',
+};
+
+export function conciseTextbookPrompt(raw: string): string {
+  if (raw.startsWith('🌱')) {
+    const word = raw.match(/["“'‘]([^"”'’]{2,40})["”'’]/)?.[1];
+    if (word) return `🌱 “${word}”의 뜻을 고르세요.`;
+  }
+  return raw
+    .replace(/^🧩 Level 1 · /, '🧩 ')
+    .replace(/^🔤 (?:2단계|Level 2|Story word) · /, '🔤 ')
+    .replace(/^🧱 문장 만들기 · /, '🧱 ')
+    .replace(/^🧱 문장 탐정 · /, '🧱 ')
+    .replace(/^📖 Story sentence · /, '📖 ')
+    .replace(/^🔎 (?:이야기 단서|이야기 순서|Story clue|Story order) · /, '🔎 ')
+    .replace(/^✍️ (?:내가 말해 보기|Tell the story) · /, '✍️ ')
+    .replace(/다음 문장의 뜻으로 알맞은 것은\?/g, '문장의 뜻은?')
+    .replace(/교재 문맥의 빈칸에 알맞은 말을 고르세요/g, '빈칸에 맞는 말은?')
+    .replace(/빈칸에 알맞은 말을 고르세요/g, '빈칸에 맞는 말은?')
+    .replace(/빈칸에 들어갈 교재 어휘로 알맞은 것은\?/g, '빈칸에 맞는 말은?')
+    .replace(/다음을 영어로 쓰세요/g, '영어로 쓰세요');
+}
 
 function mix<T>(values: T[], seed: string): T[] {
   const bytes = createHash('sha256').update(seed).digest();
@@ -37,16 +63,22 @@ export function extraTextbookQuestions(source: SourceQuestion[], original: QuizQ
   const first = source[0];
   const isGR = first.courseId.startsWith('GR');
   const prefix = `${first.courseId}-T${String(first.textbookTime).padStart(2, '0')}`;
-  const passage = source.reduce((longest, item) => item.passage.length > longest.length ? item.passage : longest, '');
   const extras: QuizQuestion[] = [];
 
   if (isGR) {
     const definitions = source.filter(item => item.prompt.startsWith('🧩') && /“[^”]+”/.test(item.prompt)).slice(0, 2);
     for (const [index, item] of definitions.entries()) {
       const definition = item.prompt.match(/“([^”]+)”/)![1];
-      extras.push({ id: `X-${prefix}-DEF${index + 1}`, type: 'write', skill: 'vocabulary',
-        prompt: `🧠 Definition recall ${index + 1} · Type the English word: “${definition}”`,
-        options: [], answer: [item.answer], explanation: `${definition} → ${item.answer} · ${provenance(item)}` });
+      const emoji = pictureEmoji[item.answer.toLowerCase()];
+      const options = unique([item.answer, ...item.distractors,
+        ...source.filter(other => other.kind === '단어').map(other => other.answer)]).slice(0, 4);
+      extras.push(emoji && options.length >= 3
+        ? { id: `X-${prefix}-DEF${index + 1}`, type: 'vocabulary', skill: 'vocabulary',
+          prompt: `🖼️ 그림에 맞는 단어를 고르세요.\n\n${emoji}`, options: mix(options, `${prefix}-DEF${index}`),
+          answer: [item.answer], explanation: `${emoji} ${item.answer} · ${provenance(item)}` }
+        : { id: `X-${prefix}-DEF${index + 1}`, type: 'write', answerMode: 'short', skill: 'vocabulary',
+          prompt: `🧠 Type the word: “${definition}”`,
+          options: [], answer: [item.answer], explanation: `${definition} → ${item.answer} · ${provenance(item)}` });
     }
   } else {
     const known = source.filter(item => item.kind === '단어' && item.prompt.startsWith('🌱'))
@@ -57,9 +89,11 @@ export function extraTextbookQuestions(source: SourceQuestion[], original: QuizQ
       return quoted ? [quoted] : /^[A-Za-z]/.test(item.answer) && item.answer.split(/\s+/).length <= 3 ? [item.answer] : [];
     }));
     for (const [index, { item, word }] of known.entries()) {
-      const options = [word, ...wordPool.filter(candidate => candidate !== word).slice(0, 2)];
+      const options = [word, ...wordPool.filter(candidate => candidate !== word).slice(0, 3)];
+      const emoji = pictureEmoji[word.toLowerCase()];
       extras.push({ id: `X-${prefix}-VOC${index + 1}`, type: 'vocabulary', skill: 'vocabulary',
-        prompt: `🧠 어휘 뒤집기 ${index + 1} · “${item.answer}”에 맞는 영어 단어·표현은?`,
+        prompt: emoji ? `🖼️ 그림에 맞는 단어를 고르세요.\n\n${emoji}`
+          : `🧠 “${item.answer}”에 맞는 영어 단어·표현은?`,
         options: mix(options, `${prefix}-VOC${index}`), answer: [word],
         explanation: `${word} = ${item.answer} · ${provenance(item)}` });
     }
@@ -71,10 +105,9 @@ export function extraTextbookQuestions(source: SourceQuestion[], original: QuizQ
   const sentence = candidates.find(value => !usedCards.has(value)) || candidates[0];
   const sentenceSource = source.find(item => item.answer === sentence)!;
   const words = sentenceWords(sentence);
-  const cardTask = isGR ? '🧱 Word order lab · Drag the word cards to rebuild a story sentence.'
-    : '🧱 문장 구조 실험실 · 단어 카드를 드래그해 주어와 동사의 순서로 문장을 만드세요.';
+  const cardTask = isGR ? '🧱 Put the words in order.' : '🧱 단어를 올바른 순서로 배열하세요.';
   extras.push({ id: `X-${prefix}-CARD`, type: 'arrange', skill: 'structure',
-    prompt: passage ? `${isGR ? 'Read the story.' : '교재 문장을 읽으세요.'}\n\n${passage}\n\n${cardTask}` : cardTask,
+    prompt: cardTask,
     options: mix(words, `${prefix}-CARD`), answer: words,
     explanation: `올바른 문장: ${sentence} · ${provenance(sentenceSource)}` });
 
@@ -103,7 +136,8 @@ export function extraTextbookQuestions(source: SourceQuestion[], original: QuizQ
     || source.find(item => item.kind === '활용영작')!;
   extras.push({ id: `X-${prefix}-RECALL`, type: 'write', skill: clue.prompt.startsWith('🔎') ? 'story' : 'structure',
     prompt: `${clue.prompt.startsWith('🔎') ? isGR ? '🔎 Story recall · Answer without choices: ' : '🔎 이야기 복습 · 선택지 없이 답해 보세요: '
-      : '✍️ 문장 활용 복습 · 선택지 없이 직접 써 보세요: '}${clue.prompt}`,
+      : '✍️ 문장 활용 복습 · 직접 써 보세요: '}${conciseTextbookPrompt(clue.prompt)}`,
+    answerMode: clue.answer.split(/\s+/).length <= 4 ? 'short' : 'sentence',
     options: [], answer: [clue.answer], explanation: `${clue.explanation} · ${provenance(clue)}` });
 
   if (extras.length !== 5 || extras.some(item => !item.answer.length || (item.type !== 'write' && unique(item.options).length !== item.options.length)))
