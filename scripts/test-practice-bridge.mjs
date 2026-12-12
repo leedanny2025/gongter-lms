@@ -89,6 +89,24 @@ const { buildTextbookLesson, textbookQuizCoverage } = load('src/lib/practice-bri
 const coverage = textbookQuizCoverage();
 assert.deepEqual(coverage.GK003, Array.from({ length: 36 }, (_, index) => index + 1));
 assert.equal(buildTextbookLesson('GK003', 37), null);
+assert.deepEqual(coverage.GR104, [1, 2, 3, 4]);
+assert.equal(buildTextbookLesson('GR104', 5), null);
+const gr104Source = load('src/lib/practice-bridge/gr104-vol1.ts').gr104Vol1Questions();
+assert.equal(gr104Source.length, 60);
+assert.equal(new Set(gr104Source.map(q => q.id)).size, 60);
+for (const time of coverage.GR104) {
+  const source = gr104Source.filter(q => q.textbookTime === time);
+  assert.deepEqual(Object.fromEntries(['단어', '문장', '독해', '활용영작'].map(kind => [kind, source.filter(q => q.kind === kind).length])),
+    { '단어': 5, '문장': 4, '독해': 4, '활용영작': 2 });
+  for (const difficulty of ['easy', 'standard', 'challenge']) {
+    const item = buildTextbookLesson('GR104', time, Array(4).fill(difficulty));
+    assert.equal(item.questions.length, 20);
+    assert.equal(item.questions.find(q => q.id.endsWith('-GAP')).type, difficulty === 'easy' ? 'vocabulary' : 'write');
+    const answers = item.questions.map(q => ({ questionId: q.id, selected: [...q.answer] }));
+    const result = gradePracticeSubmission({ ...submission, contentVersion: item.version, difficulties: item.stageDifficulties, answers }, now, item);
+    assert.equal(result.score, 100);
+  }
+}
 for (const [courseId, times] of Object.entries(coverage)) {
   for (const time of times) {
     const textbook = buildTextbookLesson(courseId, time);

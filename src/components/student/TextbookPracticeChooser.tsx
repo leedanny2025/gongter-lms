@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
 const awaitingQuestionBank = [
-  'GK003 Vol 2·3', 'GR101 Vol 2·3', 'GR102 Vol 1·2·3',
-  'GR104 Vol 1', 'PK001·PK002',
+  'GR101 Vol 2·3', 'GR102 Vol 1·2·3',
+  'GR104 TIME 05~36', 'PK001·PK002',
 ];
 
 export default function TextbookPracticeChooser({ studentId }: { studentId: string }) {
@@ -55,7 +55,7 @@ export default function TextbookPracticeChooser({ studentId }: { studentId: stri
         style={{ display: 'block', textAlign: 'center', padding: '14px 18px', borderRadius: 12, background: '#047857', color: 'white', textDecoration: 'none', fontSize: 16, fontWeight: 800 }}>
         {courseId} Vol {volume} · 교재 TIME {String(time).padStart(2, '0')} 시작하기 →
       </Link>}
-      <p style={{ margin: '12px 0 0', color: '#64748b', fontSize: 12, lineHeight: 1.5 }}>GK003·GR101은 현재 Vol 1만, GK004·GK005·GR103은 Vol 1~3이 열려 있습니다. 자료가 있는 다른 권은 문제은행 검수 후 열립니다.</p>
+      <p style={{ margin: '12px 0 0', color: '#64748b', fontSize: 12, lineHeight: 1.5 }}>위 목록에는 바로 풀 수 있는 교재 TIME만 표시됩니다. 나머지는 문제은행 검수 후 열립니다.</p>
     </> : <p role="status">교재 문제 목록을 불러오는 중…</p>}
   </section>;
 }

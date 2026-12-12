@@ -2,13 +2,14 @@ import { createHash } from 'node:crypto';
 import bank from '@/lib/textbook-quiz-bank.json';
 import type { QuizLesson, QuizQuestion } from './quiz';
 import { gk003FollowupQuestions } from './gk003-volumes';
+import { gr104Vol1Questions } from './gr104-vol1';
 import {
   buildTextbookExtras, feedback, formatSourcePrompt, grammarEditor, mix, sentenceWords,
   sourceSkill, storyLines, translationCue, withPassage, type SourceQuestion,
 } from './textbook-extra';
 import { DEFAULT_TEXTBOOK_DIFFICULTIES, type TextbookDifficulty } from './textbook-settings';
 
-const questions: SourceQuestion[] = [...bank, ...gk003FollowupQuestions()];
+const questions: SourceQuestion[] = [...bank, ...gk003FollowupQuestions(), ...gr104Vol1Questions()];
 const byLesson = new Map<string, SourceQuestion[]>();
 for (const item of questions) {
   const key = `${item.courseId}:${item.textbookTime}`;
