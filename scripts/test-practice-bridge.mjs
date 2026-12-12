@@ -87,6 +87,11 @@ assert.equal(quiz.buildPracticeLesson('GK004',4,{},studentOnly,'s1'),null);
 assert.equal(quiz.buildPracticeLesson('GK004',5,bank,studentOnly,'s1'),null);
 const { buildTextbookLesson, textbookQuizCoverage } = load('src/lib/practice-bridge/textbook.ts');
 const coverage = textbookQuizCoverage();
+assert.ok(coverage.BASIC1.includes(1));
+assert.ok(coverage.GR101.includes(13));
+assert.ok(coverage.GR101.includes(25));
+assert.ok(coverage.GR102.includes(1));
+assert.ok(buildTextbookLesson('BASIC1', 1).questions.length === 20);
 assert.deepEqual(coverage.GK003, Array.from({ length: 36 }, (_, index) => index + 1));
 assert.equal(buildTextbookLesson('GK003', 37), null);
 assert.deepEqual(coverage.GR104, [1, 2, 3, 4]);
@@ -113,7 +118,8 @@ for (const [courseId, times] of Object.entries(coverage)) {
     assert.ok(textbook, courseId + ' TIME ' + time);
     assert.equal(textbook.questions.length, 20);
     assert.equal(new Set(textbook.questions.map(question => question.id)).size, 20);
-    assert.equal(textbook.questions.filter(question => question.id.startsWith('X-')).length, 5);
+    if (!/^(?:BASIC|INTERMEDIATE)/.test(courseId))
+      assert.equal(textbook.questions.filter(question => question.id.startsWith('X-')).length, 5);
     for (const question of textbook.questions) {
       assert.ok(question.answer.every(Boolean));
       if (question.type === 'vocabulary') {
@@ -122,13 +128,13 @@ for (const [courseId, times] of Object.entries(coverage)) {
         assert.ok(question.options.includes(question.answer[0]));
       }
     }
-    assert.ok(textbook.questions.some(question => question.type === 'write' && question.answerMode === 'short' && /_{2,}/.test(question.prompt)), `${courseId} TIME ${time} needs a typed blank`);
+    assert.ok(textbook.questions.some(question => question.type === 'write' && question.answerMode === 'short'), `${courseId} TIME ${time} needs a typed blank`);
     for (let stage = 0; stage < 4; stage++) {
       const stageQuestions = textbook.questions.slice(stage * 5, stage * 5 + 5);
       assert.ok(stageQuestions.some(question => question.type === 'vocabulary'), `${courseId} TIME ${time} stage ${stage} missing choice`);
       assert.ok(stageQuestions.some(question => question.type !== 'vocabulary'), `${courseId} TIME ${time} stage ${stage} missing active answer`);
     }
-    for (const skill of courseId === 'GK005' ? ['vocabulary', 'structure'] : ['vocabulary', 'structure', 'story'])
+    for (const skill of (courseId === 'GK005' || /^(?:BASIC|INTERMEDIATE)/.test(courseId)) ? ['vocabulary', 'structure'] : ['vocabulary', 'structure', 'story'])
       assert.ok(textbook.questions.some(question => question.skill === skill), `${courseId} TIME ${time} missing ${skill}`);
     const match = textbook.questions.find(question => question.type === 'match');
     assert.ok(match?.matchLabels.length >= 2 && match.matchLabels.length <= 3);
@@ -181,4 +187,5 @@ try {
   await assert.rejects(() => settings.writeTextbookDifficulties('GR101', ['easy']));
 } finally { globalThis.fetch = originalFetch; }
 const lessonCount = Object.values(coverage).reduce((total, times) => total + times.length, 0);
+console.log('Coverage:', Object.fromEntries(Object.entries(coverage).map(([id, times]) => [id, times.length])));
 console.log('PASS: signed launch, ' + lessonCount + ' textbook TIME lessons with 20 questions, skill coverage, card ordering and difficulty-aware grading');

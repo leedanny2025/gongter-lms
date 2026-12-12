@@ -2,11 +2,15 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { textbookCourseName, textbookVolumeLabel } from '@/lib/practice-bridge/textbook-labels';
 
 type Coverage = Record<string, number[]>;
 type Selection = { courseId: string; volume: number; time: number };
 
-const plannedVolumes: Record<string, number> = { GK003: 3, GR101: 3, GR102: 3, GR104: 3 };
+const plannedVolumes: Record<string, number> = {
+  PK001: 3, PK002: 3, GK001: 3, GK002: 3, GK003: 3, GR101: 3, GR102: 3, GR104: 3,
+  BASIC1: 3, BASIC2: 3, BASIC3: 3, INTERMEDIATE1: 3, INTERMEDIATE2: 3, INTERMEDIATE3: 3, INTERMEDIATE4: 3,
+};
 const volumeOf = (time: number) => Math.ceil(time / 12);
 const timeLabel = (time: number) => String(time).padStart(2, '0');
 const selectStyle = { padding: 10, borderRadius: 9, border: '1px solid #cbd5e1', minHeight: 42 };
@@ -29,11 +33,11 @@ function pendingBooks(coverage: Coverage) {
       const start = 12 * index + 1;
       const missing = Array.from({ length: 12 }, (_, offset) => start + offset).filter(time => !available.includes(time));
       if (!missing.length) return '';
-      const book = course + ' Vol. ' + (index + 1);
+      const book = textbookCourseName(course) + ' ' + textbookVolumeLabel(course, index + 1);
       return missing.length === 12 ? book : book + ' · TIME ' + timeRanges(missing);
     }).filter(Boolean);
   });
-  return [...incomplete, ...['PK001', 'PK002'].filter(course => !coverage[course]?.length)];
+  return incomplete;
 }
 
 export default function TextbookPracticeChooser({ studentId }: { studentId: string }) {
@@ -77,7 +81,7 @@ export default function TextbookPracticeChooser({ studentId }: { studentId: stri
             const time = coverage[courseId][0];
             setSelection({ courseId, volume: volumeOf(time), time });
           }} style={selectStyle}>
-            {courses.map(course => <option key={course} value={course}>{course}</option>)}
+            {courses.map(course => <option key={course} value={course}>{textbookCourseName(course)}</option>)}
           </select>
         </label>
         <label style={labelStyle}>교재 권
@@ -86,7 +90,7 @@ export default function TextbookPracticeChooser({ studentId }: { studentId: stri
             const time = courseTimes.find(candidate => volumeOf(candidate) === volume);
             if (time !== undefined) setSelection({ ...selection, volume, time });
           }} style={selectStyle}>
-            {volumes.map(volume => <option key={volume} value={volume}>Vol. {volume}</option>)}
+            {volumes.map(volume => <option key={volume} value={volume}>{textbookVolumeLabel(selection.courseId, volume)}</option>)}
           </select>
         </label>
         <label style={labelStyle}>교재 TIME
@@ -96,7 +100,7 @@ export default function TextbookPracticeChooser({ studentId }: { studentId: stri
         </label>
       </div>
       <p style={{ margin: '0 0 12px', color: '#475569', fontSize: 13 }}>
-        {selection.courseId} Vol. {selection.volume} · 이용 가능 TIME {timeRanges(times)}
+        {textbookCourseName(selection.courseId)} {textbookVolumeLabel(selection.courseId, selection.volume)} · 이용 가능 TIME {timeRanges(times)}
       </p>
       <Link href={'/student/' + studentId + '/practice/textbook/start?courseId=' + encodeURIComponent(selection.courseId) + '&time=' + selection.time}
         style={{ display: 'block', textAlign: 'center', padding: '14px 18px', borderRadius: 12, background: '#047857', color: 'white', textDecoration: 'none', fontSize: 16, fontWeight: 800 }}>
