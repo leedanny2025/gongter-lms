@@ -1,11 +1,11 @@
 export type TextbookDifficulty = 'easy' | 'standard' | 'challenge';
-export const DEFAULT_TEXTBOOK_DIFFICULTIES: TextbookDifficulty[] = ['easy', 'standard', 'standard', 'challenge'];
+export const DEFAULT_TEXTBOOK_DIFFICULTIES: TextbookDifficulty[] = ['easy', 'standard', 'standard', 'easy', 'standard', 'challenge'];
 
 const textbookCourseId = /^(?:GK\d{3}|GR\d{3}|BASIC[1-3]|INTERMEDIATE[1-4])$/;
 const FB_URL = 'https://gongteo--lms-default-rtdb.firebaseio.com';
 
 export function validTextbookDifficulties(value: unknown): value is TextbookDifficulty[] {
-  return Array.isArray(value) && value.length === 4
+  return Array.isArray(value) && value.length === 6
     && value.every(level => level === 'easy' || level === 'standard' || level === 'challenge');
 }
 
@@ -14,7 +14,13 @@ export async function readTextbookDifficulties(courseId: string): Promise<Textbo
   const response = await fetch(`${FB_URL}/lms/textbookDifficulty/${courseId}.json`, { cache: 'no-store' });
   if (!response.ok) throw new Error('교재 난이도를 불러오지 못했어요.');
   const value = await response.json() as unknown;
-  return validTextbookDifficulties(value) ? value : [...DEFAULT_TEXTBOOK_DIFFICULTIES];
+  if (validTextbookDifficulties(value)) return value;
+  if (Array.isArray(value) && value.length === 4) {
+    const [word, sentence, story, review] = value;
+    const migrated = [word, sentence, story, sentence, sentence, review];
+    if (validTextbookDifficulties(migrated)) return migrated;
+  }
+  return [...DEFAULT_TEXTBOOK_DIFFICULTIES];
 }
 
 export async function writeTextbookDifficulties(courseId: string, value: TextbookDifficulty[]): Promise<void> {

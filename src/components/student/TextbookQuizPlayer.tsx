@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type DragEvent, type TouchEvent } from 'react';
 import type { QuizLesson, QuizQuestion } from '@/lib/practice-bridge/quiz';
 import type { TextbookDifficulty } from '@/lib/practice-bridge/textbook-settings';
+import { stageAt, textbookStages } from '@/lib/practice-bridge/textbook-stages';
 import styles from './textbook-quiz-player.module.css';
 
 type Answer = { questionId: string; selected: string[] };
@@ -67,8 +68,8 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
   }, [ticket]);
 
   const question = lesson?.questions[index];
-  const stageIndex = Math.floor(index / 5);
-  const stageCount = Math.ceil((lesson?.questions.length || 20) / 5);
+  const stageIndex = stageAt(index, lesson?.stageSizes);
+  const stageCount = lesson?.stageSizes?.length ?? Math.ceil((lesson?.questions.length || 20) / 5);
   const difficulty = difficulties[stageIndex] || 'standard';
   const typedChallenge = difficulty === 'challenge' && question?.type === 'vocabulary' && !question.keepOptions;
   const taskParts = question?.prompt.split('\n\n') || [];
@@ -151,8 +152,8 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
       setSelected([]);
       setChecked(false);
       setActiveMatch(null);
-        setIndex(nextAnswers.length);
-      if (nextAnswers.length % 5 === 0) setPhase('stage');
+      setIndex(nextAnswers.length);
+      if (stageAt(nextAnswers.length, lesson.stageSizes) !== stageIndex) setPhase('stage');
       return;
     }
     setSaving(true);
@@ -184,7 +185,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
 
   const isGR = lesson.course_id.startsWith('GR');
   const isGrammar = /^(Basic|Intermediate) /.test(lesson.course_id);
-  const stageNames = isGrammar ? ['단어 짝 찾기', '문장 만들기', '표현 복습', '영어로 쓰기'] : isGR ? ['영어로 뜻 찾기', '이야기 속 문장', '사건의 단서 찾기', '내가 쓰는 한 문장']
+  const stageNames = lesson.stageSizes ? textbookStages.map(stage => stage.name) : isGrammar ? ['단어 짝 찾기', '문장 만들기', '표현 복습', '영어로 쓰기'] : isGR ? ['영어로 뜻 찾기', '이야기 속 문장', '사건의 단서 찾기', '내가 쓰는 한 문장']
     : ['단어 짝 찾기', '문장 만들기', '문장과 이야기', '영어 한 문장 쓰기'];
   const levelNames: Record<TextbookDifficulty, string> = { easy: '🌱 쉬움', standard: '⭐ 보통', challenge: '🔥 도전' };
   const skillSummary = result?.review.reduce((summary, item) => {
@@ -203,14 +204,14 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
     {phase === 'stage' && <section className={styles.panel}>
       <span className={styles.badge}>STAGE {stageIndex + 1} / {stageCount}</span>
       <h1>{stageNames[stageIndex] || '마지막 도전'}</h1>
-      <p>5문제 · {levelNames[difficulty]}</p>
+      <p>{lesson.stageSizes?.[stageIndex] ?? 5}문제 · {levelNames[difficulty]}</p>
       {isGrammar && stageIndex === 0 && <p className={styles.note}>{lesson.content_notice}</p>}
       <button className={styles.mainButton} onClick={startStage}>이 단계 시작하기 →</button>
     </section>}
 
     {phase === 'question' && <section className={styles.panel}>
       <span className={styles.badge}>{levelNames[difficulty]} · {stageNames[stageIndex]}</span>
-      {hasStory && <details key={question.id} className={styles.story} open={isFirstReading && difficulty !== 'challenge'}>
+      {hasStory && <details key={question.id} className={styles.story} open={isFirstReading}>
         <summary>{isGR ? 'Read the story' : '이야기 읽기'}</summary>
         <p>{story}</p>
       </details>}

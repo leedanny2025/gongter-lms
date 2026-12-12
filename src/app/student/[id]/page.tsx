@@ -165,7 +165,7 @@ export default function StudentDashboard() {
 
       <Link href={`/student/${id}/progress`} style={{ display: 'block', background: '#eef2ff', border: '1px solid #c7d2fe', borderRadius: 16, padding: 18, textDecoration: 'none', color: '#1e1b4b', marginTop: 16 }}><strong>📈 나의 컴퓨터·책 진도</strong><div style={{ fontSize: 13, marginTop: 5, color: '#3730a3' }}>컴퓨터와 책에서 끝낸 TIME을 적고 시험 점수도 함께 보낼 수 있어요 →</div></Link>
 
-      <Link href={`/student/${id}/practice`} style={{ display: 'block', background: '#fff', border: '1px solid #c7d2fe', borderRadius: 16, padding: 18, textDecoration: 'none', color: '#1e1b4b' }}><strong>🎯 15문제 연습 퀴즈</strong><div style={{ fontSize: 13, marginTop: 5, color: '#475569' }}>퀴즈 풀기 · 내 점수와 오답 확인하기 →</div></Link>
+      <Link href={`/student/${id}/practice`} style={{ display: 'block', background: '#fff', border: '1px solid #c7d2fe', borderRadius: 16, padding: 18, textDecoration: 'none', color: '#1e1b4b' }}><strong>🎯 연습 퀴즈</strong><div style={{ fontSize: 13, marginTop: 5, color: '#475569' }}>퀴즈 풀기 · 내 점수와 오답 확인하기 →</div></Link>
 
       {/* 주간 진행 상황 표 */}
       {weeklyProgress.length > 0 && (

@@ -1,0 +1,194 @@
+[
+  {
+    "title": "The muddy plates",
+    "tags": ["dish", "dishes", "wash", "cook dinner", "clean", "kitchen", "dinner", "dishwasher", "sweep", "floor", "garage", "pan", "cook", "dirty", "room", "put"],
+    "usage": [["We [do/make/play] the dishes after lunch.", "우리는 점심을 먹고 설거지를 해요."], ["I [set/cook/wash] the table before dinner.", "나는 저녁 식사 전에 식탁을 차려요."], ["Please [wipe/wear/pour] the table with this cloth.", "이 천으로 식탁을 닦아 주세요."]],
+    "word": ["do the dishes", "설거지하다", "wash the plates and bowls", "set the table", "dry your hands"],
+    "story": "After the picnic, Dad points to a pile of sticky plates. “Can we {do the dishes} together?” he asks. I fill the sink. Dad washes each plate and I dry it.",
+    "reading": [["What does Dad need help with?", "아빠가 도와 달라고 한 일은?", "Cleaning up~뒷정리하기", "Choosing the food~음식 고르기", "Packing for a picnic~소풍 짐 싸기"], ["Why does the child need a towel?", "아이에게 수건이 필요한 이유는?", "The washed plates are wet.~씻은 접시가 젖어서", "The table is dusty.~식탁에 먼지가 있어서", "The sink is empty.~싱크대가 비어서"], ["What has already happened?", "이 장면 전에 끝난 일은?", "The family ate together.~가족이 함께 식사했다.", "Dad put away the dry plates.~아빠가 마른 접시를 정리했다.", "The child emptied the sink.~아이가 싱크대 물을 뺐다."]]
+  },
+  {
+    "title": "A game without a glove",
+    "tags": ["baseball", "bat", "ball", "throw", "catch", "hit", "playground", "children", "ballgame", "sports", "play", "semi-final"],
+    "usage": [["We [play/do/make] baseball after school.", "우리는 방과 후에 야구를 해요."], ["I [catch/kick/wear] the ball in my glove.", "나는 글러브로 공을 받아요."], ["Mia [swings/rides/folds] the bat.", "미아가 방망이를 휘둘러요."]],
+    "word": ["play baseball", "야구를 하다", "take part in a game with a bat and a ball", "play tennis", "watch a game"],
+    "story": "We want to {play baseball}, but Leo has no glove. Mia has two. She hands one to Leo. A minute later, Leo catches Mia’s first throw.",
+    "reading": [["What does Leo do as a player?", "레오는 경기에서 무엇을 하나요?", "He catches a throw.~날아온 공을 받는다.", "He keeps score.~점수를 기록한다.", "He cheers from a seat.~관중석에서 응원한다."], ["Why does Mia hand Leo a glove?", "미아가 글러브를 건넨 까닭은?", "So he can join the game.~레오가 같이 경기하도록", "So he can carry her bat.~방망이를 대신 들어 주도록", "So he can keep both gloves.~글러브 두 개를 모두 가지도록"], ["Who throws the first ball?", "첫 공을 던진 사람은?", "Mia~미아", "Leo~레오", "Their teacher~선생님"]]
+  },
+  {
+    "title": "A picnic under a roof",
+    "tags": ["weather", "cloudy", "rainy", "cloud", "raindrop", "hot", "cold", "today", "tomorrow", "sunny", "freezing", "summer", "season", "rainbow", "Wednesday"],
+    "usage": [["I [check/draw/build] the weather forecast before our picnic.", "나는 소풍 전에 일기예보를 확인해요."], ["We [take/do/wear] an umbrella with us.", "우리는 우산을 가지고 가요."], ["The first drops [fall/climb/stand] on my hat.", "첫 빗방울들이 내 모자 위에 떨어져요."]],
+    "word": ["take shelter", "비바람을 피하다", "go somewhere that protects you from the weather", "start a race", "look for food"],
+    "story": "Dark clouds cover the sky. When the first drops fall, we {take shelter} under a roof. We open our lunch boxes there and listen to the rain.",
+    "reading": [["Which place gives the children shelter?", "아이들이 비를 피한 곳은?", "The covered spot~지붕 아래", "The open field~탁 트인 들판", "The picnic blanket~소풍 돗자리"], ["Why do they move before opening their lunches?", "도시락을 열기 전에 자리를 옮긴 이유는?", "To keep their food dry.~음식이 비에 젖지 않게 하려고", "To find the lunch boxes.~도시락을 찾으려고", "To get more sunshine.~햇빛을 더 받으려고"], ["What changes in their picnic plan?", "아이들의 소풍 계획에서 바뀐 것은?", "Where they eat~밥을 먹는 장소", "What they eat~먹는 음식", "Who eats together~함께 먹는 사람"]]
+  },
+  {
+    "title": "A tiny green surprise",
+    "tags": ["spring", "seed", "plant", "soil", "weed", "garden", "grass", "bud", "bee", "green", "leaf", "pond", "smell", "squirrel", "winter sleep"],
+    "usage": [["We [plant/fold/wear] a seed in a pot.", "우리는 화분에 씨앗을 심어요."], ["Mina [waters/draws/carries] the plant with a watering can.", "미나는 물뿌리개로 식물에 물을 줘요."], ["A green leaf [grows/cooks/melts] from the stem.", "줄기에서 초록 잎이 자라요."]],
+    "word": ["sprout", "싹이 나다", "begin to grow from a seed", "dry out", "fall over"],
+    "story": "Ben puts a bean in wet soil. For days he sees only dirt. Then the bean starts to {sprout}. A tiny green tip pokes out of the soil.",
+    "reading": [["What shows that the bean is growing?", "콩이 자라고 있다는 단서는?", "A green tip~초록색 싹", "An empty pot~빈 화분", "A dry bean bag~마른 콩 주머니"], ["Why might Ben miss the change on the first day?", "벤이 첫날 변화를 보지 못한 까닭은?", "The new shoot is still below the soil.~새싹이 아직 흙 아래 있어서", "The pot has no soil.~화분에 흙이 없어서", "The bean is on the table.~콩이 식탁 위에 있어서"], ["Which drawing belongs last in Ben’s diary?", "벤의 관찰 일기 마지막에 어울리는 그림은?", "A shoot above the soil~흙 위로 올라온 싹", "A bean in Ben’s hand~벤의 손에 있는 콩", "Ben filling the empty pot~빈 화분에 흙을 담는 벤"]]
+  },
+  {
+    "title": "The funny mirror",
+    "tags": ["face", "eye", "ear", "nose", "mouth", "hair", "teeth", "look", "see", "small", "big", "short", "tall", "taller", "stand", "reach", "make faces", "laugh", "many", "arm", "finger"],
+    "usage": [["I [make/do/take] a funny face in the mirror.", "나는 거울을 보고 우스운 표정을 지어요."], ["Sam [sticks/folds/pours] out his tongue.", "샘은 혀를 쑥 내밀어요."], ["We [look/listen/smell] at our reflections.", "우리는 거울에 비친 모습을 봐요."]],
+    "word": ["reflection", "거울에 비친 모습", "the image you see in a mirror", "a shadow on the floor", "a photo on a wall"],
+    "story": "At the fair, Sam stands in front of a tall mirror. His {reflection} has very long legs! He steps away from the mirror and checks his jeans. They still fit.",
+    "reading": [["Whose long legs does Sam see?", "샘이 본 긴 다리는 누구의 모습인가요?", "His own image~비친 자기 모습", "A tall friend~키가 큰 친구", "A person behind him~뒤에 선 사람"], ["Why does Sam check his jeans?", "샘이 청바지를 확인한 이유는?", "He wonders if his legs really grew.~다리가 정말 길어졌는지 궁금해서", "He lost a coin.~동전을 잃어버려서", "He wants to change clothes.~옷을 갈아입고 싶어서"], ["What would a friend beside Sam see without the mirror?", "거울을 보지 않고 옆에서 본 샘은 어떤가요?", "His usual height~평소와 같은 키", "Longer legs than before~전보다 길어진 다리", "Shorter jeans than before~전보다 짧아진 바지"]]
+  },
+  {
+    "title": "A seat for two",
+    "tags": ["happy", "sad", "angry", "worried", "scared", "hug", "feel", "brave", "friend", "help", "good friend", "introduce", "name", "share", "go home", "quietly"],
+    "usage": [["I [save/make/cook] a seat for my friend.", "나는 친구를 위해 자리를 맡아 둬요."], ["We [have/take/do] lunch together.", "우리는 함께 점심을 먹어요."], ["I [cheer/fold/draw] him up with a joke.", "나는 농담으로 친구의 기운을 북돋아요."]],
+    "word": ["save a seat", "자리를 맡아 두다", "keep a place for someone to sit", "change seats", "count the chairs"],
+    "story": "At lunch the new boy looks worried. I {save a seat} for him and put my bag on the floor. He sits beside me. Soon we are laughing about our noisy lunch boxes.",
+    "reading": [["Which spot is the boy invited to use?", "아이가 앉도록 비워 둔 곳은?", "The seat beside the speaker~말하는 아이 옆자리", "The floor by the bag~가방 옆 바닥", "The seat by the door~문 옆자리"], ["Why does the speaker move the bag?", "가방을 옮긴 이유는?", "To make room for the boy.~아이가 앉을 자리를 만들려고", "To hide the lunch boxes.~도시락을 감추려고", "To leave the room.~방을 나가려고"], ["How does the boy probably feel at the end?", "마지막에 새 친구는 어떻게 느낄까요?", "More comfortable~한결 편안하다.", "More worried~더 걱정된다.", "Still lonely~여전히 외롭다."]]
+  },
+  {
+    "title": "A sour surprise",
+    "tags": ["sweet", "sour", "salty", "bitter", "drink", "milk", "lemon", "tea", "cake", "coffee", "water", "food", "eat", "bread", "cheese", "salad", "supermarket", "buy", "dish"],
+    "usage": [["I [pour/fold/cut] milk into a cup.", "나는 컵에 우유를 부어요."], ["Mia [squeezes/sweeps/reads] a lemon over a bowl.", "미아는 그릇 위에서 레몬을 짜요."], ["We [add/wear/draw] a little sugar.", "우리는 설탕을 조금 넣어요."]],
+    "word": ["sour", "신맛이 나는", "having a sharp taste like a lemon", "sweet", "salty"],
+    "story": "I bite a yellow slice and squeeze my eyes shut. It is so {sour}! Mia laughs and stirs a spoonful of sugar into our lemon drink. I take a sip and smile.",
+    "reading": [["Which food would give the same taste as the slice?", "노란 조각과 비슷한 맛이 나는 것은?", "A lemon~레몬", "A sugar cube~각설탕", "A salty cracker~짭짤한 크래커"], ["Why does Mia add sugar?", "미아가 설탕을 넣는 까닭은?", "To make the drink sweeter.~음료를 더 달게 하려고", "To make the drink colder.~음료를 더 차갑게 하려고", "To change its color.~색을 바꾸려고"], ["Which clue suggests the second taste is nicer?", "두 번째 맛이 더 좋았다는 단서는?", "The child smiles after a sip.~한 모금 마신 아이가 웃는다.", "Mia holds a spoon.~미아가 숟가락을 든다.", "The slice is yellow.~조각이 노랗다."]]
+  },
+  {
+    "title": "A card in the mail",
+    "tags": ["aunt", "uncle", "cousin", "family", "grandmother", "grandfather", "brother", "sister", "mother", "father", "grandparent", "card", "present", "paper flower", "heart", "scissors", "prize"],
+    "usage": [["I [write/ride/fold] a note to my aunt.", "나는 이모에게 짧은 편지를 써요."], ["We [cut/wear/drink] a heart out of red paper.", "우리는 빨간 종이를 오려 하트를 만들어요."], ["I [mail/melt/catch] the card to my aunt.", "나는 이모에게 카드를 우편으로 보내요."]],
+    "word": ["mail", "우편으로 보내다", "send something through the post", "open", "keep"],
+    "story": "My aunt lives far away. I draw a little cake inside a card and {mail} it on Monday. On Friday she calls. “That cake fits in my pocket!” she says.",
+    "reading": [["What travels to the aunt?", "이모에게 보내진 것은?", "A card~카드", "A real cake~진짜 케이크", "A pencil~연필"], ["Why does the cake fit in her pocket?", "케이크가 이모 주머니에 들어가는 이유는?", "It is a drawing.~그림이어서", "She ate half of it.~반을 먹어서", "She has a large box.~큰 상자가 있어서"], ["How does the child learn the card arrived?", "카드가 도착한 걸 아이는 어떻게 알았나요?", "The aunt talks about the drawing.~이모가 그림 이야기를 한다.", "The envelope comes back.~봉투가 돌아온다.", "The child visits on Monday.~월요일에 직접 방문한다."]]
+  },
+  {
+    "title": "The map with no words",
+    "tags": ["map", "school", "library", "park", "town", "cinema", "movie", "museum", "between", "behind", "place", "Busan", "Hawaii", "trip", "travel", "get lost", "compass", "lead", "buildings", "where", "street", "walk", "go"],
+    "usage": [["We [draw/do/take] a map of our town.", "우리는 우리 동네 지도를 그려요."], ["Turn [left/long/low] at the library.", "도서관에서 왼쪽으로 도세요."], ["We [cross/close/wear] the street at the light.", "우리는 신호등이 있는 곳에서 길을 건너요."]],
+    "word": ["landmark", "길을 찾을 때 기준이 되는 장소", "a place that helps people find their way", "a ticket", "a street name"],
+    "story": "Our map has pictures but no words. Nina spots a big clock on the map and across the street. We use the clock as a {landmark}. The park is just behind it.",
+    "reading": [["What helps Nina match the map to the street?", "니나가 지도와 실제 거리를 연결한 단서는?", "The clock~큰 시계", "A written address~글로 쓴 주소", "A bus ticket~버스표"], ["Why is a picture enough here?", "그림만으로 길을 찾을 수 있는 이유는?", "They can see the same clock outside.~지도 속 시계가 실제로 보여서", "Every street has a park.~모든 길에 공원이 있어서", "Nina wrote the street names.~니나가 도로 이름을 적어서"], ["Where should they look for the park?", "어디에서 공원을 찾으면 될까요?", "Beyond the clock~시계를 지나 그 뒤쪽", "Inside the clock~시계 안쪽", "In front of the map sign~지도 표지판 앞쪽"]]
+  },
+  {
+    "title": "One helmet, two wheels",
+    "tags": ["bike", "bicycle", "scooter", "ride", "helmet", "put on", "knee pads", "first", "rule", "run", "exercise", "playground", "stand"],
+    "usage": [["I [ride/drive/wear] my bike to the park.", "나는 공원까지 자전거를 타고 가요."], ["I [put/fall/get] on my helmet before I ride.", "나는 자전거를 타기 전에 헬멧을 써요."], ["I [fasten/fold/draw] the strap under my chin.", "나는 턱 아래 끈을 채워요."]],
+    "word": ["loose", "헐거운", "not held tightly in place", "broken", "heavy"],
+    "story": "Jay wants to ride, but his helmet slides over his eyes. The strap is {loose}. He stops and makes it tighter. Now he can shake his head and the helmet stays put.",
+    "reading": [["Which part moves too much at first?", "처음에 너무 쉽게 움직인 것은?", "The helmet~헬멧", "The seat~안장", "The wheel~바퀴"], ["Why does Jay shake his head at the end?", "제이가 마지막에 고개를 흔드는 까닭은?", "To test the fit.~헬멧이 잘 맞는지 확인하려고", "To look for the strap.~끈을 찾으려고", "To signal a turn.~방향을 바꾼다고 알리려고"], ["When is Jay ready to ride?", "제이가 출발할 준비가 된 때는?", "After the helmet stays in place.~헬멧이 제자리에 고정된 뒤", "When the helmet covers his eyes.~헬멧이 눈을 가릴 때", "Before he checks the strap.~끈을 확인하기 전"]]
+  },
+  {
+    "title": "Tracks in the snow",
+    "tags": ["snow", "snowy", "snowman", "roll", "sled", "winter", "freezing", "season", "sweater", "scarf", "wear", "vest", "feet", "owl", "feathers", "animal skin", "mukluks", "tracks", "iceberg", "frozen", "avoid"],
+    "usage": [["We [put/walk/play] on our boots.", "우리는 장화를 신어요."], ["I [follow/drink/wear] the tracks in the snow.", "나는 눈에 난 발자국을 따라가요."], ["The owl [spreads/rolls/wipes] its wings.", "올빼미가 날개를 펼쳐요."]],
+    "word": ["tracks", "지나가면서 남긴 자국", "marks left by something moving", "wings", "shadows"],
+    "story": "Two narrow lines cross the snow. “Animal {tracks}?” I ask. Then I see Ben pulling a sled. Its runners leave two new lines just like the first ones.",
+    "reading": [["What made the new marks?", "새 자국을 만든 것은?", "The sled runners~썰매 날", "Ben’s hands~벤의 손", "A bird’s wings~새의 날개"], ["What makes the sled a good explanation for the first lines?", "첫 자국도 썰매가 냈다고 생각할 수 있는 까닭은?", "The two sets of lines look alike.~두 쌍의 줄 모양이 같아서", "Ben has warm boots.~벤이 따뜻한 장화를 신어서", "It started snowing again.~눈이 다시 내리기 시작해서"], ["If Ben lifts the sled and carries it, what stops appearing?", "벤이 썰매를 들고 간다면 어떤 자국이 사라질까요?", "The two runner lines~썰매 날 두 줄", "Ben’s footprints~벤의 발자국", "All the old lines~이미 있던 모든 줄"]]
+  },
+  {
+    "title": "A chick’s first morning",
+    "tags": ["hen", "chick", "rooster", "hatch", "beak", "feathers", "wings", "ostrich", "bird", "egg", "animal", "barn", "parrot", "ground", "coop"],
+    "usage": [["The hen [lays/makes/puts] an egg.", "암탉이 알을 낳아요."], ["A chick [breaks/sweeps/folds] the shell with its beak.", "병아리가 부리로 껍데기를 깨요."], ["The hen [spreads/draws/takes] her wings over the chicks.", "암탉이 병아리들 위로 날개를 펼쳐요."]],
+    "word": ["hatch", "알에서 깨어나다", "come out of an egg", "hide", "sleep"],
+    "story": "A small egg rocks in the nest. Tap, tap! A chick is ready to {hatch}. A crack opens, and a tiny beak appears. Soon the chick rests beside the empty shell.",
+    "reading": [["What changes when the chick hatches?", "병아리가 부화하면서 무엇이 달라지나요?", "It comes outside the shell.~껍데기 밖으로 나온다.", "It grows a new shell.~새 껍데기가 생긴다.", "It flies away.~날아간다."], ["Which sound is the first clue that something is inside?", "안에 무언가 있다는 첫 소리 단서는?", "Tapping~톡톡 두드리는 소리", "Wings flapping~날갯짓 소리", "Footsteps~발소리"], ["Why is the shell empty at the end?", "마지막에 껍데기가 빈 까닭은?", "The chick has come out.~병아리가 밖으로 나와서", "The hen moved the egg.~암탉이 알을 옮겨서", "The nest fell down.~둥지가 떨어져서"]]
+  },
+  {
+    "title": "A missing pencil case",
+    "tags": ["eraser", "pencil", "pencil case", "notebook", "backpack", "school", "book", "crayon", "ruler", "tape", "school supplies", "under", "closet", "find", "toys", "behind", "lost", "coin"],
+    "usage": [["I [pack/pour/cook] my school bag before class.", "나는 수업 전에 책가방을 싸요."], ["I [look/take/make] for my pencil case under the desk.", "나는 책상 아래에서 필통을 찾아요."], ["May I [borrow/fold/drink] your eraser?", "네 지우개를 빌려도 될까?"]],
+    "word": ["borrow", "빌리다", "use something and give it back later", "keep", "sell"],
+    "story": "My pencil case is missing. “Can I {borrow} your pencil?” I ask Jo. She hands me one. After class I find my case under my chair and give Jo her pencil back.",
+    "reading": [["Which pencil belongs to Jo at the end?", "마지막에도 조의 것인 연필은?", "The one she lent~빌려준 연필", "Every pencil in the case~필통 속 연필 전부", "Only the broken pencil~부러진 연필만"], ["Why does the speaker ask Jo for a pencil?", "조에게 연필을 부탁한 이유는?", "The speaker cannot find the case.~자기 필통을 찾지 못해서", "Jo lost her chair.~조가 의자를 잃어버려서", "Class has ended.~수업이 끝나서"], ["What shows that the pencil was borrowed?", "연필을 빌렸다는 걸 보여 주는 행동은?", "Giving it back~다시 돌려준다.", "Writing a name on it~이름을 적는다.", "Putting it up for sale~팔려고 내놓는다."]]
+  },
+  {
+    "title": "A picture made of shapes",
+    "tags": ["shape", "triangle", "circle", "oval", "diamond", "draw", "drawing", "brush", "portrait", "art show", "painting", "artist", "architect", "design", "color", "yellow", "red", "blue", "colorful", "scissors", "glue"],
+    "usage": [["I [draw/do/wear] a circle for the sun.", "나는 해를 그리려고 동그라미를 그려요."], ["We [cut/drink/ride] out two triangles.", "우리는 삼각형 두 개를 오려요."], ["I [stick/pour/sweep] the paper shapes onto a card.", "나는 종이 도형들을 카드에 붙여요."]],
+    "word": ["triangle", "삼각형", "a shape with three straight sides", "circle", "square"],
+    "story": "Bo makes a paper cat. Its round head is ready, but something is missing. Bo puts a {triangle} on each side of the head. “Now it can hear!” he says.",
+    "reading": [["What part do the two pointed shapes become?", "뾰족한 도형 두 개가 된 것은?", "Ears~귀", "Eyes~눈", "Paws~발"], ["Why does Bo say the cat can hear now?", "보가 이제 고양이가 들을 수 있다고 한 이유는?", "He added its ears.~귀를 붙였기 때문에", "He put in a speaker.~스피커를 넣었기 때문에", "He gave it a mouth.~입을 그렸기 때문에"], ["What did Bo make before the ears?", "보가 귀보다 먼저 만든 부분은?", "The head~머리", "The tail~꼬리", "The legs~다리"]]
+  },
+  {
+    "title": "The silent concert",
+    "tags": ["violin", "piano", "music", "concert", "singer", "sing", "pianist", "flute", "practice", "job", "listen", "hear", "play the piano"],
+    "usage": [["I [play/do/make] the violin after school.", "나는 방과 후에 바이올린을 켜요."], ["We [listen/look/touch] to the concert.", "우리는 연주회를 들어요."], ["The children [clap/fold/brush] their hands at the end.", "아이들은 마지막에 손뼉을 쳐요."]],
+    "word": ["pause", "잠깐 멈추다", "stop for a short time", "finish", "rush"],
+    "story": "During our concert the lights go out. We {pause} and hold our instruments still. The lights come back. I lift my bow and we play the rest of the song.",
+    "reading": [["What do the players do during the pause?", "연주를 잠시 멈췄을 때 연주자들이 한 일은?", "Hold their instruments still~악기를 들고 가만히 있기", "Pack up their instruments~악기 짐 싸기", "Start a faster song~더 빠른 곡 시작하기"], ["How do we know the song was not over?", "곡이 아직 끝나지 않았다는 단서는?", "They play the rest when the lights return.~불이 켜지자 남은 부분을 연주한다.", "The room has lights.~방에 조명이 있다.", "The players have instruments.~연주자들이 악기를 가지고 있다."], ["Why does the player lift the bow again?", "연주자가 활을 다시 든 까닭은?", "To start playing again.~다시 연주하려고", "To put the violin away.~바이올린을 정리하려고", "To fix the light.~조명을 고치려고"]]
+  },
+  {
+    "title": "A race against the clock",
+    "tags": ["time", "calendar", "January", "February", "month", "July", "August", "Friday", "Monday", "Wednesday", "Saturday", "usually", "get up", "breakfast", "school", "morning", "math", "study", "half", "today", "when", "date"],
+    "usage": [["I [set/do/play] my alarm for seven.", "나는 알람을 일곱 시에 맞춰요."], ["We [catch/make/wear] the bus to school.", "우리는 학교에 가는 버스를 타요."], ["I [check/wash/ride] the time on my watch.", "나는 손목시계로 시간을 확인해요."]],
+    "word": ["on time", "제시간에", "at the planned time", "too late", "a day early"],
+    "story": "Our bus leaves at eight. At five to eight, Jo and I are still outside the station. We hurry to the stop and get there {on time}. The driver opens the door for us.",
+    "reading": [["Which time fits their arrival?", "두 아이가 도착한 시각으로 알맞은 것은?", "Just before the bus leaves~버스가 출발하기 직전", "After the bus leaves~버스가 떠난 뒤", "The next morning~다음 날 아침"], ["Why do the children hurry?", "아이들이 서두른 까닭은?", "Only five minutes are left.~5분밖에 남지 않아서", "The driver is lost.~기사가 길을 잃어서", "They missed yesterday’s bus.~어제 버스를 놓쳐서"], ["Which detail shows they can take the bus?", "아이들이 버스를 탈 수 있다는 단서는?", "The driver opens the door for them.~기사가 아이들에게 문을 열어 준다.", "They have watches.~아이들이 시계를 가지고 있다.", "They were outside the station.~아이들이 정거장 밖에 있었다."]]
+  },
+  {
+    "title": "One towel for a puppy",
+    "tags": ["dog", "puppy", "rabbit", "pet shop", "horse", "cage", "run away", "chase", "wet", "swimsuit", "swimming pool", "tube", "beach", "wash", "bathtub", "shower"],
+    "usage": [["We [take/give/do] a walk by the pond.", "우리는 연못 옆으로 산책을 해요."], ["The puppy [jumps/folds/reads] into the water.", "강아지가 물에 뛰어들어요."], ["I [dry/draw/pour] its fur with a towel.", "나는 수건으로 강아지 털을 말려요."]],
+    "word": ["soaked", "흠뻑 젖은", "wet all the way through", "sleepy", "dusty"],
+    "story": "A puppy jumps into the pond after a ball. It climbs out {soaked}. I wrap it in my towel. The puppy shakes itself and now my shirt is wet too!",
+    "reading": [["What would help the soaked puppy most?", "흠뻑 젖은 강아지에게 제일 필요한 것은?", "A dry towel~마른 수건", "A bigger ball~더 큰 공", "A longer leash~더 긴 목줄"], ["Why did the puppy enter the pond?", "강아지가 연못에 들어간 이유는?", "It followed the ball.~공을 쫓아가서", "It lost its towel.~수건을 잃어버려서", "It wanted a shirt.~셔츠가 갖고 싶어서"], ["How does the shirt get wet?", "셔츠는 어떻게 젖었나요?", "The puppy shakes water off.~강아지가 몸의 물을 털어서", "The child swims across the pond.~아이가 연못을 헤엄쳐 건너서", "The ball tears the towel.~공이 수건을 찢어서"]]
+  },
+  {
+    "title": "The paper plane test",
+    "tags": ["airplane", "plane", "pilot", "fly", "trip", "world", "China", "France", "Japan", "America", "ship", "travel", "paper", "wing", "science", "experiment", "make", "work"],
+    "usage": [["I [fold/melt/drink] the paper in half.", "나는 종이를 반으로 접어요."], ["The pilot [flies/rides/rows] the plane.", "조종사는 비행기를 조종해요."], ["We [measure/pour/wear] the distance with a tape measure.", "우리는 줄자로 거리를 재요."]],
+    "word": ["glide", "미끄러지듯 날아가다", "move smoothly through the air", "sink", "spin in place"],
+    "story": "My paper plane drops straight down. I fold its bent wing flat and try again. This time it can {glide} across the room. It lands by the door.",
+    "reading": [["Which flight shows a glide?", "어떤 움직임이 미끄러지듯 나는 모습인가요?", "Moving smoothly across the room~방을 가로질러 부드럽게 날기", "Dropping straight down~그대로 아래로 떨어지기", "Staying on the desk~책상에 그대로 있기"], ["What does the child change before the second try?", "두 번째 시도 전에 아이가 바꾼 것은?", "The shape of a wing~날개 모양", "The size of the room~방 크기", "The position of the door~문의 위치"], ["Which result suggests the change helped?", "무엇을 보면 고친 효과를 알 수 있나요?", "The plane travels farther.~비행기가 더 멀리 간다.", "The child finds more paper.~아이가 종이를 더 찾는다.", "The door opens wider.~문이 더 열린다."]]
+  },
+  {
+    "title": "A trick with a twin",
+    "tags": ["twin", "trick", "another", "mustache", "happen", "worm", "wrong", "magician", "watch", "face", "tickle", "funny", "toys"],
+    "usage": [["Leo [plays/makes/takes] a trick on his twin.", "레오는 쌍둥이 형제에게 장난을 쳐요."], ["He [puts/gets/looks] on a fake mustache.", "레오는 가짜 콧수염을 붙여요."], ["His brother [bursts/falls/cuts] out laughing.", "레오의 형제가 갑자기 웃음을 터뜨려요."]],
+    "word": ["fake", "가짜의", "made to look real", "tiny", "curly"],
+    "story": "Leo sticks a {fake} mustache under his nose. “A new teacher!” he says in a deep voice. His twin spots the tape and starts to laugh. Leo peels the mustache off.",
+    "reading": [["What gives away the fake mustache?", "콧수염이 가짜임을 알려 준 단서는?", "The tape~테이프", "The deep voice~낮은 목소리", "The classroom door~교실 문"], ["Who is the “new teacher” really?", "‘새 선생님’의 정체는?", "The twin in disguise~변장한 쌍둥이", "A new adult at school~학교에 새로 온 어른", "A visitor with real whiskers~진짜 콧수염을 기른 손님"], ["Why can Leo remove the mustache so quickly?", "레오가 콧수염을 금방 뗄 수 있는 이유는?", "It is stuck on with tape.~테이프로 붙인 것이어서", "He has scissors.~가위를 가지고 있어서", "His twin washes it off.~형제가 물로 씻어 줘서"]]
+  },
+  {
+    "title": "A second life for a box",
+    "tags": ["environment", "take care of", "recycle", "trash", "pick up", "important", "drop", "make up", "box", "clean", "dirty", "house", "toys"],
+    "usage": [["We [pick/make/wear] up litter after the game.", "우리는 경기가 끝난 뒤 쓰레기를 주워요."], ["I [sort/kick/pour] the bottles by color.", "나는 병들을 색깔별로 분류해요."], ["We [reuse/eat/drink] an old box to make a house.", "우리는 낡은 상자를 다시 써서 집을 만들어요."]],
+    "word": ["reuse", "다시 사용하다", "use something again", "throw away", "tear up"],
+    "story": "Nia is about to throw away a box. “Let’s {reuse} it,” says Ben. They cut a door in one side and draw windows. Their toy rabbit moves in that night.",
+    "reading": [["Which object gets a second use?", "이야기에서 다시 쓰인 물건은?", "The old box~낡은 상자", "The pencil sharpener~연필깎이", "The rubbish bin~쓰레기통"], ["Why do the children cut a door?", "아이들이 문을 오려 낸 이유는?", "They are making a toy house.~장난감 집을 만들고 있어서", "They need flat paper.~평평한 종이가 필요해서", "They want to throw the box away.~상자를 버리려고"], ["Which ending fits their plan?", "아이들 계획에 어울리는 결말은?", "The box stays in the playroom.~상자가 놀이방에 남는다.", "The bin is full of box pieces.~쓰레기통이 상자 조각으로 가득 찬다.", "The rabbit is sent by mail.~토끼를 택배로 보낸다."]]
+  },
+  {
+    "title": "The quiet screen",
+    "tags": ["movie", "cinema", "speak", "read", "watch movies", "eat fruits", "book", "comics", "quietly", "listen"],
+    "usage": [["We [watch/do/wear] a movie after lunch.", "우리는 점심을 먹고 영화를 봐요."], ["Mina [turns/takes/rides] on the subtitles.", "미나가 자막을 켜요."], ["I [read/hear/smell] the words on the screen.", "나는 화면에 나온 글을 읽어요."]],
+    "word": ["subtitles", "자막", "words on the screen that tell you what people say", "tickets", "headphones"],
+    "story": "The baby is asleep beside us, so we turn the sound off. Mina turns on the {subtitles}. Now we can follow the funny conversation without waking the baby.",
+    "reading": [["What do the children use instead of sound?", "아이들은 소리 대신 무엇으로 대화를 이해하나요?", "Words on the screen~화면에 뜬 글", "Music from the next room~옆방에서 나는 음악", "Pictures on a ticket~표에 그려진 그림"], ["Why do they turn the sound off?", "소리를 끈 까닭은?", "To let the baby sleep.~아기가 계속 자도록", "To end the film early.~영화를 일찍 끝내려고", "To change the language.~언어를 바꾸려고"], ["What would get harder if the words disappeared too?", "글까지 사라지면 무엇이 어려워질까요?", "Following what the characters say~등장인물의 대화 이해하기", "Seeing who is in the room~방 안에 누가 있는지 보기", "Keeping the room quiet~방을 조용하게 유지하기"]]
+  },
+  {
+    "title": "An extra pass",
+    "tags": ["pass", "dribble", "hurt", "crash", "limp", "bring", "playground", "basketball", "game", "semi-final", "jump", "run", "team"],
+    "usage": [["I [dribble/fold/wear] the ball down the court.", "나는 공을 튀기며 코트를 따라 나아가요."], ["Please [pass/pour/brush] the ball to Kim.", "킴에게 공을 패스해 주세요."], ["Kim [scores/draws/rides] a point for our team.", "킴이 우리 팀을 위해 득점해요."]],
+    "word": ["pass", "공을 동료에게 보내다", "send the ball to a teammate", "shoot", "keep"],
+    "story": "Two players block my way to the basket. Kim is free on the other side. I {pass} the ball to her. She shoots before anyone can reach her.",
+    "reading": [["Where is the ball right after the pass?", "패스 직후 공은 어디에 있나요?", "With Kim~킴에게", "Behind the basket~골대 뒤에", "Still in my hands~여전히 내 손에"], ["Why is Kim a good choice?", "킴에게 공을 주는 것이 좋은 이유는?", "No one is blocking her.~킴을 막고 있는 선수가 없어서", "She is sitting out.~킴이 경기를 쉬고 있어서", "She is behind the speaker.~킴이 말하는 사람 뒤에 있어서"], ["Who takes the shot?", "마지막에 슛을 하는 사람은?", "Kim~킴", "One of the two defenders~두 수비수 중 한 명", "The player who passes~패스를 한 선수"]]
+  },
+  {
+    "title": "A window under the water",
+    "tags": ["coral reef", "hurt", "goggles", "rub", "helpful", "snorkel", "beach", "swimsuit", "swimming", "water", "swimming pool", "Hawaii"],
+    "usage": [["I [put/set/take] on my goggles before swimming.", "나는 수영 전에 물안경을 써요."], ["We [hold/turn/do] our breath underwater.", "우리는 물속에서 숨을 참아요."], ["Please [keep/wash/wear] your distance from the coral.", "산호에서 거리를 유지해 주세요."]],
+    "word": ["reef", "바닷속 암초 지대", "a ridge of rock or coral near the surface of the sea", "beach", "pool"],
+    "story": "Through my goggles I see tiny fish swimming around a {reef}. I reach out to touch the coral. My guide shakes her head. I pull my hand back and watch from a little farther away.",
+    "reading": [["Where are the fish swimming?", "물고기들은 어디를 헤엄치고 있나요?", "Around the coral~산호 주변", "Across the sand on the beach~해변 모래 위", "Inside the goggles~물안경 안"], ["What does the guide’s head shake mean?", "안내자가 고개를 가로저은 뜻은?", "Leave the coral alone.~산호를 건드리지 마세요.", "Take off your goggles.~물안경을 벗으세요.", "Follow that fish.~저 물고기를 따라가세요."], ["How does the child respond?", "아이는 그 신호에 어떻게 반응하나요?", "Watches without touching~손대지 않고 지켜본다.", "Picks up the coral~산호를 집어 든다.", "Feeds the fish~물고기에게 먹이를 준다."]]
+  },
+  {
+    "title": "A voice on a note",
+    "tags": ["cough", "sore throat", "sick", "hurt", "doctor", "feel better", "rub", "neck", "sad", "hot", "cold", "help"],
+    "usage": [["I [have/do/play] a sore throat today.", "나는 오늘 목이 아파요."], ["I [take/make/play] a sip of warm water.", "나는 따뜻한 물을 한 모금 마셔요."], ["Dad [writes/wears/cooks] a note for my teacher.", "아빠가 선생님께 쪽지를 써요."]],
+    "word": ["whisper", "속삭이다", "speak very softly", "shout", "sing"],
+    "story": "My throat hurts. When I try to speak, I can only {whisper}. Jo cannot hear me across the table. I write “Water, please” on a note. She reads it and passes me a cup.",
+    "reading": [["How loud is the child’s voice?", "아이의 목소리는 어떤가요?", "Very quiet~아주 작다.", "Loud enough for the room~방 안에 울릴 만큼 크다.", "Louder than Jo’s shout~조의 외침보다 더 크다."], ["Why does the child write a note?", "아이가 쪽지에 쓴 이유는?", "Jo cannot hear the request.~조가 부탁하는 말을 못 들어서", "Jo wants a drawing.~조가 그림을 원해서", "There is no water.~물이 없어서"], ["What shows that Jo understood?", "조가 부탁을 이해했다는 단서는?", "She passes a cup.~컵을 건넨다.", "She crosses the room.~방을 가로지른다.", "She asks the child to sing.~노래를 불러 달라고 한다."]]
+  }
+]

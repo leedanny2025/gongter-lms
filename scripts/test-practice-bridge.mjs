@@ -103,58 +103,45 @@ for (const time of coverage.GR104) {
   const source = gr104Source.filter(q => q.textbookTime === time);
   assert.deepEqual(Object.fromEntries(['단어', '문장', '독해', '활용영작'].map(kind => [kind, source.filter(q => q.kind === kind).length])),
     { '단어': 5, '문장': 4, '독해': 4, '활용영작': 2 });
-  for (const difficulty of ['easy', 'standard', 'challenge']) {
-    const item = buildTextbookLesson('GR104', time, Array(4).fill(difficulty));
-    assert.equal(item.questions.length, 20);
-    assert.equal(item.questions.find(q => q.id.endsWith('-GAP')).type, difficulty === 'easy' ? 'vocabulary' : 'write');
-    const answers = item.questions.map(q => ({ questionId: q.id, selected: [...q.answer] }));
-    const result = gradePracticeSubmission({ ...submission, contentVersion: item.version, difficulties: item.stageDifficulties, answers }, now, item);
-    assert.equal(result.score, 100);
-  }
 }
-for (const [courseId, times] of Object.entries(coverage)) {
+const { stageAt } = load('src/lib/practice-bridge/textbook-stages.ts');
+for (const [course, times] of Object.entries(coverage)) {
   for (const time of times) {
-    const textbook = buildTextbookLesson(courseId, time);
-    assert.ok(textbook, courseId + ' TIME ' + time);
-    assert.equal(textbook.questions.length, 20);
-    assert.equal(new Set(textbook.questions.map(question => question.id)).size, 20);
-    if (!/^(?:BASIC|INTERMEDIATE)/.test(courseId))
-      assert.equal(textbook.questions.filter(question => question.id.startsWith('X-')).length, 5);
-    for (const question of textbook.questions) {
-      assert.ok(question.answer.every(Boolean));
-      if (question.type === 'vocabulary') {
-        assert.ok(question.options.length >= 3 && question.options.length <= 4);
-        assert.equal(new Set(question.options).size, question.options.length);
-        assert.ok(question.options.includes(question.answer[0]));
+    for (const level of ['easy', 'standard', 'challenge']) {
+      const levels = Array(6).fill(level);
+      const lesson = buildTextbookLesson(course, time, levels);
+      const qs = lesson.questions;
+      const context = course + ' TIME ' + time + ' ' + level;
+      assert.deepEqual(lesson.stageSizes, [4, 3, 2, 4, 4, 3]);
+      assert.equal(qs.length, 20, context);
+      assert.equal(new Set(qs.map(q => q.id)).size, 20, context);
+      assert.equal(qs[1].type, 'match');
+      assert.ok(qs.slice(0, 9).every(q => q.skill === 'vocabulary'));
+      assert.ok(qs.slice(4, 7).every(q => q.prompt.includes('_____')));
+      assert.ok(qs.slice(7, 9).every(q => q.prompt.includes('\n\n')));
+      assert.ok(qs.slice(9, 13).every(q => q.skill === 'structure' && q.type === 'vocabulary'));
+      assert.ok(qs.slice(13, 16).every(q => q.type === 'arrange'));
+      assert.ok(qs.slice(17).every(q => q.skill === 'story' && q.prompt.includes('\n\n')));
+      assert.equal(qs[6].type, level === 'easy' ? 'vocabulary' : 'write');
+      for (const [i, q] of qs.entries()) {
+        assert.ok(stageAt(i, lesson.stageSizes) >= 0);
+        assert.ok(q.prompt && q.explanation && q.answer.every(Boolean), context + ' ' + i);
+        if (q.type === 'vocabulary') {
+          assert.ok(q.options.length >= 2 && q.options.includes(q.answer[0]), context + ' ' + i);
+        }
+        if (['arrange', 'match'].includes(q.type)) {
+          assert.deepEqual([...q.answer].sort(), [...q.options].sort(), context);
+          assert.notDeepEqual(q.options, q.answer, context);
+        }
+        assert.equal(new Set(q.options).size, q.options.length, context);
       }
+      const answers = qs.map(q => ({questionId: q.id, selected: [...q.answer]}));
+      const result = gradePracticeSubmission({...submission, contentVersion:lesson.version, difficulties:levels, answers}, now, lesson);
+      assert.equal(result.score, 100, context);
     }
-    assert.ok(textbook.questions.some(question => question.type === 'write' && question.answerMode === 'short'), `${courseId} TIME ${time} needs a typed blank`);
-    for (let stage = 0; stage < 4; stage++) {
-      const stageQuestions = textbook.questions.slice(stage * 5, stage * 5 + 5);
-      assert.ok(stageQuestions.some(question => question.type === 'vocabulary'), `${courseId} TIME ${time} stage ${stage} missing choice`);
-      assert.ok(stageQuestions.some(question => question.type !== 'vocabulary'), `${courseId} TIME ${time} stage ${stage} missing active answer`);
-    }
-    for (const skill of (courseId === 'GK005' || /^(?:BASIC|INTERMEDIATE)/.test(courseId)) ? ['vocabulary', 'structure'] : ['vocabulary', 'structure', 'story'])
-      assert.ok(textbook.questions.some(question => question.skill === skill), `${courseId} TIME ${time} missing ${skill}`);
-    const match = textbook.questions.find(question => question.type === 'match');
-    assert.ok(match?.matchLabels.length >= 2 && match.matchLabels.length <= 3);
-    assert.equal(match.answer.length, match.matchLabels.length);
-    assert.deepEqual([...match.options].sort(), [...match.answer].sort());
-    assert.notDeepEqual(match.options, match.answer);
-    const cardQuestions = textbook.questions.filter(question => question.type === 'arrange');
-    assert.equal(cardQuestions.length, 2, `${courseId} TIME ${time} should have two card missions`);
-    for (const cards of cardQuestions) {
-      assert.notDeepEqual(cards.options, cards.answer);
-      assert.equal(new Set(cards.options).size, cards.options.length);
-      assert.deepEqual([...cards.options].sort(), [...cards.answer].sort());
-    }
-    const perfect = { ...submission, contentVersion: textbook.version,
-      difficulties: textbook.stageDifficulties,
-      answers: textbook.questions.map(question => ({ questionId: question.id, selected: [...question.answer] })) };
-    assert.equal(gradePracticeSubmission(perfect, now, textbook).score, 100);
   }
 }
-const challengeLesson = buildTextbookLesson('GK003', 1, ['challenge', 'easy', 'standard', 'challenge']);
+const challengeLesson = buildTextbookLesson('GK003', 1, ['challenge', 'easy', 'standard', 'easy', 'challenge', 'challenge']);
 const challengeAnswers = challengeLesson.questions.map(question => ({ questionId: question.id, selected: [...question.answer] }));
 const challengeSubmission = { ...submission, contentVersion: challengeLesson.version,
   difficulties: challengeLesson.stageDifficulties, answers: challengeAnswers };
@@ -178,10 +165,12 @@ const settings = load('src/lib/practice-bridge/textbook-settings.ts');
 const originalFetch = globalThis.fetch;
 try {
   globalThis.fetch = async () => ({ ok: true, json: async () => null });
-  assert.deepEqual(await settings.readTextbookDifficulties('GK003'), ['easy', 'standard', 'standard', 'challenge']);
+  assert.deepEqual(await settings.readTextbookDifficulties('GK003'), ['easy', 'standard', 'standard', 'easy', 'standard', 'challenge']);
+  globalThis.fetch = async () => ({ ok: true, json: async () => ['standard','easy','challenge','standard'] });
+  assert.deepEqual(await settings.readTextbookDifficulties('GK003'), ['standard','easy','challenge','easy','easy','standard']);
   let saved;
   globalThis.fetch = async (url, options) => { saved = { url, options }; return { ok: true }; };
-  await settings.writeTextbookDifficulties('GR101', ['standard', 'standard', 'challenge', 'challenge']);
+  await settings.writeTextbookDifficulties('GR101', Array(6).fill('standard'));
   assert.match(saved.url, /textbookDifficulty\/GR101\.json$/);
   assert.equal(saved.options.method, 'PUT');
   await assert.rejects(() => settings.writeTextbookDifficulties('GR101', ['easy']));
