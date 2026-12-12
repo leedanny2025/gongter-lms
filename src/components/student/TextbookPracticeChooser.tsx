@@ -1,61 +1,111 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
-const awaitingQuestionBank = [
-  'GR101 Vol 2·3', 'GR102 Vol 1·2·3',
-  'GR104 TIME 05~36', 'PK001·PK002',
-];
+type Coverage = Record<string, number[]>;
+type Selection = { courseId: string; volume: number; time: number };
+
+const plannedVolumes: Record<string, number> = { GK003: 3, GR101: 3, GR102: 3, GR104: 3 };
+const volumeOf = (time: number) => Math.ceil(time / 12);
+const timeLabel = (time: number) => String(time).padStart(2, '0');
+const selectStyle = { padding: 10, borderRadius: 9, border: '1px solid #cbd5e1', minHeight: 42 };
+const labelStyle = { display: 'grid', gap: 6, minWidth: 120, fontSize: 13, fontWeight: 700 };
+
+function timeRanges(times: number[]) {
+  const ranges: [number, number][] = [];
+  for (const time of times) {
+    const last = ranges.at(-1);
+    if (last && time === last[1] + 1) last[1] = time;
+    else ranges.push([time, time]);
+  }
+  return ranges.map(([first, last]) => first === last ? timeLabel(first) : timeLabel(first) + '–' + timeLabel(last)).join(', ');
+}
+
+function pendingBooks(coverage: Coverage) {
+  const incomplete = Object.entries(plannedVolumes).flatMap(([course, count]) => {
+    const available = coverage[course] || [];
+    return Array.from({ length: count }, (_, index) => {
+      const start = 12 * index + 1;
+      const missing = Array.from({ length: 12 }, (_, offset) => start + offset).filter(time => !available.includes(time));
+      if (!missing.length) return '';
+      const book = course + ' Vol. ' + (index + 1);
+      return missing.length === 12 ? book : book + ' · TIME ' + timeRanges(missing);
+    }).filter(Boolean);
+  });
+  return [...incomplete, ...['PK001', 'PK002'].filter(course => !coverage[course]?.length)];
+}
 
 export default function TextbookPracticeChooser({ studentId }: { studentId: string }) {
-  const [coverage, setCoverage] = useState<Record<string, number[]>>({});
-  const [courseId, setCourseId] = useState('');
-  const [time, setTime] = useState(0);
+  const [coverage, setCoverage] = useState<Coverage | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('/api/textbook-practice-status', { cache: 'no-store' })
-      .then(async response => {
-        if (!response.ok) throw new Error('교재 문제 목록을 불러오지 못했어요.');
-        return response.json() as Promise<{ coverage: Record<string, number[]> }>;
-      })
-      .then(data => {
-        setCoverage(data.coverage);
-        const first = Object.keys(data.coverage).sort()[0] || '';
-        setCourseId(first);
-        setTime(data.coverage[first]?.[0] || 0);
-      })
-      .catch(cause => setError((cause as Error).message));
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch('/api/textbook-practice-status', { cache: 'no-store', signal: controller.signal });
+        if (!response.ok) throw new Error(response.status === 401 ? '학생으로 다시 로그인해 주세요.' : '교재 문제 목록을 불러오지 못했어요.');
+        const { coverage: available } = await response.json() as { coverage: Coverage };
+        if (controller.signal.aborted) return;
+        setCoverage(available);
+        const courseId = Object.keys(available).sort()[0];
+        const time = available[courseId]?.[0];
+        if (time) setSelection({ courseId, volume: volumeOf(time), time });
+      } catch (cause) {
+        if (!controller.signal.aborted) setError((cause as Error).message);
+      }
+    })();
+    return () => controller.abort();
   }, []);
 
-  const courses = useMemo(() => Object.keys(coverage).sort(), [coverage]);
-  const times = coverage[courseId] || [];
-  const volume = time <= 12 ? 1 : time <= 24 ? 2 : 3;
+  const courses = Object.keys(coverage || {}).sort();
+  const courseTimes = coverage?.[selection?.courseId || ''] || [];
+  const volumes = [...new Set(courseTimes.map(volumeOf))];
+  const times = courseTimes.filter(time => volumeOf(time) === selection?.volume);
+  const pending = coverage ? pendingBooks(coverage) : [];
 
   return <section style={{ background: 'white', borderRadius: 20, padding: 22, boxShadow: '0 4px 16px #1e293b12' }}>
-    <div style={{ fontSize: 12, fontWeight: 800, color: '#047857' }}>교재 TIME 기준</div>
-    <h1 style={{ margin: '8px 0', fontSize: 22, color: '#1e293b' }}>공터 교재 연습 퀴즈</h1>
-    <p style={{ margin: '0 0 18px', color: '#64748b', fontSize: 14, lineHeight: 1.6 }}>교재 TIME마다 기본 20문제를 풀어요. GK는 단어·주어와 동사, GR은 영영 어휘·스토리 중심입니다. 네 단계 난이도는 관리자가 설정합니다.</p>
-    {error ? <p role="status">{error}</p> : courses.length ? <>
+    <h1 style={{ margin: '0 0 8px', fontSize: 22, color: '#1e293b' }}>공터 교재 연습 퀴즈</h1>
+    <p style={{ margin: '0 0 18px', color: '#64748b', fontSize: 14, lineHeight: 1.6 }}>교재와 권을 고른 뒤 교재 TIME당 20문제를 풀어요.</p>
+    {error ? <p role="status">{error}</p> : coverage && selection ? <>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
-        <label style={{ display: 'grid', gap: 6, minWidth: 130, fontSize: 13, fontWeight: 700 }}>교재 과정
-          <select value={courseId} onChange={event => { const next = event.target.value; setCourseId(next); setTime(coverage[next]?.[0] || 0); }} style={{ padding: 10, borderRadius: 9, border: '1px solid #cbd5e1' }}>
-            <optgroup label="퀴즈 이용 가능">{courses.map(course => <option key={course} value={course}>{course}</option>)}</optgroup>
-            <optgroup label="교재 자료 확인 · 퀴즈 준비 중">{awaitingQuestionBank.map(label => <option key={label} disabled value={`pending-${label}`}>{label} · 준비 중</option>)}</optgroup>
+        <label style={labelStyle}>교재 과정
+          <select value={selection.courseId} onChange={event => {
+            const courseId = event.target.value;
+            const time = coverage[courseId][0];
+            setSelection({ courseId, volume: volumeOf(time), time });
+          }} style={selectStyle}>
+            {courses.map(course => <option key={course} value={course}>{course}</option>)}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 6, minWidth: 130, fontSize: 13, fontWeight: 700 }}>교재 TIME
-          <select value={time} onChange={event => setTime(Number(event.target.value))} style={{ padding: 10, borderRadius: 9, border: '1px solid #cbd5e1' }}>
-            {times.map(value => <option key={value} value={value}>Vol {value <= 12 ? 1 : value <= 24 ? 2 : 3} · TIME {String(value).padStart(2, '0')}</option>)}
+        <label style={labelStyle}>교재 권
+          <select value={selection.volume} onChange={event => {
+            const volume = Number(event.target.value);
+            const time = courseTimes.find(candidate => volumeOf(candidate) === volume);
+            if (time !== undefined) setSelection({ ...selection, volume, time });
+          }} style={selectStyle}>
+            {volumes.map(volume => <option key={volume} value={volume}>Vol. {volume}</option>)}
+          </select>
+        </label>
+        <label style={labelStyle}>교재 TIME
+          <select value={selection.time} onChange={event => setSelection({ ...selection, time: Number(event.target.value) })} style={selectStyle}>
+            {times.map(time => <option key={time} value={time}>TIME {timeLabel(time)}</option>)}
           </select>
         </label>
       </div>
-      {time > 0 && <Link href={`/student/${studentId}/practice/textbook/start?courseId=${encodeURIComponent(courseId)}&time=${time}`}
+      <p style={{ margin: '0 0 12px', color: '#475569', fontSize: 13 }}>
+        {selection.courseId} Vol. {selection.volume} · 이용 가능 TIME {timeRanges(times)}
+      </p>
+      <Link href={'/student/' + studentId + '/practice/textbook/start?courseId=' + encodeURIComponent(selection.courseId) + '&time=' + selection.time}
         style={{ display: 'block', textAlign: 'center', padding: '14px 18px', borderRadius: 12, background: '#047857', color: 'white', textDecoration: 'none', fontSize: 16, fontWeight: 800 }}>
-        {courseId} Vol {volume} · 교재 TIME {String(time).padStart(2, '0')} 시작하기 →
-      </Link>}
-      <p style={{ margin: '12px 0 0', color: '#64748b', fontSize: 12, lineHeight: 1.5 }}>위 목록에는 바로 풀 수 있는 교재 TIME만 표시됩니다. 나머지는 문제은행 검수 후 열립니다.</p>
-    </> : <p role="status">교재 문제 목록을 불러오는 중…</p>}
+        TIME {timeLabel(selection.time)} 시작하기 →
+      </Link>
+      {pending.length > 0 && <details style={{ marginTop: 16, color: '#64748b', fontSize: 13 }}>
+        <summary style={{ cursor: 'pointer' }}>아직 준비 중인 교재</summary>
+        <ul style={{ marginBottom: 0, paddingLeft: 22 }}>{pending.map(book => <li key={book}>{book}</li>)}</ul>
+      </details>}
+    </> : <p role="status">{coverage ? '등록된 교재 퀴즈가 없어요.' : '교재 문제 목록을 불러오는 중…'}</p>}
   </section>;
 }
