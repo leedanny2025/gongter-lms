@@ -1,32 +1,15 @@
 import { createHash } from 'node:crypto';
 import bank from '@/lib/textbook-quiz-bank.json';
 import type { QuizLesson, QuizQuestion } from './quiz';
+import { gk003FollowupQuestions } from './gk003-volumes';
 import {
   buildTextbookExtras, feedback, formatSourcePrompt, grammarEditor, mix, sentenceWords,
-  sourceSkill, storyLines, translationCue, withPassage,
+  sourceSkill, storyLines, translationCue, withPassage, type SourceQuestion,
 } from './textbook-extra';
 import { DEFAULT_TEXTBOOK_DIFFICULTIES, type TextbookDifficulty } from './textbook-settings';
 
-type TextbookQuestion = {
-  id: string;
-  courseId: string;
-  textbookTime: number;
-  volume: string;
-  kind: string;
-  prompt: string;
-  answer: string;
-  distractors: string[];
-  acceptedAnswers: string[];
-  explanation: string;
-  passage: string;
-  sourceFile: string;
-  sourcePage: string;
-  reviewStatus: string;
-  supportStatus: string;
-};
-
-const questions = bank as TextbookQuestion[];
-const byLesson = new Map<string, TextbookQuestion[]>();
+const questions: SourceQuestion[] = [...bank, ...gk003FollowupQuestions()];
+const byLesson = new Map<string, SourceQuestion[]>();
 for (const item of questions) {
   const key = `${item.courseId}:${item.textbookTime}`;
   byLesson.set(key, [...(byLesson.get(key) || []), item]);
