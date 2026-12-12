@@ -183,7 +183,8 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
   if (!lesson || !question) return null;
 
   const isGR = lesson.course_id.startsWith('GR');
-  const stageNames = isGR ? ['영어로 뜻 찾기', '이야기 속 문장', '사건의 단서 찾기', '내가 쓰는 한 문장']
+  const isGrammar = /^(Basic|Intermediate) /.test(lesson.course_id);
+  const stageNames = isGrammar ? ['단어 짝 찾기', '문장 만들기', '표현 복습', '영어로 쓰기'] : isGR ? ['영어로 뜻 찾기', '이야기 속 문장', '사건의 단서 찾기', '내가 쓰는 한 문장']
     : ['단어 짝 찾기', '문장 만들기', '문장과 이야기', '영어 한 문장 쓰기'];
   const levelNames: Record<TextbookDifficulty, string> = { easy: '🌱 쉬움', standard: '⭐ 보통', challenge: '🔥 도전' };
   const skillSummary = result?.review.reduce((summary, item) => {
@@ -203,6 +204,7 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
       <span className={styles.badge}>STAGE {stageIndex + 1} / {stageCount}</span>
       <h1>{stageNames[stageIndex] || '마지막 도전'}</h1>
       <p>5문제 · {levelNames[difficulty]}</p>
+      {isGrammar && stageIndex === 0 && <p className={styles.note}>{lesson.content_notice}</p>}
       <button className={styles.mainButton} onClick={startStage}>이 단계 시작하기 →</button>
     </section>}
 

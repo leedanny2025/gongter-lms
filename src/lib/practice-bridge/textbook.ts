@@ -3,21 +3,26 @@ import bank from '@/lib/textbook-quiz-bank.json';
 import type { QuizLesson, QuizQuestion } from './quiz';
 import { gk003FollowupQuestions } from './gk003-volumes';
 import { gr104Vol1Questions } from './gr104-vol1';
+import { grWorkbookReading } from './gr-workbook-reading';
+import { textbookCourseName } from './textbook-labels';
+import { workbookActivities, workbookTimes, workbookTopic } from './workbook-lessons';
 import {
   buildTextbookExtras, feedback, formatSourcePrompt, grammarEditor, mix, sentenceWords,
   sourceSkill, storyLines, translationCue, withPassage, type SourceQuestion,
 } from './textbook-extra';
 import { DEFAULT_TEXTBOOK_DIFFICULTIES, type TextbookDifficulty } from './textbook-settings';
 
-const questions: SourceQuestion[] = [...bank, ...gk003FollowupQuestions(), ...gr104Vol1Questions()];
+const questions: SourceQuestion[] = [...bank, ...gk003FollowupQuestions(), ...gr104Vol1Questions(), ...grWorkbookReading()];
 const byLesson = new Map<string, SourceQuestion[]>();
 for (const item of questions) {
   const key = `${item.courseId}:${item.textbookTime}`;
   byLesson.set(key, [...(byLesson.get(key) || []), item]);
 }
 
+const workbookCoverage = workbookTimes();
+
 export function textbookQuizCoverage() {
-  const coverage: Record<string, number[]> = {};
+  const coverage: Record<string, number[]> = { ...workbookCoverage };
   for (const key of byLesson.keys()) {
     const [courseId, time] = key.split(':');
     (coverage[courseId] ||= []).push(Number(time));
@@ -28,7 +33,18 @@ export function textbookQuizCoverage() {
 
 export function buildTextbookLesson(courseId: string, textbookTime: number,
   stageDifficulties: TextbookDifficulty[] = DEFAULT_TEXTBOOK_DIFFICULTIES): QuizLesson | null {
-  if (!/^(GK|GR)\d{3}$/.test(courseId) || !Number.isInteger(textbookTime) || textbookTime < 1 || textbookTime > 36) return null;
+  if (!Number.isInteger(textbookTime) || textbookTime < 1 || textbookTime > 36) return null;
+  if (workbookCoverage[courseId]?.includes(textbookTime)) {
+    const questions = workbookActivities(courseId, textbookTime, stageDifficulties);
+    const time = String(textbookTime).padStart(2, '0');
+    const name = textbookCourseName(courseId);
+    const topic = workbookTopic(courseId, textbookTime);
+    const version = 'practice-' + createHash('sha256').update(JSON.stringify({ courseId, textbookTime, stageDifficulties, questions })).digest('hex').slice(0, 20);
+    return { course_id: name, lesson_id: '교재 TIME ' + time, title: name + ' · TIME ' + time, version,
+      stageDifficulties: [...stageDifficulties], content_notice: topic ? '교재 학습 주제 · ' + topic : '교재 어휘와 문장 복습',
+      vocabulary: [], sentences: [], questions, audioFiles: {} };
+  }
+  if (!/^(GK|GR)\d{3}$/.test(courseId)) return null;
   const source = byLesson.get(`${courseId}:${textbookTime}`) || [];
   if (source.length !== 15) return null;
   const isGR = courseId.startsWith('GR');

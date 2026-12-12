@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { textbookCourseName } from '@/lib/practice-bridge/textbook-labels';
 import type { TextbookDifficulty } from '@/lib/practice-bridge/textbook-settings';
 
 type Summary = { coverage: Record<string, number[]>; settings: Record<string, TextbookDifficulty[]>; lessonCount: number; questionCount: number };
@@ -53,7 +54,7 @@ export default function TextbookPracticeOverview() {
       <strong style={{ color: '#047857' }}>{summary.questionCount.toLocaleString()}문항 · 교재 TIME {summary.lessonCount}개</strong>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
         {Object.entries(summary.coverage).map(([course, times]) => <span key={course} style={{ padding: '7px 10px', borderRadius: 8, background: '#ecfdf5', fontSize: 13 }}>
-          <strong>{course}</strong> · TIME {times[0]}–{times[times.length - 1]} · {times.length * 20}문항
+          <strong>{textbookCourseName(course)}</strong> · {times.length}개 TIME · {times.length * 20}문항
         </span>)}
       </div>
       <div style={{ marginTop: 20, borderTop: '1px solid #e2e8f0', paddingTop: 18 }}>
@@ -61,7 +62,7 @@ export default function TextbookPracticeOverview() {
         <label style={{ display: 'grid', gap: 6, maxWidth: 220, fontSize: 13, fontWeight: 700 }}>교재 과정
           <select value={courseId} onChange={event => { const next = event.target.value; setCourseId(next); setDraft([...(summary.settings[next] || defaultLevels)]); setNotice(''); }}
             style={{ minHeight: 40, borderRadius: 9, border: '1px solid #cbd5e1', padding: 8 }}>
-            {Object.keys(summary.coverage).sort().map(course => <option key={course} value={course}>{course}</option>)}
+            {Object.keys(summary.coverage).sort().map(course => <option key={course} value={course}>{textbookCourseName(course)}</option>)}
           </select>
         </label>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 14 }}>
