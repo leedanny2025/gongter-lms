@@ -1,3 +1,4 @@
+import { stageAt } from './textbook-stages';
 import type { QuizLesson } from './quiz';
 import { normalizeWrittenAnswer } from './quiz';
 
@@ -15,14 +16,14 @@ export function gradePracticeSubmission(value: unknown, now: Date, lesson: QuizL
   if (lesson.stageDifficulties && JSON.stringify(submission.difficulties) !== JSON.stringify(lesson.stageDifficulties))
     throw new Error('관리자가 설정한 난이도로 다시 시작해 주세요.');
   if (submission.difficulties && (!Array.isArray(submission.difficulties)
-    || submission.difficulties.length !== Math.ceil(lesson.questions.length / 5)
+    || submission.difficulties.length !== (lesson.stageSizes?.length ?? Math.ceil(lesson.questions.length / 5))
     || submission.difficulties.some(level => !['easy', 'standard', 'challenge'].includes(level))))
     throw new Error('난이도 선택을 확인해 주세요.');
   const review = lesson.questions.map((question, index) => {
     const answer = submission.answers[index];
     if (!answer || answer.questionId !== question.id || !Array.isArray(answer.selected)) throw new Error('답안 순서를 확인해 주세요.');
     const selected = answer.selected;
-    const typedChallenge = (lesson.stageDifficulties || submission.difficulties)?.[Math.floor(index / 5)] === 'challenge' && question.type === 'vocabulary' && !question.keepOptions;
+    const typedChallenge = (lesson.stageDifficulties || submission.difficulties)?.[stageAt(index, lesson.stageSizes)] === 'challenge' && question.type === 'vocabulary' && !question.keepOptions;
     if (question.type === 'write') {
       if (selected.length !== 1 || typeof selected[0] !== 'string' || !selected[0].trim() || selected[0].length > 500) throw new Error('문장 답안을 확인해 주세요.');
     } else if (typedChallenge) {

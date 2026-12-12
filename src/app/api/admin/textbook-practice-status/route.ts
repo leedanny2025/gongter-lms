@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '관리자 로그인이 필요해요.' }, { status: 401 });
   const input = await request.json().catch(() => ({})) as { courseId?: string; difficulties?: unknown };
   if (!input.courseId || !textbookQuizCoverage()[input.courseId] || !validTextbookDifficulties(input.difficulties))
-    return NextResponse.json({ error: '교재 과정과 네 단계 난이도를 확인해 주세요.' }, { status: 400 });
+    return NextResponse.json({ error: '교재 과정과 여섯 단계 난이도를 확인해 주세요.' }, { status: 400 });
   try {
     await writeTextbookDifficulties(input.courseId, input.difficulties);
     return NextResponse.json({ courseId: input.courseId, difficulties: input.difficulties },
