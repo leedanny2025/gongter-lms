@@ -86,7 +86,10 @@ assert.equal(quiz.availableQuestionCount('GK004',4,{},studentOnly,'s1'),1);
 assert.equal(quiz.buildPracticeLesson('GK004',4,{},studentOnly,'s1'),null);
 assert.equal(quiz.buildPracticeLesson('GK004',5,bank,studentOnly,'s1'),null);
 const { buildTextbookLesson, textbookQuizCoverage } = load('src/lib/practice-bridge/textbook.ts');
-for (const [courseId, times] of Object.entries(textbookQuizCoverage())) {
+const coverage = textbookQuizCoverage();
+assert.deepEqual(coverage.GK003, Array.from({ length: 36 }, (_, index) => index + 1));
+assert.equal(buildTextbookLesson('GK003', 37), null);
+for (const [courseId, times] of Object.entries(coverage)) {
   for (const time of times) {
     const textbook = buildTextbookLesson(courseId, time);
     assert.ok(textbook, courseId + ' TIME ' + time);
@@ -159,4 +162,5 @@ try {
   assert.equal(saved.options.method, 'PUT');
   await assert.rejects(() => settings.writeTextbookDifficulties('GR101', ['easy']));
 } finally { globalThis.fetch = originalFetch; }
-console.log('PASS: signed launch, 132 textbook TIME lessons with 20 questions, skill coverage, card ordering and difficulty-aware grading');
+const lessonCount = Object.values(coverage).reduce((total, times) => total + times.length, 0);
+console.log('PASS: signed launch, ' + lessonCount + ' textbook TIME lessons with 20 questions, skill coverage, card ordering and difficulty-aware grading');
