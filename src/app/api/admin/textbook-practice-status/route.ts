@@ -1,3 +1,4 @@
+import { textbookQuestionCount } from '@/lib/practice-bridge/textbook-stages';
 import { NextRequest, NextResponse } from 'next/server';
 import { ADMIN_SESSION_COOKIE, verifyTicket } from '@/lib/practice-bridge/auth';
 import { textbookQuizCoverage } from '@/lib/practice-bridge/textbook';
@@ -10,7 +11,7 @@ export async function GET(request: NextRequest) {
   const settings = Object.fromEntries(await Promise.all(Object.keys(coverage).map(async course =>
     [course, await readTextbookDifficulties(course)] as const)));
   return NextResponse.json({ coverage, settings, lessonCount: Object.values(coverage).reduce((sum, times) => sum + times.length, 0),
-    questionCount: Object.values(coverage).reduce((sum, times) => sum + times.length * 20, 0) },
+    questionCount: Object.values(coverage).reduce((sum, times) => sum + times.length * textbookQuestionCount, 0) },
     { headers: { 'Cache-Control': 'no-store' } });
 }
 

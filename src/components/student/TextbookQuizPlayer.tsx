@@ -13,6 +13,11 @@ const defaultDifficulties: TextbookDifficulty[] = ['easy', 'standard', 'standard
 const normalize = (value: string) => value.normalize('NFKC').trim().toLowerCase()
   .replace(/[‘’]/g, "'").replace(/[.!?]+$/g, '').replace(/\s+/g, ' ');
 
+function answerText(question: QuizQuestion | undefined, expected: string[]) {
+  if (question?.type === 'match' && question.matchLabels) return expected.map((word, i) => question.matchLabels?.[i] + ' ↔ ' + word).join('\n');
+  return expected.join(' ');
+}
+
 function correctAnswer(question: QuizQuestion, selected: string[], typedChallenge: boolean) {
   if (typedChallenge) return normalize(selected[0] || '') === normalize(question.answer[0]);
   if (question.type === 'write') return [question.answer[0], ...(question.acceptedAnswers || [])]
@@ -277,7 +282,8 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
 
       {checked && <div role="status" className={correct ? styles.success : styles.tryAgain}>
         <strong>{correct ? `✓ 정답! ${streak}문제 연속 성공` : '한 번 더 기억해요!'}</strong>
-        <p className={styles.explanation}>{question.explanation}</p>
+        <p className={styles.explanation}><b>정답</b>{'\n'}{answerText(question, question.answer)}</p>
+        <p className={styles.explanation}><b>해설</b>{'\n'}{question.explanation}</p>
       </div>}
       {saveError && <p role="alert" className={styles.error}>{saveError}</p>}
       <button className={styles.mainButton} disabled={checked ? saving : !canCheck} onClick={checked ? next : check}>
@@ -298,7 +304,8 @@ export default function TextbookQuizPlayer({ studentId, ticket }: { studentId: s
       </div>}
       {result.review.some(item => !item.correct) && <div className={styles.review}><h2>다시 볼 문제</h2>
         {result.review.filter(item => !item.correct).map(item => <div key={item.questionId}>
-          <strong>{item.prompt.split('\n\n').at(-1)}</strong><p>{item.explanation || item.expected.join(' ')}</p></div>)}</div>}
+          <strong>{item.prompt.split('\n\n').at(-1)}</strong><p className={styles.explanation}><b>정답</b>{'\n'}{answerText(lesson.questions.find(q => q.id === item.questionId), item.expected)}</p>
+          <p className={styles.explanation}><b>해설</b>{'\n'}{item.explanation}</p></div>)}</div>}
       <a className={styles.backLink} href={result.returnUrl}>내 학습 화면으로 돌아가기 →</a>
     </section>}
   </main>;
