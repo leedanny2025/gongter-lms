@@ -5,7 +5,11 @@
     "usage": [["We [do/make/play] the dishes after lunch.", "우리는 점심을 먹고 설거지를 해요."], ["I [set/cook/wash] the table before dinner.", "나는 저녁 식사 전에 식탁을 차려요."], ["Please [wipe/wear/pour] the table with this cloth.", "이 천으로 식탁을 닦아 주세요."]],
     "word": ["do the dishes", "설거지하다", "wash the plates and bowls", "set the table", "dry your hands"],
     "story": "After the picnic, Dad points to a pile of sticky plates. “Can we {do the dishes} together?” he asks. I fill the sink. Dad washes each plate and I dry it.",
-    "reading": [["What does Dad need help with?", "아빠가 도와 달라고 한 일은?", "Cleaning up~뒷정리하기", "Choosing the food~음식 고르기", "Packing for a picnic~소풍 짐 싸기"], ["Why does the child need a towel?", "아이에게 수건이 필요한 이유는?", "The washed plates are wet.~씻은 접시가 젖어서", "The table is dusty.~식탁에 먼지가 있어서", "The sink is empty.~싱크대가 비어서"], ["What has already happened?", "이 장면 전에 끝난 일은?", "The family ate together.~가족이 함께 식사했다.", "Dad put away the dry plates.~아빠가 마른 접시를 정리했다.", "The child emptied the sink.~아이가 싱크대 물을 뺐다."]]
+    "reading": [["What does Dad need help with?", "아빠가 도와 달라고 한 일은?", "Cleaning up~뒷정리하기", "Choosing the food~음식 고르기", "Packing for a picnic~소풍 짐 싸기"], ["Why does the child need a towel?", "아이에게 수건이 필요한 이유는?", "The washed plates are wet.~씻은 접시가 젖어서", "The table is dusty.~식탁에 먼지가 있어서", "The sink is empty.~싱크대가 비어서"], ["What has already happened?", "이 장면 전에 끝난 일은?", "The family ate together.~가족이 함께 식사했다.", "Dad put away the dry plates.~아빠가 마른 접시를 정리했다.", "The child emptied the sink.~아이가 싱크대 물을 뺐다."]],
+    "extraWords": [{"english": "sticky", "korean": "끈적끈적한", "definition": "hard to pull away from something", "gap": "My hands are ___ after I spill honey.", "translation": "꿀을 쏟아서 손이 끈적끈적해요.", "wrong": ["dry", "smooth"]}, {"english": "sink", "korean": "싱크대", "definition": "a basin where you wash things", "gap": "I rinse my cup in the ___.", "translation": "나는 싱크대에서 컵을 헹궈요.", "wrong": ["bowl", "shelf"]}],
+    "transfer": ["Leo washes the bowls after dinner.", "Leo sets out bowls before dinner.", "Leo fills his bowl with soup.", "식사를 마친 뒤 그릇을 씻는 행동이 do the dishes예요."],
+    "usageNotes": ["설거지는 do와 the dishes를 함께 써요.", "set the table은 먹기 전에 그릇과 수저를 차리는 일이에요.", "천으로 표면을 문질러 닦을 때 wipe를 써요."],
+    "readingNotes": ["아빠가 가리킨 것은 음식이 묻은 접시 더미예요. 씻어야 할 그릇이 남아 있어요.", "아빠가 씻고 아이가 물기를 닦기로 했어요. 아이의 일에 수건이 필요해요.", "After the picnic은 소풍을 마친 뒤라는 뜻이에요. 음식이 묻은 접시도 식사가 끝났다는 단서예요."]
   },
   {
     "title": "A game without a glove",
@@ -13,7 +17,11 @@
     "usage": [["We [play/do/make] baseball after school.", "우리는 방과 후에 야구를 해요."], ["I [catch/kick/wear] the ball in my glove.", "나는 글러브로 공을 받아요."], ["Mia [swings/rides/folds] the bat.", "미아가 방망이를 휘둘러요."]],
     "word": ["play baseball", "야구를 하다", "take part in a game with a bat and a ball", "play tennis", "watch a game"],
     "story": "We want to {play baseball}, but Leo has no glove. Mia has two. She hands one to Leo. A minute later, Leo catches Mia’s first throw.",
-    "reading": [["What does Leo do as a player?", "레오는 경기에서 무엇을 하나요?", "He catches a throw.~날아온 공을 받는다.", "He keeps score.~점수를 기록한다.", "He cheers from a seat.~관중석에서 응원한다."], ["Why does Mia hand Leo a glove?", "미아가 글러브를 건넨 까닭은?", "So he can join the game.~레오가 같이 경기하도록", "So he can carry her bat.~방망이를 대신 들어 주도록", "So he can keep both gloves.~글러브 두 개를 모두 가지도록"], ["Who throws the first ball?", "첫 공을 던진 사람은?", "Mia~미아", "Leo~레오", "Their teacher~선생님"]]
+    "reading": [["What does Leo do as a player?", "레오는 경기에서 무엇을 하나요?", "He catches a throw.~날아온 공을 받는다.", "He keeps score.~점수를 기록한다.", "He cheers from a seat.~관중석에서 응원한다."], ["Why does Mia hand Leo a glove?", "미아가 글러브를 건넨 까닭은?", "So he can join the game.~레오가 같이 경기하도록", "So he can carry her bat.~방망이를 대신 들어 주도록", "So he can keep both gloves.~글러브 두 개를 모두 가지도록"], ["Who throws the first ball?", "첫 공을 던진 사람은?", "Mia~미아", "Leo~레오", "Their teacher~선생님"]],
+    "extraWords": [{"english": "glove", "korean": "장갑, 글러브", "definition": "something worn on a hand", "gap": "I put a ___ on my left hand to catch the ball.", "translation": "나는 공을 받으려고 왼손에 글러브를 껴요.", "wrong": ["cap", "helmet"]}, {"english": "bat", "korean": "야구 방망이", "definition": "a stick used to hit a baseball", "gap": "She hits the ball with a ___.", "translation": "그 아이는 방망이로 야구공을 쳐요.", "wrong": ["racket", "glove"]}],
+    "transfer": ["Jin hits a pitch and runs to first base.", "Jin keeps score from his seat.", "Jin kicks the ball into the net.", "공을 치고 1루로 달리는 것은 야구 경기에 직접 참여하는 행동이에요."],
+    "usageNotes": ["야구처럼 구기 종목을 ‘하다’는 play와 종목 이름을 함께 써요.", "날아오는 공을 받는 동작은 catch예요. 글러브가 단서예요.", "방망이를 휘두르는 동작은 swing이에요. Mia 한 명의 행동이라 swings로 써요."],
+    "readingNotes": ["마지막에 Leo catches라고 했어요. 레오는 관중석에 있지 않고 공을 받았어요.", "레오에게는 글러브가 없고 미아에게는 두 개가 있어요. 하나를 건네면 레오도 참가할 수 있어요.", "Mia’s first throw에서 Mia’s는 그 공을 던진 사람이 미아임을 알려 줘요."]
   },
   {
     "title": "A picnic under a roof",
@@ -21,7 +29,11 @@
     "usage": [["I [check/draw/build] the weather forecast before our picnic.", "나는 소풍 전에 일기예보를 확인해요."], ["We [take/do/wear] an umbrella with us.", "우리는 우산을 가지고 가요."], ["The first drops [fall/climb/stand] on my hat.", "첫 빗방울들이 내 모자 위에 떨어져요."]],
     "word": ["take shelter", "비바람을 피하다", "go somewhere that protects you from the weather", "start a race", "look for food"],
     "story": "Dark clouds cover the sky. When the first drops fall, we {take shelter} under a roof. We open our lunch boxes there and listen to the rain.",
-    "reading": [["Which place gives the children shelter?", "아이들이 비를 피한 곳은?", "The covered spot~지붕 아래", "The open field~탁 트인 들판", "The picnic blanket~소풍 돗자리"], ["Why do they move before opening their lunches?", "도시락을 열기 전에 자리를 옮긴 이유는?", "To keep their food dry.~음식이 비에 젖지 않게 하려고", "To find the lunch boxes.~도시락을 찾으려고", "To get more sunshine.~햇빛을 더 받으려고"], ["What changes in their picnic plan?", "아이들의 소풍 계획에서 바뀐 것은?", "Where they eat~밥을 먹는 장소", "What they eat~먹는 음식", "Who eats together~함께 먹는 사람"]]
+    "reading": [["Which place gives the children shelter?", "아이들이 비를 피한 곳은?", "The covered spot~지붕 아래", "The open field~탁 트인 들판", "The picnic blanket~소풍 돗자리"], ["Why do they move before opening their lunches?", "도시락을 열기 전에 자리를 옮긴 이유는?", "To keep their food dry.~음식이 비에 젖지 않게 하려고", "To find the lunch boxes.~도시락을 찾으려고", "To get more sunshine.~햇빛을 더 받으려고"], ["What changes in their picnic plan?", "아이들의 소풍 계획에서 바뀐 것은?", "Where they eat~밥을 먹는 장소", "What they eat~먹는 음식", "Who eats together~함께 먹는 사람"]],
+    "extraWords": [{"english": "roof", "korean": "지붕", "definition": "the top covering of a building", "gap": "Rain hits the ___ above our heads.", "translation": "우리 머리 위 지붕에 비가 떨어져요.", "wrong": ["floor", "window"]}, {"english": "cloud", "korean": "구름", "definition": "a mass of tiny water drops or ice crystals in the sky", "gap": "A dark ___ moves across the sky.", "translation": "먹구름 한 점이 하늘을 가로질러요.", "wrong": ["star", "moon"]}],
+    "transfer": ["We step inside a cabin when hail starts.", "We count clouds from an open field.", "We carry lunch out to the grass.", "우박을 피하려고 오두막 안으로 들어가는 행동이 take shelter예요."],
+    "usageNotes": ["일기예보를 확인할 때 check the weather forecast라고 해요.", "take an umbrella with us는 떠날 때 우산을 가지고 간다는 말이에요.", "빗방울이 아래로 떨어지는 움직임은 fall이에요."],
+    "readingNotes": ["under a roof라고 했어요. 지붕이 빗방울을 막아 주는 곳이에요.", "빗방울이 떨어진 다음 지붕 아래로 가서 도시락을 열었어요. 그곳에서는 음식이 젖지 않아요.", "도시락은 그대로 열었고 먹는 곳만 지붕 아래로 옮겼어요."]
   },
   {
     "title": "A tiny green surprise",
@@ -29,7 +41,11 @@
     "usage": [["We [plant/fold/wear] a seed in a pot.", "우리는 화분에 씨앗을 심어요."], ["Mina [waters/draws/carries] the plant with a watering can.", "미나는 물뿌리개로 식물에 물을 줘요."], ["A green leaf [grows/cooks/melts] from the stem.", "줄기에서 초록 잎이 자라요."]],
     "word": ["sprout", "싹이 나다", "begin to grow from a seed", "dry out", "fall over"],
     "story": "Ben puts a bean in wet soil. For days he sees only dirt. Then the bean starts to {sprout}. A tiny green tip pokes out of the soil.",
-    "reading": [["What shows that the bean is growing?", "콩이 자라고 있다는 단서는?", "A green tip~초록색 싹", "An empty pot~빈 화분", "A dry bean bag~마른 콩 주머니"], ["Why might Ben miss the change on the first day?", "벤이 첫날 변화를 보지 못한 까닭은?", "The new shoot is still below the soil.~새싹이 아직 흙 아래 있어서", "The pot has no soil.~화분에 흙이 없어서", "The bean is on the table.~콩이 식탁 위에 있어서"], ["Which drawing belongs last in Ben’s diary?", "벤의 관찰 일기 마지막에 어울리는 그림은?", "A shoot above the soil~흙 위로 올라온 싹", "A bean in Ben’s hand~벤의 손에 있는 콩", "Ben filling the empty pot~빈 화분에 흙을 담는 벤"]]
+    "reading": [["What shows that the bean is growing?", "콩이 자라고 있다는 단서는?", "A green tip~초록색 싹", "An empty pot~빈 화분", "A dry bean bag~마른 콩 주머니"], ["Why might Ben miss the change on the first day?", "벤이 첫날 변화를 보지 못한 까닭은?", "The new shoot is still below the soil.~새싹이 아직 흙 아래 있어서", "The pot has no soil.~화분에 흙이 없어서", "The bean is on the table.~콩이 식탁 위에 있어서"], ["Which drawing belongs last in Ben’s diary?", "벤의 관찰 일기 마지막에 어울리는 그림은?", "A shoot above the soil~흙 위로 올라온 싹", "A bean in Ben’s hand~벤의 손에 있는 콩", "Ben filling the empty pot~빈 화분에 흙을 담는 벤"]],
+    "extraWords": [{"english": "soil", "korean": "흙, 토양", "definition": "the earth that plants grow in", "gap": "We cover the seed with ___.", "translation": "우리는 씨앗을 흙으로 덮어요.", "wrong": ["sandpaper", "paint"]}, {"english": "seed", "korean": "씨앗", "definition": "the part of a plant that can grow into a new plant", "gap": "I plant a sunflower ___ in a pot.", "translation": "나는 화분에 해바라기 씨앗을 심어요.", "wrong": ["root", "leaf"]}],
+    "transfer": ["A green shoot comes out of a pea.", "A dry leaf falls from a tree.", "A flower loses a petal.", "콩에서 새싹이 나오는 변화가 sprout예요."],
+    "usageNotes": ["씨앗을 흙에 심는 행동에는 plant a seed를 써요.", "water가 동사일 때는 식물에 물을 준다는 뜻이에요.", "잎이 줄기에서 자라나는 것이므로 grows from이 어울려요."],
+    "readingNotes": ["처음에는 흙만 보였지만 나중에는 초록색 끝이 올라왔어요. 이 변화가 싹이 튼 증거예요.", "며칠간 흙만 보였다는 말은 새싹이 아직 흙 위로 나오기 전이라는 뜻이에요.", "콩을 심은 뒤 시간이 지나 초록 싹이 올라왔어요. 일기의 마지막 그림은 가장 나중 변화예요."]
   },
   {
     "title": "The funny mirror",
@@ -37,7 +53,11 @@
     "usage": [["I [make/do/take] a funny face in the mirror.", "나는 거울을 보고 우스운 표정을 지어요."], ["Sam [sticks/folds/pours] out his tongue.", "샘은 혀를 쑥 내밀어요."], ["We [look/listen/smell] at our reflections.", "우리는 거울에 비친 모습을 봐요."]],
     "word": ["reflection", "거울에 비친 모습", "the image you see in a mirror", "a shadow on the floor", "a photo on a wall"],
     "story": "At the fair, Sam stands in front of a tall mirror. His {reflection} has very long legs! He steps away from the mirror and checks his jeans. They still fit.",
-    "reading": [["Whose long legs does Sam see?", "샘이 본 긴 다리는 누구의 모습인가요?", "His own image~비친 자기 모습", "A tall friend~키가 큰 친구", "A person behind him~뒤에 선 사람"], ["Why does Sam check his jeans?", "샘이 청바지를 확인한 이유는?", "He wonders if his legs really grew.~다리가 정말 길어졌는지 궁금해서", "He lost a coin.~동전을 잃어버려서", "He wants to change clothes.~옷을 갈아입고 싶어서"], ["What would a friend beside Sam see without the mirror?", "거울을 보지 않고 옆에서 본 샘은 어떤가요?", "His usual height~평소와 같은 키", "Longer legs than before~전보다 길어진 다리", "Shorter jeans than before~전보다 짧아진 바지"]]
+    "reading": [["Whose long legs does Sam see?", "샘이 본 긴 다리는 누구의 모습인가요?", "His own image~비친 자기 모습", "A tall friend~키가 큰 친구", "A person behind him~뒤에 선 사람"], ["Why does Sam check his jeans?", "샘이 청바지를 확인한 이유는?", "He wonders if his legs really grew.~다리가 정말 길어졌는지 궁금해서", "He lost a coin.~동전을 잃어버려서", "He wants to change clothes.~옷을 갈아입고 싶어서"], ["What would a friend beside Sam see without the mirror?", "거울을 보지 않고 옆에서 본 샘은 어떤가요?", "His usual height~평소와 같은 키", "Longer legs than before~전보다 길어진 다리", "Shorter jeans than before~전보다 짧아진 바지"]],
+    "extraWords": [{"english": "mirror", "korean": "거울", "definition": "a surface that shows your image", "gap": "I check my hair in the ___.", "translation": "나는 거울로 머리 모양을 확인해요.", "wrong": ["window", "screen"]}, {"english": "jeans", "korean": "청바지", "definition": "trousers made of denim", "gap": "Sam wears blue ___ made of denim.", "translation": "샘은 데님으로 만든 파란 청바지를 입어요.", "wrong": ["socks", "gloves"]}],
+    "transfer": ["Mia sees her face on the surface of a still pond.", "Mia sees her shadow on the grass.", "Mia finds a picture of herself in a book.", "잔잔한 물에 얼굴이 비친 모습도 reflection이에요."],
+    "usageNotes": ["우스운 표정을 짓는다는 표현은 make a funny face예요.", "stick out은 바깥으로 쑥 내민다는 뜻이에요. 여기서는 혀를 내밀어요.", "거울에 비친 모습을 바라보므로 look at을 써요."],
+    "readingNotes": ["샘이 거울 앞에 섰을 때 나타난 모습이므로 거울에 비친 샘 자신의 다리예요.", "거울 속 다리가 길어 보이자 자기 몸도 달라졌는지 청바지가 맞는지 확인해요.", "청바지가 여전히 맞는다는 말이 단서예요. 달라 보인 것은 거울 속 모습이에요."]
   },
   {
     "title": "A seat for two",
@@ -45,7 +65,11 @@
     "usage": [["I [save/make/cook] a seat for my friend.", "나는 친구를 위해 자리를 맡아 둬요."], ["We [have/take/do] lunch together.", "우리는 함께 점심을 먹어요."], ["I [cheer/fold/draw] him up with a joke.", "나는 농담으로 친구의 기운을 북돋아요."]],
     "word": ["save a seat", "자리를 맡아 두다", "keep a place for someone to sit", "change seats", "count the chairs"],
     "story": "At lunch the new boy looks worried. I {save a seat} for him and put my bag on the floor. He sits beside me. Soon we are laughing about our noisy lunch boxes.",
-    "reading": [["Which spot is the boy invited to use?", "아이가 앉도록 비워 둔 곳은?", "The seat beside the speaker~말하는 아이 옆자리", "The floor by the bag~가방 옆 바닥", "The seat by the door~문 옆자리"], ["Why does the speaker move the bag?", "가방을 옮긴 이유는?", "To make room for the boy.~아이가 앉을 자리를 만들려고", "To hide the lunch boxes.~도시락을 감추려고", "To leave the room.~방을 나가려고"], ["How does the boy probably feel at the end?", "마지막에 새 친구는 어떻게 느낄까요?", "More comfortable~한결 편안하다.", "More worried~더 걱정된다.", "Still lonely~여전히 외롭다."]]
+    "reading": [["Which spot is the boy invited to use?", "아이가 앉도록 비워 둔 곳은?", "The seat beside the speaker~말하는 아이 옆자리", "The floor by the bag~가방 옆 바닥", "The seat by the door~문 옆자리"], ["Why does the speaker move the bag?", "가방을 옮긴 이유는?", "To make room for the boy.~아이가 앉을 자리를 만들려고", "To hide the lunch boxes.~도시락을 감추려고", "To leave the room.~방을 나가려고"], ["How does the boy probably feel at the end?", "마지막에 새 친구는 어떻게 느낄까요?", "More comfortable~한결 편안하다.", "More worried~더 걱정된다.", "Still lonely~여전히 외롭다."]],
+    "extraWords": [{"english": "worried", "korean": "걱정하는", "definition": "feeling uneasy about something", "gap": "I feel ___ because my ticket is missing.", "translation": "표가 사라져서 나는 걱정이 돼요.", "wrong": ["excited", "relaxed"]}, {"english": "beside", "korean": "바로 옆에", "definition": "at the side of someone or something", "gap": "Jo sits ___ me, shoulder to shoulder.", "translation": "조는 어깨가 닿을 만큼 내 바로 옆에 앉아요.", "wrong": ["behind", "above"]}],
+    "transfer": ["I keep the chair next to me free for Jo.", "I count the chairs before class.", "I move my own chair closer to the door.", "조가 나중에 앉도록 의자를 비워 두는 게 save a seat예요."],
+    "usageNotes": ["save a seat for 뒤에는 그 자리에 앉을 사람이 와요.", "have lunch는 점심을 먹는다는 표현이에요.", "cheer someone up은 기운을 북돋아 주는 말이에요. him은 도움을 받는 친구예요."],
+    "readingNotes": ["가방을 바닥에 두자 아이가 beside me, 즉 말하는 아이 바로 옆에 앉았어요.", "가방이 차지하던 자리를 비워 새 친구가 앉을 수 있게 했어요.", "처음에는 걱정했지만 마지막에는 둘이 함께 웃어요. 마음이 편해졌다는 단서예요."]
   },
   {
     "title": "A sour surprise",
@@ -53,7 +77,11 @@
     "usage": [["I [pour/fold/cut] milk into a cup.", "나는 컵에 우유를 부어요."], ["Mia [squeezes/sweeps/reads] a lemon over a bowl.", "미아는 그릇 위에서 레몬을 짜요."], ["We [add/wear/draw] a little sugar.", "우리는 설탕을 조금 넣어요."]],
     "word": ["sour", "신맛이 나는", "having a sharp taste like a lemon", "sweet", "salty"],
     "story": "I bite a yellow slice and squeeze my eyes shut. It is so {sour}! Mia laughs and stirs a spoonful of sugar into our lemon drink. I take a sip and smile.",
-    "reading": [["Which food would give the same taste as the slice?", "노란 조각과 비슷한 맛이 나는 것은?", "A lemon~레몬", "A sugar cube~각설탕", "A salty cracker~짭짤한 크래커"], ["Why does Mia add sugar?", "미아가 설탕을 넣는 까닭은?", "To make the drink sweeter.~음료를 더 달게 하려고", "To make the drink colder.~음료를 더 차갑게 하려고", "To change its color.~색을 바꾸려고"], ["Which clue suggests the second taste is nicer?", "두 번째 맛이 더 좋았다는 단서는?", "The child smiles after a sip.~한 모금 마신 아이가 웃는다.", "Mia holds a spoon.~미아가 숟가락을 든다.", "The slice is yellow.~조각이 노랗다."]]
+    "reading": [["Which food would give the same taste as the slice?", "노란 조각과 비슷한 맛이 나는 것은?", "A lemon~레몬", "A sugar cube~각설탕", "A salty cracker~짭짤한 크래커"], ["Why does Mia add sugar?", "미아가 설탕을 넣는 까닭은?", "To make the drink sweeter.~음료를 더 달게 하려고", "To make the drink colder.~음료를 더 차갑게 하려고", "To change its color.~색을 바꾸려고"], ["Which clue suggests the second taste is nicer?", "두 번째 맛이 더 좋았다는 단서는?", "The child smiles after a sip.~한 모금 마신 아이가 웃는다.", "Mia holds a spoon.~미아가 숟가락을 든다.", "The slice is yellow.~조각이 노랗다."]],
+    "extraWords": [{"english": "slice", "korean": "얇게 자른 한 조각", "definition": "a thin piece cut from something", "gap": "I cut a thin ___ of lemon for my tea.", "translation": "나는 차에 넣으려고 레몬을 얇게 한 조각 잘라요.", "wrong": ["bottle", "bowl"]}, {"english": "sugar", "korean": "설탕", "definition": "sweet crystals used in food and drinks", "gap": "We stir ___ into the tea to make it sweeter.", "translation": "우리는 차를 더 달게 하려고 설탕을 넣고 저어요.", "wrong": ["flour", "salt"]}],
+    "transfer": ["A lime makes my mouth pucker.", "Honey makes the tea sweet.", "Salt covers my pretzel.", "라임을 먹고 입이 오므라드는 것은 강한 신맛에 대한 반응이에요."],
+    "usageNotes": ["액체를 기울여 붓는 동작은 pour예요. into a cup은 액체가 들어가는 곳이에요.", "손에 힘을 줘 레몬즙을 짜는 동작에는 squeeze를 써요.", "이미 있는 음료에 설탕을 더 넣으므로 add를 써요."],
+    "readingNotes": ["노란 조각을 먹고 눈을 질끈 감았고 음료도 레몬으로 만들었어요. 레몬의 신맛을 떠올릴 수 있어요.", "설탕은 단맛을 더해 레몬 음료를 마시기 쉽게 해요.", "설탕을 넣은 뒤 한 모금 마시고 웃었어요. 맛본 뒤 표정이 바뀐 것이 단서예요."]
   },
   {
     "title": "A card in the mail",
@@ -61,7 +89,11 @@
     "usage": [["I [write/ride/fold] a note to my aunt.", "나는 이모에게 짧은 편지를 써요."], ["We [cut/wear/drink] a heart out of red paper.", "우리는 빨간 종이를 오려 하트를 만들어요."], ["I [mail/melt/catch] the card to my aunt.", "나는 이모에게 카드를 우편으로 보내요."]],
     "word": ["mail", "우편으로 보내다", "send something through the post", "open", "keep"],
     "story": "My aunt lives far away. I draw a little cake inside a card and {mail} it on Monday. On Friday she calls. “That cake fits in my pocket!” she says.",
-    "reading": [["What travels to the aunt?", "이모에게 보내진 것은?", "A card~카드", "A real cake~진짜 케이크", "A pencil~연필"], ["Why does the cake fit in her pocket?", "케이크가 이모 주머니에 들어가는 이유는?", "It is a drawing.~그림이어서", "She ate half of it.~반을 먹어서", "She has a large box.~큰 상자가 있어서"], ["How does the child learn the card arrived?", "카드가 도착한 걸 아이는 어떻게 알았나요?", "The aunt talks about the drawing.~이모가 그림 이야기를 한다.", "The envelope comes back.~봉투가 돌아온다.", "The child visits on Monday.~월요일에 직접 방문한다."]]
+    "reading": [["What travels to the aunt?", "이모에게 보내진 것은?", "A card~카드", "A real cake~진짜 케이크", "A pencil~연필"], ["Why does the cake fit in her pocket?", "케이크가 이모 주머니에 들어가는 이유는?", "It is a drawing.~그림이어서", "She ate half of it.~반을 먹어서", "She has a large box.~큰 상자가 있어서"], ["How does the child learn the card arrived?", "카드가 도착한 걸 아이는 어떻게 알았나요?", "The aunt talks about the drawing.~이모가 그림 이야기를 한다.", "The envelope comes back.~봉투가 돌아온다.", "The child visits on Monday.~월요일에 직접 방문한다."]],
+    "extraWords": [{"english": "pocket", "korean": "주머니", "definition": "a small part of clothing used to carry things", "gap": "I keep the note in my coat ___.", "translation": "나는 외투 주머니에 쪽지를 넣어 둬요.", "wrong": ["collar", "sleeve"]}, {"english": "card", "korean": "카드", "definition": "a folded piece of paper for a message", "gap": "I write Happy Birthday inside the ___.", "translation": "나는 카드 안에 생일 축하 인사를 써요.", "wrong": ["box", "stamp"]}],
+    "transfer": ["I put a stamp on the envelope and send it to Jo.", "I hand Jo a note at my desk.", "I read Jo’s message on my phone.", "봉투에 우표를 붙여 보내는 것이 동사 mail의 쓰임이에요."],
+    "usageNotes": ["쪽지를 쓸 때는 write a note라고 해요. to 다음에 받는 사람이 와요.", "cut a heart out of paper는 종이를 오려 하트 모양을 만드는 일이에요.", "mail 뒤에 보내는 물건을 놓고 to 뒤에 받는 사람을 놓아요."],
+    "readingNotes": ["케이크는 카드 안에 그린 그림이에요. 우편으로 이동한 물건은 그 그림이 든 카드예요.", "실제 케이크를 넣은 게 아니라 카드에 작은 케이크를 그려서 주머니에 들어가요.", "이모가 전화를 걸어 카드 안의 케이크 그림을 언급해요. 카드를 직접 보았다는 단서예요."]
   },
   {
     "title": "The map with no words",
@@ -69,7 +101,11 @@
     "usage": [["We [draw/do/take] a map of our town.", "우리는 우리 동네 지도를 그려요."], ["Turn [left/long/low] at the library.", "도서관에서 왼쪽으로 도세요."], ["We [cross/close/wear] the street at the light.", "우리는 신호등이 있는 곳에서 길을 건너요."]],
     "word": ["landmark", "길을 찾을 때 기준이 되는 장소", "a place that helps people find their way", "a ticket", "a street name"],
     "story": "Our map has pictures but no words. Nina spots a big clock on the map and across the street. We use the clock as a {landmark}. The park is just behind it.",
-    "reading": [["What helps Nina match the map to the street?", "니나가 지도와 실제 거리를 연결한 단서는?", "The clock~큰 시계", "A written address~글로 쓴 주소", "A bus ticket~버스표"], ["Why is a picture enough here?", "그림만으로 길을 찾을 수 있는 이유는?", "They can see the same clock outside.~지도 속 시계가 실제로 보여서", "Every street has a park.~모든 길에 공원이 있어서", "Nina wrote the street names.~니나가 도로 이름을 적어서"], ["Where should they look for the park?", "어디에서 공원을 찾으면 될까요?", "Beyond the clock~시계를 지나 그 뒤쪽", "Inside the clock~시계 안쪽", "In front of the map sign~지도 표지판 앞쪽"]]
+    "reading": [["What helps Nina match the map to the street?", "니나가 지도와 실제 거리를 연결한 단서는?", "The clock~큰 시계", "A written address~글로 쓴 주소", "A bus ticket~버스표"], ["Why is a picture enough here?", "그림만으로 길을 찾을 수 있는 이유는?", "They can see the same clock outside.~지도 속 시계가 실제로 보여서", "Every street has a park.~모든 길에 공원이 있어서", "Nina wrote the street names.~니나가 도로 이름을 적어서"], ["Where should they look for the park?", "어디에서 공원을 찾으면 될까요?", "Beyond the clock~시계를 지나 그 뒤쪽", "Inside the clock~시계 안쪽", "In front of the map sign~지도 표지판 앞쪽"]],
+    "extraWords": [{"english": "map", "korean": "지도", "definition": "a drawing that shows where places are", "gap": "We use a ___ to find the library.", "translation": "우리는 도서관을 찾으려고 지도를 사용해요.", "wrong": ["ticket", "letter"]}, {"english": "clock", "korean": "시계", "definition": "an object that shows the time", "gap": "The tower ___ shows twelve o’clock.", "translation": "탑의 시계가 열두 시를 가리켜요.", "wrong": ["flag", "bell"]}],
+    "transfer": ["We meet by the red tower that everyone can spot.", "We put our tickets in a bag.", "We listen to the bus engine.", "눈에 잘 띄는 탑을 만날 장소의 기준으로 삼으므로 landmark예요."],
+    "usageNotes": ["지도를 손으로 그릴 때는 draw a map이에요.", "왼쪽으로 도는 동작은 turn left예요. at 다음에 방향을 바꿀 장소가 와요.", "길의 한쪽에서 다른 쪽으로 건너므로 cross the street라고 해요."],
+    "readingNotes": ["지도와 실제 거리에 똑같이 큰 시계가 보였어요. 그 공통점이 위치를 알려 줘요.", "지도 속 그림을 눈앞의 시계와 맞춰 볼 수 있어 글자가 없어도 돼요.", "just behind it에서 it은 큰 시계예요. 공원은 시계 바로 뒤에 있어요."]
   },
   {
     "title": "One helmet, two wheels",
@@ -77,7 +113,11 @@
     "usage": [["I [ride/drive/wear] my bike to the park.", "나는 공원까지 자전거를 타고 가요."], ["I [put/fall/get] on my helmet before I ride.", "나는 자전거를 타기 전에 헬멧을 써요."], ["I [fasten/fold/draw] the strap under my chin.", "나는 턱 아래 끈을 채워요."]],
     "word": ["loose", "헐거운", "not held tightly in place", "broken", "heavy"],
     "story": "Jay wants to ride, but his helmet slides over his eyes. The strap is {loose}. He stops and makes it tighter. Now he can shake his head and the helmet stays put.",
-    "reading": [["Which part moves too much at first?", "처음에 너무 쉽게 움직인 것은?", "The helmet~헬멧", "The seat~안장", "The wheel~바퀴"], ["Why does Jay shake his head at the end?", "제이가 마지막에 고개를 흔드는 까닭은?", "To test the fit.~헬멧이 잘 맞는지 확인하려고", "To look for the strap.~끈을 찾으려고", "To signal a turn.~방향을 바꾼다고 알리려고"], ["When is Jay ready to ride?", "제이가 출발할 준비가 된 때는?", "After the helmet stays in place.~헬멧이 제자리에 고정된 뒤", "When the helmet covers his eyes.~헬멧이 눈을 가릴 때", "Before he checks the strap.~끈을 확인하기 전"]]
+    "reading": [["Which part moves too much at first?", "처음에 너무 쉽게 움직인 것은?", "The helmet~헬멧", "The seat~안장", "The wheel~바퀴"], ["Why does Jay shake his head at the end?", "제이가 마지막에 고개를 흔드는 까닭은?", "To test the fit.~헬멧이 잘 맞는지 확인하려고", "To look for the strap.~끈을 찾으려고", "To signal a turn.~방향을 바꾼다고 알리려고"], ["When is Jay ready to ride?", "제이가 출발할 준비가 된 때는?", "After the helmet stays in place.~헬멧이 제자리에 고정된 뒤", "When the helmet covers his eyes.~헬멧이 눈을 가릴 때", "Before he checks the strap.~끈을 확인하기 전"]],
+    "extraWords": [{"english": "strap", "korean": "고정하는 끈", "definition": "a narrow band used to hold something in place", "gap": "I tighten the ___ under my helmet.", "translation": "나는 헬멧 아래의 고정 끈을 조여요.", "wrong": ["wheel", "seat"]}, {"english": "chin", "korean": "턱", "definition": "the part of the face below the mouth", "gap": "The helmet strap fits under my ___.", "translation": "헬멧 끈은 내 턱 아래에 맞아요.", "wrong": ["elbow", "knee"]}],
+    "transfer": ["My watch slips around my wrist.", "My zipper will not move at all.", "My gloves fit tightly.", "손목시계가 자꾸 돌아가는 건 헐거워서예요. loose는 느슨하게 맞는 상태예요."],
+    "usageNotes": ["자전거를 타는 일은 ride a bike라고 해요.", "put on은 옷이나 장비를 몸에 착용하는 동작이에요.", "끈을 채워 고정할 때 fasten the strap이라고 해요."],
+    "readingNotes": ["헬멧이 눈 위로 미끄러져 내려온다고 했어요. 끈이 헐거워 움직인 물건은 헬멧이에요.", "끈을 조인 뒤 고개를 흔들어도 헬멧이 움직이지 않는지 시험해요.", "마지막의 stays put은 제자리에 있다는 뜻이에요. 이때 헬멧이 잘 고정됐어요."]
   },
   {
     "title": "Tracks in the snow",
@@ -85,7 +125,11 @@
     "usage": [["We [put/walk/play] on our boots.", "우리는 장화를 신어요."], ["I [follow/drink/wear] the tracks in the snow.", "나는 눈에 난 발자국을 따라가요."], ["The owl [spreads/rolls/wipes] its wings.", "올빼미가 날개를 펼쳐요."]],
     "word": ["tracks", "지나가면서 남긴 자국", "marks left by something moving", "wings", "shadows"],
     "story": "Two narrow lines cross the snow. “Animal {tracks}?” I ask. Then I see Ben pulling a sled. Its runners leave two new lines just like the first ones.",
-    "reading": [["What made the new marks?", "새 자국을 만든 것은?", "The sled runners~썰매 날", "Ben’s hands~벤의 손", "A bird’s wings~새의 날개"], ["What makes the sled a good explanation for the first lines?", "첫 자국도 썰매가 냈다고 생각할 수 있는 까닭은?", "The two sets of lines look alike.~두 쌍의 줄 모양이 같아서", "Ben has warm boots.~벤이 따뜻한 장화를 신어서", "It started snowing again.~눈이 다시 내리기 시작해서"], ["If Ben lifts the sled and carries it, what stops appearing?", "벤이 썰매를 들고 간다면 어떤 자국이 사라질까요?", "The two runner lines~썰매 날 두 줄", "Ben’s footprints~벤의 발자국", "All the old lines~이미 있던 모든 줄"]]
+    "reading": [["What made the new marks?", "새 자국을 만든 것은?", "The sled runners~썰매 날", "Ben’s hands~벤의 손", "A bird’s wings~새의 날개"], ["What makes the sled a good explanation for the first lines?", "첫 자국도 썰매가 냈다고 생각할 수 있는 까닭은?", "The two sets of lines look alike.~두 쌍의 줄 모양이 같아서", "Ben has warm boots.~벤이 따뜻한 장화를 신어서", "It started snowing again.~눈이 다시 내리기 시작해서"], ["If Ben lifts the sled and carries it, what stops appearing?", "벤이 썰매를 들고 간다면 어떤 자국이 사라질까요?", "The two runner lines~썰매 날 두 줄", "Ben’s footprints~벤의 발자국", "All the old lines~이미 있던 모든 줄"]],
+    "extraWords": [{"english": "sled", "korean": "썰매", "definition": "something that slides over snow and can carry a person", "gap": "Ben pulls a ___ across the snow.", "translation": "벤이 눈 위로 썰매를 끌어요.", "wrong": ["helmet", "glove"]}, {"english": "narrow", "korean": "폭이 좁은", "definition": "having little space from side to side", "gap": "Only one person can fit on the ___ path.", "translation": "그 좁은 길에는 한 사람만 지나갈 수 있어요.", "wrong": ["wide", "empty"]}],
+    "transfer": ["A rabbit leaves a line of prints in the mud.", "Snow covers an empty bench.", "A snowflake lands on my sleeve.", "토끼가 지나간 뒤 남은 발자국은 움직인 흔적인 tracks예요."],
+    "usageNotes": ["put on our boots는 장화를 신는 동작이에요.", "follow the tracks는 자국이 이어진 방향으로 따라간다는 뜻이에요.", "양쪽으로 날개를 펼칠 때 spread its wings라고 해요."],
+    "readingNotes": ["벤이 썰매를 끌자 썰매 날 바로 뒤에 새 줄 두 개가 생겼어요.", "새 줄 두 개의 모양이 먼저 본 두 줄과 같아요. 모양을 비교하면 원인을 짐작할 수 있어요.", "썰매를 들면 날이 눈에 닿지 않아요. 벤이 걷는 발자국은 생겨도 썰매 날 자국은 더 생기지 않아요."]
   },
   {
     "title": "A chick’s first morning",
@@ -93,7 +137,11 @@
     "usage": [["The hen [lays/makes/puts] an egg.", "암탉이 알을 낳아요."], ["A chick [breaks/sweeps/folds] the shell with its beak.", "병아리가 부리로 껍데기를 깨요."], ["The hen [spreads/draws/takes] her wings over the chicks.", "암탉이 병아리들 위로 날개를 펼쳐요."]],
     "word": ["hatch", "알에서 깨어나다", "come out of an egg", "hide", "sleep"],
     "story": "A small egg rocks in the nest. Tap, tap! A chick is ready to {hatch}. A crack opens, and a tiny beak appears. Soon the chick rests beside the empty shell.",
-    "reading": [["What changes when the chick hatches?", "병아리가 부화하면서 무엇이 달라지나요?", "It comes outside the shell.~껍데기 밖으로 나온다.", "It grows a new shell.~새 껍데기가 생긴다.", "It flies away.~날아간다."], ["Which sound is the first clue that something is inside?", "안에 무언가 있다는 첫 소리 단서는?", "Tapping~톡톡 두드리는 소리", "Wings flapping~날갯짓 소리", "Footsteps~발소리"], ["Why is the shell empty at the end?", "마지막에 껍데기가 빈 까닭은?", "The chick has come out.~병아리가 밖으로 나와서", "The hen moved the egg.~암탉이 알을 옮겨서", "The nest fell down.~둥지가 떨어져서"]]
+    "reading": [["What changes when the chick hatches?", "병아리가 부화하면서 무엇이 달라지나요?", "It comes outside the shell.~껍데기 밖으로 나온다.", "It grows a new shell.~새 껍데기가 생긴다.", "It flies away.~날아간다."], ["Which sound is the first clue that something is inside?", "안에 무언가 있다는 첫 소리 단서는?", "Tapping~톡톡 두드리는 소리", "Wings flapping~날갯짓 소리", "Footsteps~발소리"], ["Why is the shell empty at the end?", "마지막에 껍데기가 빈 까닭은?", "The chick has come out.~병아리가 밖으로 나와서", "The hen moved the egg.~암탉이 알을 옮겨서", "The nest fell down.~둥지가 떨어져서"]],
+    "extraWords": [{"english": "shell", "korean": "껍데기", "definition": "the hard outside of an egg", "gap": "A tiny crack appears in the egg’s ___.", "translation": "알의 껍데기에 작은 금이 생겨요.", "wrong": ["wing", "feather"]}, {"english": "nest", "korean": "둥지", "definition": "a place a bird builds for its eggs or young", "gap": "The bird keeps its eggs in a ___.", "translation": "새는 알을 둥지에 두어요.", "wrong": ["cage", "pond"]}],
+    "transfer": ["A duckling pushes its way out of an egg.", "A duck rests on a branch.", "A chick eats its first seeds.", "새끼 오리가 껍데기를 깨고 밖으로 나오는 일이 hatch예요."],
+    "usageNotes": ["알을 낳다는 lay an egg예요. 암탉 한 마리를 말해 lays로 써요.", "부리로 껍데기를 깨는 동작이므로 break the shell이에요.", "어미가 병아리들 위에 날개를 펼치는 장면이라 spreads her wings를 써요."],
+    "readingNotes": ["처음에는 알 안에 있었지만 마지막에는 빈 껍데기 옆에 쉬어요. 알 밖으로 나온 것이 변화예요.", "껍데기가 갈라지기 전에 Tap, tap 하는 두드림이 들렸어요.", "병아리가 이미 나와 껍데기 옆에 있으므로 껍데기 안이 비었어요."]
   },
   {
     "title": "A missing pencil case",
@@ -101,7 +149,11 @@
     "usage": [["I [pack/pour/cook] my school bag before class.", "나는 수업 전에 책가방을 싸요."], ["I [look/take/make] for my pencil case under the desk.", "나는 책상 아래에서 필통을 찾아요."], ["May I [borrow/fold/drink] your eraser?", "네 지우개를 빌려도 될까?"]],
     "word": ["borrow", "빌리다", "use something and give it back later", "keep", "sell"],
     "story": "My pencil case is missing. “Can I {borrow} your pencil?” I ask Jo. She hands me one. After class I find my case under my chair and give Jo her pencil back.",
-    "reading": [["Which pencil belongs to Jo at the end?", "마지막에도 조의 것인 연필은?", "The one she lent~빌려준 연필", "Every pencil in the case~필통 속 연필 전부", "Only the broken pencil~부러진 연필만"], ["Why does the speaker ask Jo for a pencil?", "조에게 연필을 부탁한 이유는?", "The speaker cannot find the case.~자기 필통을 찾지 못해서", "Jo lost her chair.~조가 의자를 잃어버려서", "Class has ended.~수업이 끝나서"], ["What shows that the pencil was borrowed?", "연필을 빌렸다는 걸 보여 주는 행동은?", "Giving it back~다시 돌려준다.", "Writing a name on it~이름을 적는다.", "Putting it up for sale~팔려고 내놓는다."]]
+    "reading": [["Which pencil belongs to Jo at the end?", "마지막에도 조의 것인 연필은?", "The one she lent~빌려준 연필", "Every pencil in the case~필통 속 연필 전부", "Only the broken pencil~부러진 연필만"], ["Why does the speaker ask Jo for a pencil?", "조에게 연필을 부탁한 이유는?", "The speaker cannot find the case.~자기 필통을 찾지 못해서", "Jo lost her chair.~조가 의자를 잃어버려서", "Class has ended.~수업이 끝나서"], ["What shows that the pencil was borrowed?", "연필을 빌렸다는 걸 보여 주는 행동은?", "Giving it back~다시 돌려준다.", "Writing a name on it~이름을 적는다.", "Putting it up for sale~팔려고 내놓는다."]],
+    "extraWords": [{"english": "missing", "korean": "없어진", "definition": "not where you expect to find it", "gap": "My key is ___, so I search my bag.", "translation": "열쇠가 없어져서 가방을 뒤져요.", "wrong": ["safe", "heavy"]}, {"english": "return", "korean": "돌려주다", "definition": "give something back to its owner", "gap": "I ___ the pencil to its owner after class.", "translation": "수업이 끝나고 주인에게 연필을 돌려줘요.", "wrong": ["borrow", "keep"]}],
+    "transfer": ["I use Jo’s ruler and give it back after math.", "I pay for a new ruler and take it home.", "I give my ruler to Jo as a present.", "친구 물건을 잠시 쓰고 돌려준다는 점이 borrow의 단서예요."],
+    "usageNotes": ["가방에 필요한 물건을 챙겨 넣으므로 pack my school bag이라고 해요.", "look for는 어디 있는지 모르는 물건을 찾는 표현이에요.", "잠시 사용하고 돌려줄 물건을 부탁하므로 borrow가 맞아요."],
+    "readingNotes": ["빌려준 뒤에도 연필 주인은 조예요. 수업이 끝나자 아이가 조에게 돌려줬어요.", "맨 처음에 자기 필통이 없어졌다고 했어요. 당장 쓸 연필이 필요했어요.", "give Jo her pencil back은 조에게 그 연필을 돌려주는 행동이에요. 빌린 물건임을 보여 줘요."]
   },
   {
     "title": "A picture made of shapes",
@@ -109,7 +161,11 @@
     "usage": [["I [draw/do/wear] a circle for the sun.", "나는 해를 그리려고 동그라미를 그려요."], ["We [cut/drink/ride] out two triangles.", "우리는 삼각형 두 개를 오려요."], ["I [stick/pour/sweep] the paper shapes onto a card.", "나는 종이 도형들을 카드에 붙여요."]],
     "word": ["triangle", "삼각형", "a shape with three straight sides", "circle", "square"],
     "story": "Bo makes a paper cat. Its round head is ready, but something is missing. Bo puts a {triangle} on each side of the head. “Now it can hear!” he says.",
-    "reading": [["What part do the two pointed shapes become?", "뾰족한 도형 두 개가 된 것은?", "Ears~귀", "Eyes~눈", "Paws~발"], ["Why does Bo say the cat can hear now?", "보가 이제 고양이가 들을 수 있다고 한 이유는?", "He added its ears.~귀를 붙였기 때문에", "He put in a speaker.~스피커를 넣었기 때문에", "He gave it a mouth.~입을 그렸기 때문에"], ["What did Bo make before the ears?", "보가 귀보다 먼저 만든 부분은?", "The head~머리", "The tail~꼬리", "The legs~다리"]]
+    "reading": [["What part do the two pointed shapes become?", "뾰족한 도형 두 개가 된 것은?", "Ears~귀", "Eyes~눈", "Paws~발"], ["Why does Bo say the cat can hear now?", "보가 이제 고양이가 들을 수 있다고 한 이유는?", "He added its ears.~귀를 붙였기 때문에", "He put in a speaker.~스피커를 넣었기 때문에", "He gave it a mouth.~입을 그렸기 때문에"], ["What did Bo make before the ears?", "보가 귀보다 먼저 만든 부분은?", "The head~머리", "The tail~꼬리", "The legs~다리"]],
+    "extraWords": [{"english": "round", "korean": "둥근", "definition": "shaped like a circle or ball", "gap": "The paper cat has a ___ head like a circle.", "translation": "종이 고양이는 동그라미처럼 둥근 머리를 가졌어요.", "wrong": ["square", "straight"]}, {"english": "shape", "korean": "모양", "definition": "the outside form of something", "gap": "A star is my favorite ___ to draw.", "translation": "별은 내가 그리기 좋아하는 모양이에요.", "wrong": ["color", "size"]}],
+    "transfer": ["I draw three straight sides that meet at three corners.", "I draw four equal sides and four corners.", "I draw one smooth circle.", "곧은 변 세 개가 꼭짓점 세 개에서 만나는 도형이 triangle이에요."],
+    "usageNotes": ["연필로 원을 그릴 때 draw a circle이라고 해요.", "cut out은 종이를 오려서 모양을 떼어 내는 동작이에요.", "stick A onto B는 A를 B의 표면에 붙인다는 뜻이에요."],
+    "readingNotes": ["머리 양쪽에 도형을 붙인 뒤 들을 수 있다고 말했어요. 소리를 듣는 부분은 귀예요.", "뾰족한 삼각형 두 개를 귀로 붙였기 때문에 고양이에게 말을 건네듯 표현했어요.", "Its round head is ready가 먼저 나와요. 둥근 머리는 귀를 붙이기 전에 이미 완성됐어요."]
   },
   {
     "title": "The silent concert",
@@ -117,7 +173,11 @@
     "usage": [["I [play/do/make] the violin after school.", "나는 방과 후에 바이올린을 켜요."], ["We [listen/look/touch] to the concert.", "우리는 연주회를 들어요."], ["The children [clap/fold/brush] their hands at the end.", "아이들은 마지막에 손뼉을 쳐요."]],
     "word": ["pause", "잠깐 멈추다", "stop for a short time", "finish", "rush"],
     "story": "During our concert the lights go out. We {pause} and hold our instruments still. The lights come back. I lift my bow and we play the rest of the song.",
-    "reading": [["What do the players do during the pause?", "연주를 잠시 멈췄을 때 연주자들이 한 일은?", "Hold their instruments still~악기를 들고 가만히 있기", "Pack up their instruments~악기 짐 싸기", "Start a faster song~더 빠른 곡 시작하기"], ["How do we know the song was not over?", "곡이 아직 끝나지 않았다는 단서는?", "They play the rest when the lights return.~불이 켜지자 남은 부분을 연주한다.", "The room has lights.~방에 조명이 있다.", "The players have instruments.~연주자들이 악기를 가지고 있다."], ["Why does the player lift the bow again?", "연주자가 활을 다시 든 까닭은?", "To start playing again.~다시 연주하려고", "To put the violin away.~바이올린을 정리하려고", "To fix the light.~조명을 고치려고"]]
+    "reading": [["What do the players do during the pause?", "연주를 잠시 멈췄을 때 연주자들이 한 일은?", "Hold their instruments still~악기를 들고 가만히 있기", "Pack up their instruments~악기 짐 싸기", "Start a faster song~더 빠른 곡 시작하기"], ["How do we know the song was not over?", "곡이 아직 끝나지 않았다는 단서는?", "They play the rest when the lights return.~불이 켜지자 남은 부분을 연주한다.", "The room has lights.~방에 조명이 있다.", "The players have instruments.~연주자들이 악기를 가지고 있다."], ["Why does the player lift the bow again?", "연주자가 활을 다시 든 까닭은?", "To start playing again.~다시 연주하려고", "To put the violin away.~바이올린을 정리하려고", "To fix the light.~조명을 고치려고"]],
+    "extraWords": [{"english": "bow", "korean": "활", "definition": "a stick with hair used to play a violin", "gap": "I draw the ___ across the violin strings.", "translation": "나는 바이올린 줄 위로 활을 그어요.", "wrong": ["case", "stand"]}, {"english": "instrument", "korean": "악기", "definition": "an object used to make music", "gap": "The violin is the ___ I play in the concert.", "translation": "바이올린은 내가 연주회에서 연주하는 악기예요.", "wrong": ["ticket", "seat"]}],
+    "transfer": ["We stop the song briefly and then continue.", "We finish the final song and go home.", "We play the whole song faster.", "잠깐 멈췄다가 이어 간다는 점이 pause의 뜻이에요."],
+    "usageNotes": ["악기를 연주할 때 play the violin처럼 play the와 악기 이름을 함께 써요.", "귀 기울여 듣는 대상 앞에는 listen to를 써요.", "손뼉을 치는 동작은 clap their hands예요."],
+    "readingNotes": ["hold our instruments still은 악기를 가만히 들고 있는 모습이에요. 연주를 잠시 멈춘 장면이에요.", "불이 돌아온 뒤 the rest of the song, 곧 남은 부분을 연주했어요.", "활을 다시 들자 곧 연주가 이어졌어요. 활을 드는 행동은 연주를 재개하려는 준비예요."]
   },
   {
     "title": "A race against the clock",
@@ -125,7 +185,11 @@
     "usage": [["I [set/do/play] my alarm for seven.", "나는 알람을 일곱 시에 맞춰요."], ["We [catch/make/wear] the bus to school.", "우리는 학교에 가는 버스를 타요."], ["I [check/wash/ride] the time on my watch.", "나는 손목시계로 시간을 확인해요."]],
     "word": ["on time", "제시간에", "at the planned time", "too late", "a day early"],
     "story": "Our bus leaves at eight. At five to eight, Jo and I are still outside the station. We hurry to the stop and get there {on time}. The driver opens the door for us.",
-    "reading": [["Which time fits their arrival?", "두 아이가 도착한 시각으로 알맞은 것은?", "Just before the bus leaves~버스가 출발하기 직전", "After the bus leaves~버스가 떠난 뒤", "The next morning~다음 날 아침"], ["Why do the children hurry?", "아이들이 서두른 까닭은?", "Only five minutes are left.~5분밖에 남지 않아서", "The driver is lost.~기사가 길을 잃어서", "They missed yesterday’s bus.~어제 버스를 놓쳐서"], ["Which detail shows they can take the bus?", "아이들이 버스를 탈 수 있다는 단서는?", "The driver opens the door for them.~기사가 아이들에게 문을 열어 준다.", "They have watches.~아이들이 시계를 가지고 있다.", "They were outside the station.~아이들이 정거장 밖에 있었다."]]
+    "reading": [["Which time fits their arrival?", "두 아이가 도착한 시각으로 알맞은 것은?", "Just before the bus leaves~버스가 출발하기 직전", "After the bus leaves~버스가 떠난 뒤", "The next morning~다음 날 아침"], ["Why do the children hurry?", "아이들이 서두른 까닭은?", "Only five minutes are left.~5분밖에 남지 않아서", "The driver is lost.~기사가 길을 잃어서", "They missed yesterday’s bus.~어제 버스를 놓쳐서"], ["Which detail shows they can take the bus?", "아이들이 버스를 탈 수 있다는 단서는?", "The driver opens the door for them.~기사가 아이들에게 문을 열어 준다.", "They have watches.~아이들이 시계를 가지고 있다.", "They were outside the station.~아이들이 정거장 밖에 있었다."]],
+    "extraWords": [{"english": "station", "korean": "정거장, 역", "definition": "a place where buses or trains stop for passengers", "gap": "We wait for the train at the ___.", "translation": "우리는 역에서 기차를 기다려요.", "wrong": ["library", "kitchen"]}, {"english": "hurry", "korean": "서두르다", "definition": "move quickly because there is little time", "gap": "We ___ to the bus stop with only a minute left.", "translation": "1분밖에 남지 않아 우리는 버스 정류장으로 서둘러 가요.", "wrong": ["wait", "rest"]}],
+    "transfer": ["I arrive just as class is scheduled to begin.", "I arrive ten minutes after class begins.", "I miss the whole class.", "수업이 시작하기로 한 시각에 맞춰 도착했으므로 on time이에요."],
+    "usageNotes": ["알람이 특정 시각에 울리게 맞출 때 set my alarm이라고 해요.", "catch the bus는 떠나기 전에 버스를 잡아 탄다는 표현이에요.", "check the time은 시계를 보고 시각을 확인하는 일이에요."],
+    "readingNotes": ["버스가 여덟 시에 출발하는데 기사가 문을 열어 줬어요. 버스를 탈 시간에 맞춰 도착한 거예요.", "five to eight는 여덟 시 5분 전이에요. 출발까지 시간이 얼마 없어요.", "기사가 두 아이를 위해 문을 열어 준 것이 버스에 탈 수 있다는 단서예요."]
   },
   {
     "title": "One towel for a puppy",
@@ -133,7 +197,11 @@
     "usage": [["We [take/give/do] a walk by the pond.", "우리는 연못 옆으로 산책을 해요."], ["The puppy [jumps/folds/reads] into the water.", "강아지가 물에 뛰어들어요."], ["I [dry/draw/pour] its fur with a towel.", "나는 수건으로 강아지 털을 말려요."]],
     "word": ["soaked", "흠뻑 젖은", "wet all the way through", "sleepy", "dusty"],
     "story": "A puppy jumps into the pond after a ball. It climbs out {soaked}. I wrap it in my towel. The puppy shakes itself and now my shirt is wet too!",
-    "reading": [["What would help the soaked puppy most?", "흠뻑 젖은 강아지에게 제일 필요한 것은?", "A dry towel~마른 수건", "A bigger ball~더 큰 공", "A longer leash~더 긴 목줄"], ["Why did the puppy enter the pond?", "강아지가 연못에 들어간 이유는?", "It followed the ball.~공을 쫓아가서", "It lost its towel.~수건을 잃어버려서", "It wanted a shirt.~셔츠가 갖고 싶어서"], ["How does the shirt get wet?", "셔츠는 어떻게 젖었나요?", "The puppy shakes water off.~강아지가 몸의 물을 털어서", "The child swims across the pond.~아이가 연못을 헤엄쳐 건너서", "The ball tears the towel.~공이 수건을 찢어서"]]
+    "reading": [["What would help the soaked puppy most?", "흠뻑 젖은 강아지에게 제일 필요한 것은?", "A dry towel~마른 수건", "A bigger ball~더 큰 공", "A longer leash~더 긴 목줄"], ["Why did the puppy enter the pond?", "강아지가 연못에 들어간 이유는?", "It followed the ball.~공을 쫓아가서", "It lost its towel.~수건을 잃어버려서", "It wanted a shirt.~셔츠가 갖고 싶어서"], ["How does the shirt get wet?", "셔츠는 어떻게 젖었나요?", "The puppy shakes water off.~강아지가 몸의 물을 털어서", "The child swims across the pond.~아이가 연못을 헤엄쳐 건너서", "The ball tears the towel.~공이 수건을 찢어서"]],
+    "extraWords": [{"english": "pond", "korean": "연못", "definition": "a small body of still water", "gap": "A frog jumps into the little ___.", "translation": "개구리가 작은 연못으로 뛰어들어요.", "wrong": ["roof", "tree"]}, {"english": "towel", "korean": "수건", "definition": "a piece of cloth used to dry things", "gap": "I use a ___ to dry my wet hair.", "translation": "나는 젖은 머리를 말리려고 수건을 사용해요.", "wrong": ["blanket", "brush"]}],
+    "transfer": ["Rain drips from every part of my jacket.", "One dry leaf sticks to my jacket.", "My jacket hangs dry in the closet.", "옷 전체에서 물이 뚝뚝 떨어질 정도면 soaked, 흠뻑 젖은 상태예요."],
+    "usageNotes": ["산책하다는 take a walk라고 해요.", "jump into는 뛰어서 안으로 들어가는 동작이에요. 여기서는 물 안으로 들어가요.", "수건으로 털에서 물기를 없애므로 dry its fur예요."],
+    "readingNotes": ["연못에서 올라온 강아지는 온몸이 젖었어요. 물기를 흡수할 마른 수건이 필요해요.", "after a ball은 이 장면에서 공을 뒤쫓는다는 뜻이에요. 공 때문에 물에 뛰어들었어요.", "강아지가 몸을 턴 바로 다음 아이의 셔츠도 젖었어요. 털에서 물이 튄 거예요."]
   },
   {
     "title": "The paper plane test",
@@ -141,7 +209,11 @@
     "usage": [["I [fold/melt/drink] the paper in half.", "나는 종이를 반으로 접어요."], ["The pilot [flies/rides/rows] the plane.", "조종사는 비행기를 조종해요."], ["We [measure/pour/wear] the distance with a tape measure.", "우리는 줄자로 거리를 재요."]],
     "word": ["glide", "미끄러지듯 날아가다", "move smoothly through the air", "sink", "spin in place"],
     "story": "My paper plane drops straight down. I fold its bent wing flat and try again. This time it can {glide} across the room. It lands by the door.",
-    "reading": [["Which flight shows a glide?", "어떤 움직임이 미끄러지듯 나는 모습인가요?", "Moving smoothly across the room~방을 가로질러 부드럽게 날기", "Dropping straight down~그대로 아래로 떨어지기", "Staying on the desk~책상에 그대로 있기"], ["What does the child change before the second try?", "두 번째 시도 전에 아이가 바꾼 것은?", "The shape of a wing~날개 모양", "The size of the room~방 크기", "The position of the door~문의 위치"], ["Which result suggests the change helped?", "무엇을 보면 고친 효과를 알 수 있나요?", "The plane travels farther.~비행기가 더 멀리 간다.", "The child finds more paper.~아이가 종이를 더 찾는다.", "The door opens wider.~문이 더 열린다."]]
+    "reading": [["Which flight shows a glide?", "어떤 움직임이 미끄러지듯 나는 모습인가요?", "Moving smoothly across the room~방을 가로질러 부드럽게 날기", "Dropping straight down~그대로 아래로 떨어지기", "Staying on the desk~책상에 그대로 있기"], ["What does the child change before the second try?", "두 번째 시도 전에 아이가 바꾼 것은?", "The shape of a wing~날개 모양", "The size of the room~방 크기", "The position of the door~문의 위치"], ["Which result suggests the change helped?", "무엇을 보면 고친 효과를 알 수 있나요?", "The plane travels farther.~비행기가 더 멀리 간다.", "The child finds more paper.~아이가 종이를 더 찾는다.", "The door opens wider.~문이 더 열린다."]],
+    "extraWords": [{"english": "wing", "korean": "날개", "definition": "one of the parts a plane uses to stay in the air", "gap": "I straighten the bent ___ of my paper plane.", "translation": "나는 종이비행기의 굽은 날개를 펴요.", "wrong": ["tail", "wheel"]}, {"english": "land", "korean": "착륙하다", "definition": "come down onto a surface after flying", "gap": "The paper planes ___ by the door after their flight.", "translation": "종이비행기들이 날다가 문 옆에 착륙해요.", "wrong": ["spin", "climb"]}],
+    "transfer": ["A paper plane sails smoothly over the desks.", "A stone drops straight down.", "A paper plane sits on a shelf.", "책상 위 공중을 부드럽게 가로지르는 움직임이 glide예요."],
+    "usageNotes": ["fold in half는 두 부분이 겹치게 반으로 접는다는 표현이에요.", "조종사가 비행기를 직접 조종하므로 flies the plane이에요.", "줄자로 얼마만큼 갔는지 알아보는 일이므로 measure the distance를 써요."],
+    "readingNotes": ["첫 번째는 곧바로 떨어졌지만 두 번째는 방을 가로질러 날았어요. 두 번째 움직임이 glide예요.", "두 번째로 날리기 전에 구부러진 날개를 평평하게 접어 폈어요.", "처음에는 바로 아래로 떨어졌고 고친 뒤에는 문 옆까지 갔어요. 이동 거리가 길어졌어요."]
   },
   {
     "title": "A trick with a twin",
@@ -149,7 +221,11 @@
     "usage": [["Leo [plays/makes/takes] a trick on his twin.", "레오는 쌍둥이 형제에게 장난을 쳐요."], ["He [puts/gets/looks] on a fake mustache.", "레오는 가짜 콧수염을 붙여요."], ["His brother [bursts/falls/cuts] out laughing.", "레오의 형제가 갑자기 웃음을 터뜨려요."]],
     "word": ["fake", "가짜의", "made to look real", "tiny", "curly"],
     "story": "Leo sticks a {fake} mustache under his nose. “A new teacher!” he says in a deep voice. His twin spots the tape and starts to laugh. Leo peels the mustache off.",
-    "reading": [["What gives away the fake mustache?", "콧수염이 가짜임을 알려 준 단서는?", "The tape~테이프", "The deep voice~낮은 목소리", "The classroom door~교실 문"], ["Who is the “new teacher” really?", "‘새 선생님’의 정체는?", "The twin in disguise~변장한 쌍둥이", "A new adult at school~학교에 새로 온 어른", "A visitor with real whiskers~진짜 콧수염을 기른 손님"], ["Why can Leo remove the mustache so quickly?", "레오가 콧수염을 금방 뗄 수 있는 이유는?", "It is stuck on with tape.~테이프로 붙인 것이어서", "He has scissors.~가위를 가지고 있어서", "His twin washes it off.~형제가 물로 씻어 줘서"]]
+    "reading": [["What gives away the fake mustache?", "콧수염이 가짜임을 알려 준 단서는?", "The tape~테이프", "The deep voice~낮은 목소리", "The classroom door~교실 문"], ["Who is the “new teacher” really?", "‘새 선생님’의 정체는?", "The twin in disguise~변장한 쌍둥이", "A new adult at school~학교에 새로 온 어른", "A visitor with real whiskers~진짜 콧수염을 기른 손님"], ["Why can Leo remove the mustache so quickly?", "레오가 콧수염을 금방 뗄 수 있는 이유는?", "It is stuck on with tape.~테이프로 붙인 것이어서", "He has scissors.~가위를 가지고 있어서", "His twin washes it off.~형제가 물로 씻어 줘서"]],
+    "extraWords": [{"english": "tape", "korean": "접착테이프", "definition": "a sticky strip used to attach things", "gap": "I use ___ to stick a photo to the wall.", "translation": "나는 사진을 벽에 붙이려고 테이프를 사용해요.", "wrong": ["chalk", "ink"]}, {"english": "twin", "korean": "쌍둥이 중 한 명", "definition": "one of two children born at the same birth", "gap": "Leo and his ___ were born on the same day to the same mother.", "translation": "레오와 쌍둥이 형제는 같은 날 같은 엄마에게서 태어났어요.", "wrong": ["uncle", "teacher"]}],
+    "transfer": ["The gold coin is really painted plastic.", "The old coin is made of real gold.", "A real coin falls out of my pocket.", "금화처럼 보이도록 칠한 플라스틱이므로 fake라고 해요."],
+    "usageNotes": ["장난을 걸 때 play a trick on 다음에 장난의 상대를 놓아요.", "puts on은 몸에 걸치거나 붙여서 모습을 바꾸는 동작이에요.", "burst out laughing은 참다가 갑자기 웃음을 터뜨리는 표현이에요."],
+    "readingNotes": ["쌍둥이가 콧수염을 붙인 테이프를 봤어요. 진짜로 자란 수염에는 테이프가 필요 없어요.", "레오가 콧수염을 붙이고 목소리를 바꿔 선생님인 척해요. 변장한 인물은 레오예요.", "peels the mustache off는 붙인 콧수염을 떼어 내는 행동이에요. 테이프로 붙였기 때문에 가능해요."]
   },
   {
     "title": "A second life for a box",
@@ -157,7 +233,11 @@
     "usage": [["We [pick/make/wear] up litter after the game.", "우리는 경기가 끝난 뒤 쓰레기를 주워요."], ["I [sort/kick/pour] the bottles by color.", "나는 병들을 색깔별로 분류해요."], ["We [reuse/eat/drink] an old box to make a house.", "우리는 낡은 상자를 다시 써서 집을 만들어요."]],
     "word": ["reuse", "다시 사용하다", "use something again", "throw away", "tear up"],
     "story": "Nia is about to throw away a box. “Let’s {reuse} it,” says Ben. They cut a door in one side and draw windows. Their toy rabbit moves in that night.",
-    "reading": [["Which object gets a second use?", "이야기에서 다시 쓰인 물건은?", "The old box~낡은 상자", "The pencil sharpener~연필깎이", "The rubbish bin~쓰레기통"], ["Why do the children cut a door?", "아이들이 문을 오려 낸 이유는?", "They are making a toy house.~장난감 집을 만들고 있어서", "They need flat paper.~평평한 종이가 필요해서", "They want to throw the box away.~상자를 버리려고"], ["Which ending fits their plan?", "아이들 계획에 어울리는 결말은?", "The box stays in the playroom.~상자가 놀이방에 남는다.", "The bin is full of box pieces.~쓰레기통이 상자 조각으로 가득 찬다.", "The rabbit is sent by mail.~토끼를 택배로 보낸다."]]
+    "reading": [["Which object gets a second use?", "이야기에서 다시 쓰인 물건은?", "The old box~낡은 상자", "The pencil sharpener~연필깎이", "The rubbish bin~쓰레기통"], ["Why do the children cut a door?", "아이들이 문을 오려 낸 이유는?", "They are making a toy house.~장난감 집을 만들고 있어서", "They need flat paper.~평평한 종이가 필요해서", "They want to throw the box away.~상자를 버리려고"], ["Which ending fits their plan?", "아이들 계획에 어울리는 결말은?", "The box stays in the playroom.~상자가 놀이방에 남는다.", "The bin is full of box pieces.~쓰레기통이 상자 조각으로 가득 찬다.", "The rabbit is sent by mail.~토끼를 택배로 보낸다."]],
+    "extraWords": [{"english": "litter", "korean": "길에 버려진 쓰레기", "definition": "rubbish left on the ground", "gap": "We pick up ___ from the playground.", "translation": "우리는 놀이터에 버려진 쓰레기를 주워요.", "wrong": ["grass", "flowers"]}, {"english": "sort", "korean": "분류하다", "definition": "put things into groups", "gap": "We ___ the bottles into groups by color.", "translation": "우리는 병을 색깔별로 분류해요.", "wrong": ["mix", "break"]}],
+    "transfer": ["An empty jar becomes a pencil holder.", "An empty jar breaks in the bin.", "A new jar stays sealed on the shelf.", "다 쓴 병을 연필꽂이로 다시 활용하므로 reuse예요."],
+    "usageNotes": ["pick up litter는 바닥의 쓰레기를 집어 올리는 일이에요.", "sort by color는 색을 기준으로 나누어 모으는 표현이에요.", "다 쓴 상자를 장난감 집의 재료로 다시 쓰므로 reuse예요."],
+    "readingNotes": ["버릴 뻔한 상자에 문과 창을 만들어 장난감 토끼 집으로 다시 썼어요.", "마지막에 장난감 토끼가 이사해 와요. 문은 토끼 집을 만들기 위해 낸 거예요.", "상자는 토끼 집이 되어 놀이에 계속 쓰여요. 놀이방에 남는 결말이 자연스러워요."]
   },
   {
     "title": "The quiet screen",
@@ -165,7 +245,11 @@
     "usage": [["We [watch/do/wear] a movie after lunch.", "우리는 점심을 먹고 영화를 봐요."], ["Mina [turns/takes/rides] on the subtitles.", "미나가 자막을 켜요."], ["I [read/hear/smell] the words on the screen.", "나는 화면에 나온 글을 읽어요."]],
     "word": ["subtitles", "자막", "words on the screen that tell you what people say", "tickets", "headphones"],
     "story": "The baby is asleep beside us, so we turn the sound off. Mina turns on the {subtitles}. Now we can follow the funny conversation without waking the baby.",
-    "reading": [["What do the children use instead of sound?", "아이들은 소리 대신 무엇으로 대화를 이해하나요?", "Words on the screen~화면에 뜬 글", "Music from the next room~옆방에서 나는 음악", "Pictures on a ticket~표에 그려진 그림"], ["Why do they turn the sound off?", "소리를 끈 까닭은?", "To let the baby sleep.~아기가 계속 자도록", "To end the film early.~영화를 일찍 끝내려고", "To change the language.~언어를 바꾸려고"], ["What would get harder if the words disappeared too?", "글까지 사라지면 무엇이 어려워질까요?", "Following what the characters say~등장인물의 대화 이해하기", "Seeing who is in the room~방 안에 누가 있는지 보기", "Keeping the room quiet~방을 조용하게 유지하기"]]
+    "reading": [["What do the children use instead of sound?", "아이들은 소리 대신 무엇으로 대화를 이해하나요?", "Words on the screen~화면에 뜬 글", "Music from the next room~옆방에서 나는 음악", "Pictures on a ticket~표에 그려진 그림"], ["Why do they turn the sound off?", "소리를 끈 까닭은?", "To let the baby sleep.~아기가 계속 자도록", "To end the film early.~영화를 일찍 끝내려고", "To change the language.~언어를 바꾸려고"], ["What would get harder if the words disappeared too?", "글까지 사라지면 무엇이 어려워질까요?", "Following what the characters say~등장인물의 대화 이해하기", "Seeing who is in the room~방 안에 누가 있는지 보기", "Keeping the room quiet~방을 조용하게 유지하기"]],
+    "extraWords": [{"english": "screen", "korean": "화면", "definition": "the surface where a device shows pictures and words", "gap": "The words appear on the TV ___.", "translation": "텔레비전 화면에 글자가 나타나요.", "wrong": ["speaker", "remote"]}, {"english": "asleep", "korean": "잠든", "definition": "sleeping", "gap": "The baby is ___ with her eyes closed.", "translation": "아기는 눈을 감고 잠들어 있어요.", "wrong": ["awake", "afraid"]}],
+    "transfer": ["I read the actors’ words at the bottom of the screen.", "I listen through my headphones.", "I look at the film poster outside.", "화면에 글로 표시된 대사를 읽는 것이 자막을 이용하는 모습이에요."],
+    "usageNotes": ["영화를 보는 활동은 watch a movie라고 해요.", "turn on은 기능을 켜는 표현이에요. 여기서는 자막 기능을 켜요.", "화면에 적힌 말을 눈으로 읽으므로 read가 맞아요."],
+    "readingNotes": ["소리를 끄고도 대화를 따라갈 수 있는 것은 화면에 대사가 글로 나오기 때문이에요.", "바로 옆에서 아기가 자고 있어요. 영화를 조용히 보려는 행동이에요.", "소리와 자막이 모두 사라지면 화면은 보여도 등장인물이 정확히 무슨 말을 하는지 알기 어려워요."]
   },
   {
     "title": "An extra pass",
@@ -173,7 +257,11 @@
     "usage": [["I [dribble/fold/wear] the ball down the court.", "나는 공을 튀기며 코트를 따라 나아가요."], ["Please [pass/pour/brush] the ball to Kim.", "킴에게 공을 패스해 주세요."], ["Kim [scores/draws/rides] a point for our team.", "킴이 우리 팀을 위해 득점해요."]],
     "word": ["pass", "공을 동료에게 보내다", "send the ball to a teammate", "shoot", "keep"],
     "story": "Two players block my way to the basket. Kim is free on the other side. I {pass} the ball to her. She shoots before anyone can reach her.",
-    "reading": [["Where is the ball right after the pass?", "패스 직후 공은 어디에 있나요?", "With Kim~킴에게", "Behind the basket~골대 뒤에", "Still in my hands~여전히 내 손에"], ["Why is Kim a good choice?", "킴에게 공을 주는 것이 좋은 이유는?", "No one is blocking her.~킴을 막고 있는 선수가 없어서", "She is sitting out.~킴이 경기를 쉬고 있어서", "She is behind the speaker.~킴이 말하는 사람 뒤에 있어서"], ["Who takes the shot?", "마지막에 슛을 하는 사람은?", "Kim~킴", "One of the two defenders~두 수비수 중 한 명", "The player who passes~패스를 한 선수"]]
+    "reading": [["Where is the ball right after the pass?", "패스 직후 공은 어디에 있나요?", "With Kim~킴에게", "Behind the basket~골대 뒤에", "Still in my hands~여전히 내 손에"], ["Why is Kim a good choice?", "킴에게 공을 주는 것이 좋은 이유는?", "No one is blocking her.~킴을 막고 있는 선수가 없어서", "She is sitting out.~킴이 경기를 쉬고 있어서", "She is behind the speaker.~킴이 말하는 사람 뒤에 있어서"], ["Who takes the shot?", "마지막에 슛을 하는 사람은?", "Kim~킴", "One of the two defenders~두 수비수 중 한 명", "The player who passes~패스를 한 선수"]],
+    "extraWords": [{"english": "basket", "korean": "농구 골대", "definition": "the hoop and net that players shoot the ball into", "gap": "Kim aims at the ___ to score.", "translation": "킴이 득점하려고 골대를 겨냥해요.", "wrong": ["bench", "line"]}, {"english": "teammate", "korean": "같은 팀 선수", "definition": "someone who plays on the same team as you", "gap": "I pass the ball to my ___.", "translation": "나는 같은 팀 선수에게 공을 패스해요.", "wrong": ["opponent", "coach"]}],
+    "transfer": ["Jo sends the ball to a teammate near the goal.", "Jo holds the ball and waits.", "Jo shoots the ball at the hoop.", "공을 같은 팀 선수에게 보내는 행동이 pass예요."],
+    "usageNotes": ["공을 바닥에 튀기며 이동하는 행동은 dribble이에요.", "pass the ball to에서 to 다음에는 공을 받을 사람이 와요.", "score a point는 1점을 얻는다는 표현이에요."],
+    "readingNotes": ["공을 킴에게 보냈고 이어서 킴이 슛해요. 패스 직후 공을 받은 사람은 킴이에요.", "두 사람이 말하는 사람을 막고 있지만 Kim is free라고 했어요. 킴을 막는 수비수는 없어요.", "Kim 다음 문장의 She는 킴을 가리켜요. She shoots이므로 슛한 사람도 킴이에요."]
   },
   {
     "title": "A window under the water",
@@ -181,7 +269,11 @@
     "usage": [["I [put/set/take] on my goggles before swimming.", "나는 수영 전에 물안경을 써요."], ["We [hold/turn/do] our breath underwater.", "우리는 물속에서 숨을 참아요."], ["Please [keep/wash/wear] your distance from the coral.", "산호에서 거리를 유지해 주세요."]],
     "word": ["reef", "바닷속 암초 지대", "a ridge of rock or coral near the surface of the sea", "beach", "pool"],
     "story": "Through my goggles I see tiny fish swimming around a {reef}. I reach out to touch the coral. My guide shakes her head. I pull my hand back and watch from a little farther away.",
-    "reading": [["Where are the fish swimming?", "물고기들은 어디를 헤엄치고 있나요?", "Around the coral~산호 주변", "Across the sand on the beach~해변 모래 위", "Inside the goggles~물안경 안"], ["What does the guide’s head shake mean?", "안내자가 고개를 가로저은 뜻은?", "Leave the coral alone.~산호를 건드리지 마세요.", "Take off your goggles.~물안경을 벗으세요.", "Follow that fish.~저 물고기를 따라가세요."], ["How does the child respond?", "아이는 그 신호에 어떻게 반응하나요?", "Watches without touching~손대지 않고 지켜본다.", "Picks up the coral~산호를 집어 든다.", "Feeds the fish~물고기에게 먹이를 준다."]]
+    "reading": [["Where are the fish swimming?", "물고기들은 어디를 헤엄치고 있나요?", "Around the coral~산호 주변", "Across the sand on the beach~해변 모래 위", "Inside the goggles~물안경 안"], ["What does the guide’s head shake mean?", "안내자가 고개를 가로저은 뜻은?", "Leave the coral alone.~산호를 건드리지 마세요.", "Take off your goggles.~물안경을 벗으세요.", "Follow that fish.~저 물고기를 따라가세요."], ["How does the child respond?", "아이는 그 신호에 어떻게 반응하나요?", "Watches without touching~손대지 않고 지켜본다.", "Picks up the coral~산호를 집어 든다.", "Feeds the fish~물고기에게 먹이를 준다."]],
+    "extraWords": [{"english": "goggles", "korean": "물안경", "definition": "glasses that protect your eyes in water", "gap": "I wear ___ to see clearly underwater.", "translation": "나는 물속에서 잘 보려고 물안경을 써요.", "wrong": ["gloves", "boots"]}, {"english": "guide", "korean": "안내자", "definition": "a person who shows visitors around", "gap": "Our ___ shows us the safest way through the park.", "translation": "안내자가 공원을 지나는 가장 안전한 길을 알려 줘요.", "wrong": ["guest", "passenger"]}],
+    "transfer": ["Fish hide along a ridge of coral in shallow water.", "Fish swim in a bowl on a desk.", "A crab walks across dry sand.", "얕은 바다에서 산호가 솟아 이어진 지형이 reef예요."],
+    "usageNotes": ["put on my goggles는 물안경을 착용하는 동작이에요.", "hold our breath는 숨을 참고 있는 상태를 나타내요.", "keep your distance from은 어떤 대상에 너무 가까이 가지 않는다는 표현이에요."],
+    "readingNotes": ["물안경 너머로 산호초 주위를 헤엄치는 물고기를 봤어요. around가 위치를 알려 줘요.", "아이가 산호를 만지려는 순간 안내자가 고개를 가로저었어요. 그 행동을 멈추라는 뜻이에요.", "아이는 손을 다시 거두고 조금 먼 곳에서 봐요. 손대지 않은 채 관찰한 거예요."]
   },
   {
     "title": "A voice on a note",
@@ -189,6 +281,10 @@
     "usage": [["I [have/do/play] a sore throat today.", "나는 오늘 목이 아파요."], ["I [take/make/play] a sip of warm water.", "나는 따뜻한 물을 한 모금 마셔요."], ["Dad [writes/wears/cooks] a note for my teacher.", "아빠가 선생님께 쪽지를 써요."]],
     "word": ["whisper", "속삭이다", "speak very softly", "shout", "sing"],
     "story": "My throat hurts. When I try to speak, I can only {whisper}. Jo cannot hear me across the table. I write “Water, please” on a note. She reads it and passes me a cup.",
-    "reading": [["How loud is the child’s voice?", "아이의 목소리는 어떤가요?", "Very quiet~아주 작다.", "Loud enough for the room~방 안에 울릴 만큼 크다.", "Louder than Jo’s shout~조의 외침보다 더 크다."], ["Why does the child write a note?", "아이가 쪽지에 쓴 이유는?", "Jo cannot hear the request.~조가 부탁하는 말을 못 들어서", "Jo wants a drawing.~조가 그림을 원해서", "There is no water.~물이 없어서"], ["What shows that Jo understood?", "조가 부탁을 이해했다는 단서는?", "She passes a cup.~컵을 건넨다.", "She crosses the room.~방을 가로지른다.", "She asks the child to sing.~노래를 불러 달라고 한다."]]
+    "reading": [["How loud is the child’s voice?", "아이의 목소리는 어떤가요?", "Very quiet~아주 작다.", "Loud enough for the room~방 안에 울릴 만큼 크다.", "Louder than Jo’s shout~조의 외침보다 더 크다."], ["Why does the child write a note?", "아이가 쪽지에 쓴 이유는?", "Jo cannot hear the request.~조가 부탁하는 말을 못 들어서", "Jo wants a drawing.~조가 그림을 원해서", "There is no water.~물이 없어서"], ["What shows that Jo understood?", "조가 부탁을 이해했다는 단서는?", "She passes a cup.~컵을 건넨다.", "She crosses the room.~방을 가로지른다.", "She asks the child to sing.~노래를 불러 달라고 한다."]],
+    "extraWords": [{"english": "throat", "korean": "목구멍", "definition": "the part inside your neck used for swallowing", "gap": "My ___ hurts when I swallow.", "translation": "침을 삼킬 때 목 안이 아파요.", "wrong": ["elbow", "heel"]}, {"english": "note", "korean": "쪽지", "definition": "a short written message", "gap": "I write a ___ to ask for water.", "translation": "나는 물을 부탁하는 짧은 쪽지를 써요.", "wrong": ["meal", "ticket"]}],
+    "transfer": ["I speak softly so only the friend beside me hears.", "I call loudly from across the yard.", "I write silently on the board.", "옆 친구만 들을 정도로 아주 작게 말하는 것이 whisper예요."],
+    "usageNotes": ["목이 아픈 증상을 말할 때 have a sore throat라고 해요.", "take a sip은 음료를 한 모금 마신다는 표현이에요.", "write a note for someone은 그 사람에게 줄 짧은 글을 쓰는 일이에요."],
+    "readingNotes": ["맞은편 조가 말소리를 듣지 못했어요. whisper는 아주 작은 소리로 말하는 행동이에요.", "조가 작은 목소리를 듣지 못하니 읽을 수 있는 쪽지로 부탁을 전했어요.", "쪽지에는 Water, please라고 적혔고 조가 컵을 건네요. 요청을 읽고 행동한 거예요."]
   }
 ]

@@ -1,5 +1,6 @@
 'use client';
 
+import { textbookQuestionCount } from '@/lib/practice-bridge/textbook-stages';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { textbookCourseName, textbookVolumeLabel } from '@/lib/practice-bridge/textbook-labels';
@@ -72,7 +73,7 @@ export default function TextbookPracticeChooser({ studentId }: { studentId: stri
 
   return <section style={{ background: 'white', borderRadius: 20, padding: 22, boxShadow: '0 4px 16px #1e293b12' }}>
     <h1 style={{ margin: '0 0 8px', fontSize: 22, color: '#1e293b' }}>공터 교재 연습 퀴즈</h1>
-    <p style={{ margin: '0 0 18px', color: '#64748b', fontSize: 14, lineHeight: 1.6 }}>교재 TIME마다 20문제를 풀어요. 단어의 뜻과 쓰임을 익히고, 문장을 조립한 뒤 이야기의 단서를 찾아요.</p>
+    <p style={{ margin: '0 0 18px', color: '#64748b', fontSize: 14, lineHeight: 1.6 }}>교재 TIME마다 {textbookQuestionCount}문제를 풀어요. 단어의 뜻과 쓰임을 익히고, 문장을 조립한 뒤 이야기의 단서를 찾아요.</p>
     {error ? <p role="status">{error}</p> : coverage && selection ? <>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
         <label style={labelStyle}>교재 과정
