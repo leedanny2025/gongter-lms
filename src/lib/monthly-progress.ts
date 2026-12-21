@@ -20,7 +20,7 @@ export function getMonthlyProgress(state: AppData, student: Student, month: stri
     date.setDate(date.getDate() + ['mon','tue','wed','thu','fri'].indexOf(r.day));
     return [localDateStr(date), r] as const;
   }).filter(([date]) => inside(date)));
-  const tests = new Map(state.testRecords.filter(r => r.studentId === student.id && inside(r.date)).map(r => [`${r.date}/${r.subject}`, r]));
+  const tests = new Map(state.testRecords.filter(r => r.studentId === student.id && r.kind !== 'course-progress' && r.kind !== 'quiz-practice' && inside(r.date)).map(r => [`${r.date}/${r.subject}`, r]));
   const attitude = new Map(state.attitudeRecords.filter(r => r.studentId === student.id && inside(r.date)).map(r => [r.date, r]));
   return {
     total,

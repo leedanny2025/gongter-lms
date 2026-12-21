@@ -14,7 +14,7 @@ function weekAwards(state: AppData, studentId: string, week: string, inWeek: (da
 function confirmedWeekTests(state: AppData, studentId: string, inWeek: (date: string) => boolean): TestRecord[] {
   const tests = new Map(
     state.testRecords
-      .filter(record => record.studentId === studentId && inWeek(record.date))
+      .filter(record => record.studentId === studentId && record.kind !== 'course-progress' && record.kind !== 'quiz-practice' && inWeek(record.date))
       .map(record => [`${record.date}/${record.subject}`, record]),
   );
   return [...tests.values()].filter(isConfirmedScoredTest);
@@ -52,7 +52,7 @@ export function getWeeklyProgress(state: AppData, student: Student, week: string
   // Latest record per date/day wins; repeated entries cannot inflate a weekly reward.
   const attendance = new Map(state.attendanceRecords.filter(r => r.studentId === student.id && inWeek(r.date)).map(r => [r.date, r]));
   const homework = new Map(state.dayHomeworks.filter(r => r.studentId === student.id && r.week === week).map(r => [r.day, r]));
-  const tests = new Map(state.testRecords.filter(r => r.studentId === student.id && inWeek(r.date)).map(r => [`${r.date}/${r.subject}`, r]));
+  const tests = new Map(state.testRecords.filter(r => r.studentId === student.id && r.kind !== 'course-progress' && r.kind !== 'quiz-practice' && inWeek(r.date)).map(r => [`${r.date}/${r.subject}`, r]));
   const attendanceCount = Math.min(total, [...attendance.values()].filter(r => r.status === 'present' || r.status === 'late').length);
   const homeworkCount = Math.min(total, [...homework.values()].filter(r => r.status === 'confirmed' || r.status === 'approved').length);
   const confirmedTests = [...tests.values()].filter(isConfirmedScoredTest);

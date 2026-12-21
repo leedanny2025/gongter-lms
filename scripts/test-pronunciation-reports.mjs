@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+const cache=new Map();
+function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;
+  const module={exports:{}};cache.set(file,module);
+  const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
+  const require=specifier=>load(path.resolve(path.dirname(file),`${specifier}.ts`));
+  vm.runInThisContext(`(function(require,module,exports){${code}\n})`,{filename:file})(require,module,module.exports);return module.exports;}
+const {makeSimple,makeAdvanced}=load('src/lib/pronunciation/reports.ts');
+const {mockAzureResult}=load('src/lib/pronunciation/fixture.ts');
+const {samplePassage}=load('src/lib/pronunciation/lesson.ts');
+const row={id:'test',studentId:'student-001',studentName:'테스트 학생',courseId:'GK003',volume:1,time:3,passageId:samplePassage.id,passageTitle:samplePassage.title,passageText:samplePassage.text,assessedAt:'2026-11-19T00:00:00Z',source:'mock',status:'complete',azureRawResult:mockAzureResult,reports:{},advancedVisibleToStudent:false};
+const simple=makeSimple(row);
+assert.equal(simple.score,76);assert.equal(simple.source,'mock');assert.equal(simple.topWords.length,5);
+assert.equal(simple.topWords[0].word,'bird');assert.equal(simple.topWords[0].ipa,'bɝːd');
+assert.equal(simple.topSentences.length,3);assert.ok(simple.topSentences.every(s=>s.score!==null&&s.basis.includes('공터 자체 지표')));
+assert.equal(simple.practiceDays.length,5);assert.deepEqual([...new Set(simple.practiceDays.map(d=>d.stage))],[1,2,3,4]);
+assert.ok(simple.practiceDays.every(day=>day.repetitions>0&&day.completion));
+const advanced=makeAdvanced(row);assert.equal(advanced.simple.score,76);
+assert.ok(advanced.areas.every(item=>item.evidence==='Observed'));
+assert.ok(advanced.hypotheses.every(item=>item.evidence==='Hypothesis'||item.evidence==='Needs Verification'));
+assert.equal(advanced.decoding[0].evidence,'Observed');
+assert.equal(advanced.decoding[1].evidence,'Needs Verification');
+assert.ok(advanced.fluency.some(item=>item.label==='WPM/WCPM'));
+assert.ok(advanced.growth[0].evidence==='Needs Verification');
+const bad=structuredClone(row);bad.azureRawResult={NBest:[{PronunciationAssessment:{PronScore:65},Words:[{Word:'wrong',PronunciationAssessment:{AccuracyScore:12}}]}]};
+const noEvidence=makeSimple(bad);assert.equal(noEvidence.topSentences.length,0);
+assert.equal(noEvidence.topWords.length,1);assert.equal(noEvidence.topWords[0].ipa,null);
+const previous=structuredClone(row);previous.id='previous';previous.azureRawResult.NBest[0].PronunciationAssessment.PronScore=68;
+const grown=makeAdvanced(row,previous);assert.equal(grown.growth[0].evidence,'Observed');
+assert.ok(makeSimple(row,previous).practiceDays[0].goal.includes('반복된 오류'));
+console.log('PASS: Azure evidence selection, unassessed sentence exclusion, 5-day 4-stage plan, advanced provenance, prior growth');

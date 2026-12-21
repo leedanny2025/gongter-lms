@@ -1,0 +1,113 @@
+.panel {
+  overflow: hidden;
+  border: 1px solid #bfdbfe;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(30, 64, 175, .05);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  background: linear-gradient(115deg, #eff6ff, #f8fbff 72%, #fff);
+  border-bottom: 1px solid #dbeafe;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.title {
+  margin: 0;
+  color: #172554;
+  font-size: 16px;
+  font-weight: 850;
+}
+
+.description {
+  margin: 3px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.count {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 8px 13px;
+  border-radius: 12px;
+  background: #1d4ed8;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.count strong { font-size: 25px; line-height: 1; }
+.count span { font-size: 12px; font-weight: 750; }
+
+.list { margin: 0; padding: 5px 20px 10px; list-style: none; }
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 67px;
+  padding: 10px 0;
+}
+.entry + .entry { border-top: 1px solid #edf2f7; }
+
+.dateBox {
+  display: grid;
+  place-items: center;
+  flex: 0 0 46px;
+  min-height: 46px;
+  border-radius: 11px;
+  background: #eff6ff;
+  color: #1e40af;
+}
+.dateBox strong { font-size: 17px; line-height: 1; }
+.dateBox small { margin-top: 3px; font-size: 10px; font-weight: 750; }
+
+.detail { display: grid; gap: 3px; min-width: 0; }
+.detail strong { color: #1e293b; font-size: 13px; }
+.detail span { color: #64748b; font-size: 12px; }
+
+.badge {
+  margin-left: auto;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.empty { padding: 18px 20px; color: #64748b; font-size: 13px; }
+
+@media (max-width: 580px) {
+  .header { align-items: flex-start; padding: 16px; }
+  .icon { flex-basis: 36px; height: 36px; }
+  .title { font-size: 15px; }
+  .description { max-width: 180px; line-height: 1.4; }
+  .count { padding: 7px 10px; }
+  .count strong { font-size: 21px; }
+  .list { padding: 4px 16px 8px; }
+  .entry { gap: 10px; }
+  .badge { padding: 4px 7px; font-size: 10px; }
+}

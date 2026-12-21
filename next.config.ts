@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async redirects() {
+    return [{ source: '/admin/director-reports', destination: '/admin/reports/director', permanent: false }];
+  },
 };
 
 export default nextConfig;
