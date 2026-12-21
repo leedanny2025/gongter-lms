@@ -36,6 +36,11 @@ export default function WeeklyAchievementNotice({ student, progress }: Props) {
           <div><span>이번 주 지급 완료</span><strong>${progress.awarded}</strong></div>
           <div><span>추가 예상 금액</span><strong>${progress.remaining}</strong></div>
         </div>
+        {progress.payableAdditionalExamDollars > 0 && (
+          <p className={styles.note} style={{ marginTop: 0 }}>
+            뒤늦게 승인된 시험 {progress.unreflectedTestCount}건이 반영되어 추가 시험 달러 ${progress.payableAdditionalExamDollars}를 받을 수 있어요.
+          </p>
+        )}
         <table className={styles.detailTable}>
           <caption className={styles.srOnly}>항목별 주간 달러 성취</caption>
           <thead><tr><th scope="col">항목</th><th scope="col">진행</th><th scope="col">달러</th></tr></thead>

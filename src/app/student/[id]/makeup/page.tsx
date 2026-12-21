@@ -53,7 +53,7 @@ export default function MakeupPage() {
   const submitRequest = () => {
     if (!makeupDate || !makeupTime) return;
     const req: MakeupRequest = {
-      id: `mk${Date.now()}`,
+      id: `mk-${id}-${makeupDate}-${makeupTime}`,
       studentId: id,
       studentName: student?.name || '',
       week,

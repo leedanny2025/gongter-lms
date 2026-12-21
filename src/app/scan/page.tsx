@@ -11,8 +11,6 @@ function ScanContent() {
   const { state, refresh } = useStore();
   const idParam = searchParams.get('id');
 
-  const [student, setStudent] = useState<typeof state.students[0] | null>(null);
-  const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -21,15 +19,13 @@ function ScanContent() {
   }, []);
 
   useEffect(() => {
-    if (!idParam) { setLoading(false); return; }
+    if (!idParam) return;
     if (state.students.length === 0) {
-      refresh().then(() => setLoading(false));
-      return;
+      refresh();
     }
-    const found = state.students.find(s => s.id === idParam);
-    setStudent(found ?? null);
-    setLoading(false);
-  }, [idParam, state.students]);
+  }, [idParam, state.students, refresh]);
+  const student = idParam ? state.students.find(s => s.id === idParam) ?? null : null;
+  const loading = Boolean(idParam) && state.students.length === 0;
 
   const timeStr = now.toTimeString().slice(0, 5);
   const dateStr = now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });

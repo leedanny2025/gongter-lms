@@ -24,12 +24,13 @@ type Action =
   | { type: 'CONFIRM_HOMEWORK'; payload: { id: string; result: 'confirmed' | 'rejected' } }
   | { type: 'SET_ATTITUDE_SETTINGS'; payload: AttitudeDollarSettings }
   | { type: 'CONFIRM_TEST'; payload: { id: string; score: number } }
+  | { type: 'CONFIRM_TESTS'; payload: { ids: string[]; confirmedAt?: string } }
   | { type: 'UPDATE_TEST'; payload: TestRecord }
   | { type: 'ADD_TEST'; payload: TestRecord }
   | { type: 'UPDATE_ATTENDANCE'; payload: AttendanceRecord }
   | { type: 'ADD_ATTENDANCE'; payload: AttendanceRecord }
   | { type: 'DELETE_ATTENDANCE'; payload: string }
-  | { type: 'AWARD_DOLLARS'; payload: { studentId: string; amount: number; reason?: string; week?: string } }
+  | { type: 'AWARD_DOLLARS'; payload: { studentId: string; amount: number; reason?: string; week?: string; includedTestIds?: string[] } }
   | { type: 'ADD_ATTITUDE'; payload: AttitudeRecord }
   | { type: 'UPDATE_ATTITUDE'; payload: AttitudeRecord }
   | { type: 'DELETE_ATTITUDE'; payload: string }
@@ -85,6 +86,18 @@ export function reducer(state: AppData, action: Action): AppData {
     case 'ADD_TEST':     return { ...state, testRecords: [...state.testRecords, action.payload] };
     case 'UPDATE_TEST':  return { ...state, testRecords: state.testRecords.map(t => t.id === action.payload.id ? action.payload : t) };
     case 'CONFIRM_TEST': return { ...state, testRecords: state.testRecords.map(t => t.id === action.payload.id ? { ...t, score: action.payload.score, status: 'confirmed', confirmedAt: new Date().toISOString() } : t) };
+    case 'CONFIRM_TESTS': {
+      const confirmedAt = action.payload.confirmedAt ?? new Date().toISOString();
+      const ids = new Set(action.payload.ids);
+      return {
+        ...state,
+        testRecords: state.testRecords.map(t =>
+          ids.has(t.id) && t.status === 'pending' && t.score !== null
+            ? { ...t, status: 'confirmed', confirmedAt }
+            : t
+        ),
+      };
+    }
     case 'ADD_ATTENDANCE': return {
       ...state,
       attendanceRecords: [
@@ -118,6 +131,8 @@ export function reducer(state: AppData, action: Action): AppData {
           amount: action.payload.amount,
           week: action.payload.week ?? getWeekKey(),
           awardedAt: new Date().toISOString(),
+          reason: action.payload.reason,
+          includedTestIds: action.payload.includedTestIds,
         }],
       };
     }
@@ -213,6 +228,18 @@ function makeUndoEntry(action: Action, snap: AppData, rd: React.Dispatch<Action>
       const old = snap.testRecords.find(t => t.id === action.payload.id);
       if (!old) return null;
       return { label: '시험 확인', undo: () => { rd({ type: 'UPDATE_TEST', payload: old }); fbSet(`lms/tests/${old.id}`, old); } };
+    }
+    case 'CONFIRM_TESTS': {
+      const previous = snap.testRecords.filter(t => action.payload.ids.includes(t.id) && t.status === 'pending' && t.score !== null);
+      if (previous.length === 0) return null;
+      const savedRecords = snap.testRecords;
+      return {
+        label: `시험 전체 승낙 (${previous.length}건)`,
+        undo: () => {
+          rd({ type: '_SET', payload: { testRecords: savedRecords } });
+          previous.forEach(old => { fbSet(`lms/tests/${old.id}`, old); });
+        },
+      };
     }
     case 'ADD_TEST': {
       const savedRecords = snap.testRecords;
@@ -333,10 +360,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, rawDispatch] = useReducer(reducer, initialData);
   const [ready, setReady] = useState(false);
   const stateRef = useRef(state);
-  stateRef.current = state;
 
   const undoStackRef = useRef<UndoEntry[]>([]);
   const [undoStackLen, setUndoStackLen] = useState(0);
+  const [undoLabel, setUndoLabel] = useState('');
   // 로컬 액션 직후 일정 시간 동안 Firebase 폴링이 state를 덮어쓰지 않도록 보호
   const lastLocalActionRef = useRef<number>(0);
 
@@ -345,6 +372,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!entry) return;
     undoStackRef.current = undoStackRef.current.slice(0, -1);
     setUndoStackLen(undoStackRef.current.length);
+    setUndoLabel(undoStackRef.current.at(-1)?.label ?? '');
     entry.undo();
   }, []);
 
@@ -404,6 +432,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const t = s.testRecords.find(x => x.id === action.payload.id);
         if (t) { const u = { ...t, score: action.payload.score, status: 'confirmed', confirmedAt: new Date().toISOString() }; fbSet(`lms/tests/${t.id}`, u); sheetsSync.test(u); } break;
       }
+      case 'CONFIRM_TESTS': {
+        const confirmedAt = action.payload.confirmedAt ?? new Date().toISOString();
+        action.payload.ids.forEach(id => {
+          const t = s.testRecords.find(x => x.id === id);
+          if (t && t.status === 'pending' && t.score !== null) {
+            const u = { ...t, status: 'confirmed' as const, confirmedAt };
+            fbSet(`lms/tests/${t.id}`, u);
+            sheetsSync.test(u);
+          }
+        });
+        break;
+      }
       case 'ADD_ATTENDANCE':
         fbSet(`lms/attendance/${action.payload.id}`, action.payload); sheetsSync.attendance(action.payload); break;
       case 'UPDATE_ATTENDANCE':
@@ -441,6 +481,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             amount: action.payload.amount,
             week: action.payload.week ?? getWeekKey(),
             awardedAt: new Date().toISOString(),
+            reason: action.payload.reason,
+            includedTestIds: action.payload.includedTestIds,
           };
           fbSet(`lms/awardRecords/${awardRecord.id}`, awardRecord);
           sheetsSync.dollar({ studentName: student.name, amount: action.payload.amount, reason: action.payload.reason || '주간 달러 지급', newBalance: u.dollars });
@@ -472,6 +514,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (undoEntry) {
       undoStackRef.current = [...undoStackRef.current.slice(-4), undoEntry];
       setUndoStackLen(undoStackRef.current.length);
+      setUndoLabel(undoEntry.label);
     }
 
   }, []);
@@ -489,6 +532,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (data && typeof data === 'object') applyFirebaseData(data as Record<string, unknown>, rawDispatch);
     } catch {}
   }, []);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   // Firebase SSE 실시간 스트리밍
   useEffect(() => {
@@ -562,7 +609,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const canUndo = undoStackLen > 0;
-  const undoLabel = undoStackLen > 0 ? undoStackRef.current[undoStackLen - 1].label : '';
 
   return (
     <StoreContext.Provider value={{ state, dispatch, refresh, loadCol, undo, canUndo, undoLabel, undoCount: undoStackLen }}>

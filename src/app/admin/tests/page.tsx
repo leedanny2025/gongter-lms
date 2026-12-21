@@ -7,8 +7,9 @@ import { useStore } from '@/lib/store';
 import { fbDelete } from '@/lib/firebase';
 import { TestRecord } from '@/lib/types';
 import { Student } from '@/lib/types';
-import { Plus, CheckCircle, ImageIcon, X, Upload, Pencil, Trash2 } from 'lucide-react';
+import { Plus, CheckCircle, ImageIcon, X, Upload, Pencil, Trash2, CheckCheck } from 'lucide-react';
 import { localDateStr, getWeekKey, getWeekDateRange } from '@/lib/utils';
+import { planBulkExamApproval, summarizeBulkExamApproval } from '@/lib/exam-approval';
 import WeekSelector from '@/components/WeekSelector';
 
 function AddTestModal({ onSave, onClose }: { onSave: (t: TestRecord) => void; onClose: () => void }) {
@@ -256,6 +257,7 @@ function StudentScoreModal({ student, onClose }: {
       score: editScore !== '' ? Number(editScore) : null,
       maxScore: Number(editMax),
       status: editScore !== '' ? 'confirmed' : 'pending',
+      confirmedAt: editScore !== '' ? (t.confirmedAt ?? new Date().toISOString()) : undefined,
     }});
     setEditingId(null);
   };
@@ -390,6 +392,7 @@ export default function TestsPage() {
   const [summaryView, setSummaryView] = useState<'week' | 'all'>('week');
   const [detailStudent, setDetailStudent] = useState<Student | null>(null);
   const [classFilter, setClassFilter] = useState('전체');
+  const [bulkResult, setBulkResult] = useState<string | null>(null);
 
   const currentWeek = getWeekKey();
   const viewWeek = summaryView === 'week' ? selectedWeek : currentWeek;
@@ -415,6 +418,26 @@ export default function TestsPage() {
   const confirmTest = (id: string, score: number) => {
     dispatch({ type: 'CONFIRM_TEST', payload: { id, score } });
     setConfirmRecord(null);
+  };
+
+  const bulkPlan = planBulkExamApproval(state.testRecords, {
+    week: viewWeek,
+    weekDates: viewWeekDates,
+    studentIds: classFilter === '전체' ? undefined : filteredStudents.map(s => s.id),
+  });
+
+  const approveAllPending = () => {
+    if (bulkPlan.pending.length === 0) {
+      setBulkResult(summarizeBulkExamApproval(bulkPlan, 0));
+      return;
+    }
+    if (bulkPlan.approvable.length === 0) {
+      setBulkResult(summarizeBulkExamApproval(bulkPlan, 0));
+      return;
+    }
+    if (!confirm(`대기 중인 시험 ${bulkPlan.approvable.length}건을 전체 승낙할까요?${bulkPlan.skipped.length > 0 ? `\n점수가 없는 ${bulkPlan.skipped.length}건은 건너뜁니다.` : ''}`)) return;
+    dispatch({ type: 'CONFIRM_TESTS', payload: { ids: bulkPlan.approvable.map(t => t.id) } });
+    setBulkResult(summarizeBulkExamApproval(bulkPlan, bulkPlan.approvable.length));
   };
 
   const updateTest = (t: TestRecord) => {
@@ -443,9 +466,17 @@ export default function TestsPage() {
           <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>시험 점수 관리</h1>
           <p style={{ color: '#64748b', marginTop: 4, fontSize: 14 }}>시험 점수 입력 및 확정</p>
         </div>
-        <button className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: 6 }} onClick={() => setShowAdd(true)}>
-          <Plus size={16} /> 점수 입력
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button
+            onClick={approveAllPending}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 8, border: 'none', background: bulkPlan.approvable.length > 0 ? '#16a34a' : '#e2e8f0', color: bulkPlan.approvable.length > 0 ? 'white' : '#64748b', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}
+          >
+            <CheckCheck size={16} /> 전체 승낙{bulkPlan.pending.length > 0 ? ` (${bulkPlan.approvable.length})` : ''}
+          </button>
+          <button className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: 6 }} onClick={() => setShowAdd(true)}>
+            <Plus size={16} /> 점수 입력
+          </button>
+        </div>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
@@ -474,6 +505,13 @@ export default function TestsPage() {
               fontWeight: classFilter === cls ? 700 : 400, fontSize: 12, cursor: 'pointer',
             }}>{cls}</button>
           ))}
+        </div>
+      )}
+
+      {bulkResult && (
+        <div style={{ background: bulkResult.includes('승인했습니다') ? '#f0fdf4' : '#f8fafc', border: `1px solid ${bulkResult.includes('승인했습니다') ? '#bbf7d0' : '#e2e8f0'}`, borderRadius: 12, padding: '12px 14px', marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: bulkResult.includes('승인했습니다') ? '#15803d' : '#475569' }}>{bulkResult}</div>
+          <button onClick={() => setBulkResult(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}><X size={16} /></button>
         </div>
       )}
 

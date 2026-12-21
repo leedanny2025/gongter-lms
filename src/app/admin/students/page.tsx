@@ -384,11 +384,7 @@ function StudentModal({ student, onSave, onClose }: { student: Partial<Student> 
 // ── 학생 QR 모달 ─────────────────────────────────────────
 function StudentQRModal({ student, onClose }: { student: Student; onClose: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [baseUrl, setBaseUrl] = useState('');
-
-  useEffect(() => {
-    setBaseUrl(window.location.origin);
-  }, []);
+  const [baseUrl] = useState(() => typeof window === 'undefined' ? '' : window.location.origin);
 
   useEffect(() => {
     if (!canvasRef.current || !baseUrl) return;

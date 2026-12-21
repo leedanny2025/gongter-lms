@@ -43,7 +43,7 @@ export default function WeeklyNoticePage() {
           <th scope="row">{rank !== null && <span className={styles.rank}>{rank}위</span>}<span className={styles.name}>{student.name}</span><span className={styles.group}>{student.classGroup}</span></th>
           {[stats.attendanceCount,stats.homeworkCount,stats.testCount].map((count,i) => <td key={i}><span className={count >= stats.total && stats.total > 0 ? styles.complete : styles.count}>{count}<small>/{stats.total}</small></span></td>)}
           <td><strong className={styles.attitude}>{stats.attitudeScore}<small>점</small></strong></td>
-          <td>{monthly ? <strong className={styles.dollars}>${stats.awarded}</strong> : <><strong className={styles.dollars}>${p.earned}<small> / ${p.maximum}</small></strong><div className={styles.track} role="progressbar" aria-label={`${student.name} 달러 달성률`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.percent}><i style={{width:`${p.percent}%`}} /></div><span className={styles.paid}>지급 ${p.awarded}</span></>}</td>
+          <td>{monthly ? <strong className={styles.dollars}>${stats.awarded}</strong> : <><strong className={styles.dollars}>${p.earned}<small> / ${p.maximum}</small></strong><div className={styles.track} role="progressbar" aria-label={`${student.name} 달러 달성률`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.percent}><i style={{width:`${p.percent}%`}} /></div><span className={styles.paid}>지급 ${p.awarded}{p.remaining > 0 && p.awarded > 0 ? ` · 추가 $${p.remaining}` : ''}{p.payableAdditionalExamDollars > 0 ? ` · 추가 시험 $${p.payableAdditionalExamDollars}` : ''}</span></>}</td>
         </tr>; })}</tbody>
       </table>
       {rows.length === 0 && <p className={styles.empty}>표시할 학생이 없습니다.</p>}

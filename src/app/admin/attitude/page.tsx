@@ -3,7 +3,7 @@
 import styles from './page.module.css';
 import { useSelectedWeek } from '@/lib/use-selected-week';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { AttitudeRecord, AttitudeDollarSettings, AttitudeDollarTier } from '@/lib/types';
 import { localDateStr, getWeekKey, getWeekDateRange, getPrevWeek, getNextWeek } from '@/lib/utils';
@@ -107,11 +107,7 @@ export default function AttitudePage() {
     return records.reduce((sum, r) => sum + Math.min(0, r.shadowing) + Math.min(0, r.learningAttitude) + Math.min(0, r.basicAttitude), 0);
   };
 
-  useEffect(() => {
-    setSettingsForm(state.attitudeDollarSettings);
-  }, [state.attitudeDollarSettings]);
-
-  useEffect(() => {
+  const sourceCounts = (() => {
     const init: Record<string, Counts> = {};
     state.students.forEach(s => {
       const r = (state.attitudeRecords || []).find(a => a.studentId === s.id && a.date === today);
@@ -119,8 +115,15 @@ export default function AttitudePage() {
         ? { shadowing: r.shadowing, learningAttitude: r.learningAttitude, basicAttitude: r.basicAttitude }
         : { shadowing: 0, learningAttitude: 0, basicAttitude: 0 };
     });
-    setCounts(init);
-  }, [state.students, state.attitudeRecords, today]);
+    return init;
+  })();
+  const sourceKey = `${today}:${state.students.map(s => s.id).join(',')}:${(state.attitudeRecords || []).map(r => `${r.id}:${r.shadowing}:${r.learningAttitude}:${r.basicAttitude}`).join('|')}:${JSON.stringify(state.attitudeDollarSettings)}`;
+  const [syncedKey, setSyncedKey] = useState(sourceKey);
+  if (syncedKey !== sourceKey) {
+    setSyncedKey(sourceKey);
+    setSettingsForm(state.attitudeDollarSettings);
+    setCounts(sourceCounts);
+  }
 
   const change = (studentId: string, field: keyof Counts, value: number) => {
     setCounts(prev => ({ ...prev, [studentId]: { ...prev[studentId], [field]: value } }));

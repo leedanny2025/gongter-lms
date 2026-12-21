@@ -34,19 +34,17 @@ function CheckOutContent() {
 
   useEffect(() => {
     if (!idParam) return;
-    if (state.students.length === 0) { refresh(); return; }
-    const student = state.students.find(s => s.id === idParam);
-    if (student && step === 'enter') {
-      setSelectedStudent(student);
-      setStep('confirm');
-    }
-  }, [idParam, state.students]);
+    if (state.students.length === 0) { refresh(); }
+  }, [idParam, state.students, refresh]);
+  const paramStudent = idParam ? state.students.find(s => s.id === idParam) ?? null : null;
+  const activeStudent = selectedStudent ?? paramStudent;
+  const activeStep = step === 'enter' && paramStudent ? 'confirm' : step;
 
   const todayStr = localDateStr(now);
   const timeStr = localTimeStr(now);
 
-  const todayRecord = selectedStudent
-    ? state.attendanceRecords.find(a => a.studentId === selectedStudent.id && a.date === todayStr)
+  const todayRecord = activeStudent
+    ? state.attendanceRecords.find(a => a.studentId === activeStudent.id && a.date === todayStr)
     : null;
 
   const submitName = () => {
@@ -66,7 +64,7 @@ function CheckOutContent() {
   };
 
   const confirmCheckOut = () => {
-    if (!selectedStudent || !todayRecord) return;
+    if (!activeStudent || !todayRecord) return;
     const actual = new Date();
     const actualTime = localTimeStr(actual);
     dispatch({
@@ -107,7 +105,7 @@ function CheckOutContent() {
       <div style={{ background: 'white', borderRadius: 24, width: '100%', maxWidth: 400, overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.15)' }}>
 
         {/* STEP: 이름 기입 */}
-        {step === 'enter' && (
+        {activeStep === 'enter' && (
           <div style={{ padding: '32px 24px' }}>
             <div style={{ textAlign: 'center', marginBottom: 24 }}>
               <div style={{ width: 56, height: 56, borderRadius: '50%', background: '#fff7ed', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
@@ -157,7 +155,7 @@ function CheckOutContent() {
         )}
 
         {/* STEP: 동명이인 선택 */}
-        {step === 'pick' && (
+        {activeStep === 'pick' && (
           <div style={{ padding: '24px 20px' }}>
             <h3 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 800 }}>본인을 선택하세요</h3>
             <p style={{ margin: '0 0 16px', fontSize: 13, color: '#94a3b8' }}>같은 이름이 여러 명 있습니다</p>
@@ -182,13 +180,13 @@ function CheckOutContent() {
         )}
 
         {/* STEP: 확인 */}
-        {step === 'confirm' && selectedStudent && (
+        {activeStep === 'confirm' && activeStudent && (
           <div style={{ padding: '28px 20px', textAlign: 'center' }}>
             <div style={{ width: 72, height: 72, borderRadius: '50%', background: '#fff7ed', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 900, color: '#d97706', margin: '0 auto 16px' }}>
-              {selectedStudent.name[0]}
+              {activeStudent.name[0]}
             </div>
-            <div style={{ fontSize: 24, fontWeight: 800, marginBottom: 4 }}>{selectedStudent.name}</div>
-            <div style={{ fontSize: 14, color: '#64748b', marginBottom: 20 }}>{selectedStudent.grade} · {selectedStudent.classGroup}</div>
+            <div style={{ fontSize: 24, fontWeight: 800, marginBottom: 4 }}>{activeStudent.name}</div>
+            <div style={{ fontSize: 14, color: '#64748b', marginBottom: 20 }}>{activeStudent.grade} · {activeStudent.classGroup}</div>
 
             {/* 입실 시간 표시 */}
             {todayRecord ? (
@@ -232,13 +230,13 @@ function CheckOutContent() {
         )}
 
         {/* STEP: 완료 */}
-        {step === 'done' && selectedStudent && (
+        {activeStep === 'done' && activeStudent && (
           <div style={{ padding: '36px 20px', textAlign: 'center' }}>
             <div style={{ width: 80, height: 80, borderRadius: '50%', background: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', animation: 'fadeUp 0.3s ease' }}>
               <LogOut size={40} color="#d97706" />
             </div>
             <div style={{ fontSize: 24, fontWeight: 900, marginBottom: 6 }}>퇴원 완료! 👋</div>
-            <div style={{ fontSize: 16, color: '#374151', marginBottom: 4 }}>{selectedStudent.name}</div>
+            <div style={{ fontSize: 16, color: '#374151', marginBottom: 4 }}>{activeStudent.name}</div>
             <div style={{ fontSize: 20, fontWeight: 800, color: '#d97706', marginBottom: 8 }}>{timeStr}</div>
             {todayRecord && (
               <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 24 }}>

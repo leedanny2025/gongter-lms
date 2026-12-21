@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/test-weekly-progress.cjs && node scripts/test-exam-approval-and-dollars.cjs"
   },
   "dependencies": {
     "date-fns": "^4.1.0",

@@ -116,12 +116,8 @@ function StudentQRCard({ student, baseUrl }: {
 }
 
 export default function QRPage() {
-  const [baseUrl, setBaseUrl] = useState('');
+  const [baseUrl] = useState(() => typeof window === 'undefined' ? '' : window.location.origin);
   const { state, loadCol } = useStore();
-
-  useEffect(() => {
-    setBaseUrl(window.location.origin);
-  }, []);
 
   useEffect(() => {
     loadCol('students');

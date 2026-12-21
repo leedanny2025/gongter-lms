@@ -258,7 +258,7 @@ function WeeklyView() {
     if (exists) {
       dispatch({ type: 'UPDATE_ATTENDANCE', payload: { ...exists, status, checkInTime: status === 'absent' ? '' : (exists.checkInTime || localTime()) } });
     } else {
-      dispatch({ type: 'ADD_ATTENDANCE', payload: { id: `a${Date.now()}`, studentId: student.id, studentName: student.name, classGroup: student.classGroup, date, checkInTime: status === 'absent' ? '' : localTime(), status } });
+      dispatch({ type: 'ADD_ATTENDANCE', payload: { id: `a-${student.id}-${date}`, studentId: student.id, studentName: student.name, classGroup: student.classGroup, date, checkInTime: status === 'absent' ? '' : localTime(), status } });
     }
   };
 
@@ -471,7 +471,7 @@ export default function AttendancePage() {
     if (exists) {
       dispatch({ type: 'UPDATE_ATTENDANCE', payload: { ...exists, status, checkInTime: status === 'absent' ? '' : (exists.checkInTime || now) } });
     } else {
-      dispatch({ type: 'ADD_ATTENDANCE', payload: { id: `a${Date.now()}`, studentId: student.id, studentName: student.name, classGroup: student.classGroup, date: selectedDate, checkInTime: status === 'absent' ? '' : now, status } });
+      dispatch({ type: 'ADD_ATTENDANCE', payload: { id: `a-${student.id}-${selectedDate}`, studentId: student.id, studentName: student.name, classGroup: student.classGroup, date: selectedDate, checkInTime: status === 'absent' ? '' : now, status } });
     }
   };
 
