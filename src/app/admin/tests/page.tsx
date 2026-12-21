@@ -9,7 +9,15 @@ import { TestRecord } from '@/lib/types';
 import { Student } from '@/lib/types';
 import { Plus, CheckCircle, ImageIcon, X, Upload, Pencil, Trash2, CheckCheck } from 'lucide-react';
 import { localDateStr, getWeekKey, getWeekDateRange } from '@/lib/utils';
-import { planBulkExamApproval, summarizeBulkExamApproval } from '@/lib/exam-approval';
+import {
+  canApproveExam,
+  planBulkExamApproval,
+  planSelectedExamApproval,
+  pruneSelectedExamIds,
+  summarizeBulkExamApproval,
+  summarizeSelectedExamApproval,
+  toggleSelectAllExamIds,
+} from '@/lib/exam-approval';
 import WeekSelector from '@/components/WeekSelector';
 
 function AddTestModal({ onSave, onClose }: { onSave: (t: TestRecord) => void; onClose: () => void }) {
@@ -378,6 +386,53 @@ function StudentScoreModal({ student, onClose }: {
   );
 }
 
+function ExamSelectControl({
+  record,
+  checked,
+  onToggle,
+}: {
+  record: TestRecord;
+  checked: boolean;
+  onToggle: (id: string) => void;
+}) {
+  if (record.status !== 'pending') {
+    return <span aria-hidden style={{ display: 'inline-block', width: 44, height: 44, flexShrink: 0 }} />;
+  }
+
+  const eligible = canApproveExam(record);
+  return (
+    <label
+      title={eligible ? `${record.studentName} 시험 선택` : '점수가 없어 선택할 수 없습니다'}
+      style={{
+        display: 'inline-flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 2,
+        minWidth: 44,
+        minHeight: 44,
+        padding: '4px 2px',
+        cursor: eligible ? 'pointer' : 'not-allowed',
+        flexShrink: 0,
+      }}
+    >
+      <input
+        type="checkbox"
+        checked={eligible && checked}
+        disabled={!eligible}
+        onChange={() => { if (eligible) onToggle(record.id); }}
+        aria-label={eligible
+          ? `${record.studentName} ${record.subject} 선택`
+          : `${record.studentName} ${record.subject}은 점수가 없어 선택할 수 없습니다`}
+        style={{ width: 20, height: 20, margin: 0, accentColor: '#16a34a', cursor: eligible ? 'pointer' : 'not-allowed' }}
+      />
+      {!eligible && (
+        <span style={{ fontSize: 10, fontWeight: 700, color: '#b45309', lineHeight: 1.1, whiteSpace: 'nowrap' }}>점수 없음</span>
+      )}
+    </label>
+  );
+}
+
 export default function TestsPage() {
   const { state, dispatch, loadCol } = useStore();
   const [showAdd, setShowAdd] = useState(false);
@@ -393,6 +448,7 @@ export default function TestsPage() {
   const [detailStudent, setDetailStudent] = useState<Student | null>(null);
   const [classFilter, setClassFilter] = useState('전체');
   const [bulkResult, setBulkResult] = useState<string | null>(null);
+  const [selection, setSelection] = useState<{ scope: string; ids: Set<string> }>({ scope: '', ids: new Set() });
 
   const currentWeek = getWeekKey();
   const viewWeek = summaryView === 'week' ? selectedWeek : currentWeek;
@@ -425,6 +481,32 @@ export default function TestsPage() {
     weekDates: viewWeekDates,
     studentIds: classFilter === '전체' ? undefined : filteredStudents.map(s => s.id),
   });
+  const eligibleIds = bulkPlan.approvable.map(t => t.id);
+  const selectionScope = `${viewWeek}|${classFilter}`;
+  const rawSelectedIds = selection.scope === selectionScope ? selection.ids : new Set<string>();
+  const selectedIds = new Set(pruneSelectedExamIds(rawSelectedIds, eligibleIds));
+  const selectedPlan = planSelectedExamApproval(state.testRecords, selectedIds, {
+    week: viewWeek,
+    weekDates: viewWeekDates,
+    studentIds: classFilter === '전체' ? undefined : filteredStudents.map(s => s.id),
+  });
+  const allEligibleSelected = eligibleIds.length > 0 && eligibleIds.every(id => selectedIds.has(id));
+
+  const updateSelection = (ids: Iterable<string>) => {
+    setSelection({ scope: selectionScope, ids: new Set(ids) });
+  };
+  const clearSelection = () => setSelection({ scope: '', ids: new Set() });
+
+  const toggleExamSelection = (id: string) => {
+    const next = new Set(selectedIds);
+    if (next.has(id)) next.delete(id);
+    else if (eligibleIds.includes(id)) next.add(id);
+    updateSelection(next);
+  };
+
+  const toggleSelectAllEligible = () => {
+    updateSelection(toggleSelectAllExamIds(selectedIds, eligibleIds));
+  };
 
   const approveAllPending = () => {
     if (bulkPlan.pending.length === 0) {
@@ -437,7 +519,19 @@ export default function TestsPage() {
     }
     if (!confirm(`대기 중인 시험 ${bulkPlan.approvable.length}건을 전체 승낙할까요?${bulkPlan.skipped.length > 0 ? `\n점수가 없는 ${bulkPlan.skipped.length}건은 건너뜁니다.` : ''}`)) return;
     dispatch({ type: 'CONFIRM_TESTS', payload: { ids: bulkPlan.approvable.map(t => t.id) } });
+    updateSelection([]);
     setBulkResult(summarizeBulkExamApproval(bulkPlan, bulkPlan.approvable.length));
+  };
+
+  const approveSelectedPending = () => {
+    if (selectedPlan.approvable.length === 0) {
+      setBulkResult(summarizeSelectedExamApproval(selectedPlan, 0));
+      return;
+    }
+    if (!confirm(`선택한 시험 ${selectedPlan.approvable.length}건을 승낙할까요?${selectedPlan.skipped.length > 0 ? `\n점수가 없는 ${selectedPlan.skipped.length}건은 건너뜁니다.` : ''}`)) return;
+    dispatch({ type: 'CONFIRM_TESTS', payload: { ids: selectedPlan.approvable.map(t => t.id) } });
+    updateSelection([]);
+    setBulkResult(summarizeSelectedExamApproval(selectedPlan, selectedPlan.approvable.length));
   };
 
   const updateTest = (t: TestRecord) => {
@@ -461,29 +555,36 @@ export default function TestsPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 24, flexWrap: 'wrap' }}>
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>시험 점수 관리</h1>
           <p style={{ color: '#64748b', marginTop: 4, fontSize: 14 }}>시험 점수 입력 및 확정</p>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end', flex: '1 1 280px' }}>
           <button
             onClick={approveAllPending}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 8, border: 'none', background: bulkPlan.approvable.length > 0 ? '#16a34a' : '#e2e8f0', color: bulkPlan.approvable.length > 0 ? 'white' : '#64748b', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px 14px', borderRadius: 10, border: 'none', background: bulkPlan.approvable.length > 0 ? '#16a34a' : '#e2e8f0', color: bulkPlan.approvable.length > 0 ? 'white' : '#64748b', cursor: bulkPlan.approvable.length > 0 ? 'pointer' : 'default', fontWeight: 700, fontSize: 13, flex: '1 1 140px', minHeight: 44 }}
           >
             <CheckCheck size={16} /> 전체 승낙{bulkPlan.pending.length > 0 ? ` (${bulkPlan.approvable.length})` : ''}
           </button>
-          <button className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: 6 }} onClick={() => setShowAdd(true)}>
+          <button
+            onClick={approveSelectedPending}
+            disabled={selectedPlan.approvable.length === 0}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px 14px', borderRadius: 10, border: 'none', background: selectedPlan.approvable.length > 0 ? '#0f766e' : '#e2e8f0', color: selectedPlan.approvable.length > 0 ? 'white' : '#64748b', cursor: selectedPlan.approvable.length > 0 ? 'pointer' : 'default', fontWeight: 700, fontSize: 13, flex: '1 1 140px', minHeight: 44 }}
+          >
+            <CheckCircle size={16} /> 선택 승낙 ({selectedPlan.approvable.length})
+          </button>
+          <button className="btn-primary" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flex: '1 1 120px', minHeight: 44 }} onClick={() => setShowAdd(true)}>
             <Plus size={16} /> 점수 입력
           </button>
         </div>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
-        <WeekSelector week={selectedWeek} onChange={setSelectedWeek} />
+        <WeekSelector week={selectedWeek} onChange={week => { setSelectedWeek(week); clearSelection(); }} />
         <div style={{ display: 'flex', gap: 6 }}>
           {(['week', 'all'] as const).map(v => (
-            <button key={v} onClick={() => setSummaryView(v)} style={{
+            <button key={v} onClick={() => { setSummaryView(v); clearSelection(); }} style={{
               padding: '6px 12px', borderRadius: 8, border: '1px solid',
               borderColor: summaryView === v ? '#3b82f6' : '#e2e8f0',
               background: summaryView === v ? '#eff6ff' : 'white',
@@ -497,7 +598,7 @@ export default function TestsPage() {
       {classGroups.length > 2 && (
         <div style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
           {classGroups.map(cls => (
-            <button key={cls} onClick={() => setClassFilter(cls)} style={{
+            <button key={cls} onClick={() => { setClassFilter(cls); clearSelection(); }} style={{
               padding: '5px 12px', borderRadius: 20, border: '1px solid',
               borderColor: classFilter === cls ? '#3b82f6' : '#e2e8f0',
               background: classFilter === cls ? '#eff6ff' : 'white',
@@ -515,7 +616,7 @@ export default function TestsPage() {
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         {([
           { key: 'all', label: `이번 주 전체 (${weekRecords.length})` },
           { key: 'pending', label: `대기중 (${weekRecords.filter(t => t.status === 'pending').length})` },
@@ -534,10 +635,34 @@ export default function TestsPage() {
         ))}
       </div>
 
-      <div className="card" style={{ padding: 0, overflowX: 'auto', WebkitOverflowScrolling: 'touch' as React.CSSProperties['WebkitOverflowScrolling'], touchAction: 'auto', display: 'block' }}>
+      {(bulkPlan.pending.length > 0 || selectedIds.size > 0) && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 12, padding: '10px 12px', borderRadius: 12, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+          <button
+            onClick={toggleSelectAllEligible}
+            disabled={eligibleIds.length === 0}
+            style={{
+              padding: '10px 14px', borderRadius: 10, border: `2px solid ${allEligibleSelected ? '#0f766e' : '#cbd5e1'}`,
+              background: allEligibleSelected ? '#f0fdfa' : 'white',
+              color: eligibleIds.length === 0 ? '#94a3b8' : allEligibleSelected ? '#0f766e' : '#334155',
+              cursor: eligibleIds.length === 0 ? 'default' : 'pointer', fontWeight: 700, fontSize: 13, minHeight: 44,
+            }}
+          >
+            {allEligibleSelected ? '선택 해제' : '전체 선택'}
+          </button>
+          <div style={{ fontSize: 12, color: '#475569', fontWeight: 600, lineHeight: 1.45 }}>
+            선택 {selectedIds.size}건
+            {bulkPlan.skipped.length > 0 && (
+              <div style={{ color: '#b45309', fontWeight: 700 }}>점수가 없는 대기 시험 {bulkPlan.skipped.length}건은 선택할 수 없습니다</div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="card desktop-only" style={{ padding: 0, overflowX: 'auto', WebkitOverflowScrolling: 'touch' as React.CSSProperties['WebkitOverflowScrolling'], touchAction: 'auto' }}>
         <table style={{ minWidth: '100%' }}>
           <thead>
             <tr>
+              <th style={{ width: 56 }}>선택</th>
               <th>학생</th>
               <th>시험명</th>
               <th>날짜</th>
@@ -549,7 +674,10 @@ export default function TestsPage() {
           </thead>
           <tbody>
             {records.map(t => (
-              <tr key={t.id}>
+              <tr key={t.id} style={{ background: selectedIds.has(t.id) ? '#f0fdfa' : undefined }}>
+                <td style={{ padding: '4px 8px' }}>
+                  <ExamSelectControl record={t} checked={selectedIds.has(t.id)} onToggle={toggleExamSelection} />
+                </td>
                 <td style={{ fontWeight: 600 }}>{t.studentName}</td>
                 <td style={{ color: '#374151', fontSize: 13 }}>{t.subject}</td>
                 <td style={{ color: '#64748b', fontSize: 13 }}>{t.date}</td>
@@ -590,10 +718,61 @@ export default function TestsPage() {
               </tr>
             ))}
             {records.length === 0 && (
-              <tr><td colSpan={7} style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>해당 항목이 없습니다</td></tr>
+              <tr><td colSpan={8} style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>해당 항목이 없습니다</td></tr>
             )}
           </tbody>
         </table>
+      </div>
+
+      <div className="mobile-only">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {records.map(t => (
+          <div key={t.id} className="card" style={{ padding: 12, borderColor: selectedIds.has(t.id) ? '#5eead4' : undefined, background: selectedIds.has(t.id) ? '#f0fdfa' : 'white' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+              <ExamSelectControl record={t} checked={selectedIds.has(t.id)} onToggle={toggleExamSelection} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: 15 }}>{t.studentName}</div>
+                    <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{t.subject} · {t.date}</div>
+                  </div>
+                  <span className={`badge badge-${t.status}`}>
+                    {t.status === 'confirmed' ? '확정됨' : '대기중'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, gap: 8 }}>
+                  {t.score !== null ? (
+                    <span style={{ fontWeight: 800, fontSize: 20, color: getScoreColor(t.score, t.maxScore) }}>
+                      {t.score}<span style={{ fontSize: 12, fontWeight: 500, color: '#94a3b8' }}>/{t.maxScore}</span>
+                    </span>
+                  ) : (
+                    <span style={{ color: '#b45309', fontSize: 13, fontWeight: 700 }}>점수 미입력 · 선택 불가</span>
+                  )}
+                  <span style={{ fontSize: 11, padding: '3px 8px', borderRadius: 6, background: t.submittedByStudent ? '#dbeafe' : '#f1f5f9', color: t.submittedByStudent ? '#1e40af' : '#64748b' }}>
+                    {t.submittedByStudent ? '학생 입력' : '교사 입력'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+                  {t.status === 'pending' && (
+                    <button onClick={() => setConfirmRecord(t)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '8px 12px', borderRadius: 8, border: 'none', background: '#dbeafe', color: '#1e40af', cursor: 'pointer', fontSize: 13, fontWeight: 700, flex: '1 1 90px', minHeight: 44 }}>
+                      <CheckCircle size={14} /> 확정
+                    </button>
+                  )}
+                  <button onClick={() => setEditRecord(t)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '8px 12px', borderRadius: 8, border: 'none', background: '#f1f5f9', color: '#475569', cursor: 'pointer', fontSize: 13, fontWeight: 700, flex: '1 1 80px', minHeight: 44 }}>
+                    <Pencil size={14} /> 수정
+                  </button>
+                  <button onClick={() => deleteTest(t.id)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '8px 12px', borderRadius: 8, border: 'none', background: '#fef2f2', color: '#ef4444', cursor: 'pointer', minHeight: 44, minWidth: 44 }}>
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+        {records.length === 0 && (
+          <div className="card" style={{ textAlign: 'center', padding: 32, color: '#94a3b8' }}>해당 항목이 없습니다</div>
+        )}
+        </div>
       </div>
 
       {/* 학생별 점수 요약 */}
@@ -602,7 +781,7 @@ export default function TestsPage() {
           <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>학생별 점수 현황</h2>
           <div style={{ display: 'flex', gap: 6 }}>
             {([{ key: 'week', label: '주간 누적' }, { key: 'all', label: '전체 누적' }] as const).map(({ key, label }) => (
-              <button key={key} onClick={() => setSummaryView(key)} style={{
+              <button key={key} onClick={() => { setSummaryView(key); clearSelection(); }} style={{
                 padding: '7px 16px', borderRadius: 20, border: '1px solid',
                 borderColor: summaryView === key ? '#6366f1' : '#e2e8f0',
                 background: summaryView === key ? '#eff0ff' : 'white',

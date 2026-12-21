@@ -234,7 +234,7 @@ function makeUndoEntry(action: Action, snap: AppData, rd: React.Dispatch<Action>
       if (previous.length === 0) return null;
       const savedRecords = snap.testRecords;
       return {
-        label: `시험 전체 승낙 (${previous.length}건)`,
+        label: `시험 승낙 (${previous.length}건)`,
         undo: () => {
           rd({ type: '_SET', payload: { testRecords: savedRecords } });
           previous.forEach(old => { fbSet(`lms/tests/${old.id}`, old); });
