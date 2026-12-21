@@ -417,6 +417,7 @@ function ExamSelectControl({
       }}
     >
       <input
+        className="exam-select-checkbox"
         type="checkbox"
         checked={eligible && checked}
         disabled={!eligible}
@@ -424,7 +425,6 @@ function ExamSelectControl({
         aria-label={eligible
           ? `${record.studentName} ${record.subject} 선택`
           : `${record.studentName} ${record.subject}은 점수가 없어 선택할 수 없습니다`}
-        style={{ width: 20, height: 20, margin: 0, accentColor: '#16a34a', cursor: eligible ? 'pointer' : 'not-allowed' }}
       />
       {!eligible && (
         <span style={{ fontSize: 10, fontWeight: 700, color: '#b45309', lineHeight: 1.1, whiteSpace: 'nowrap' }}>점수 없음</span>

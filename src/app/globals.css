@@ -87,6 +87,26 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
 }
 input[type="date"], input[type="time"] { cursor: pointer; }
+input[type="checkbox"].exam-select-checkbox {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  margin: 0;
+  border-radius: 4px;
+  border: 1.5px solid #94a3b8;
+  background: white;
+  -webkit-appearance: auto;
+  appearance: auto;
+  accent-color: #0f766e;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+input[type="checkbox"].exam-select-checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
 
 /* ── Table ── */
 table {
