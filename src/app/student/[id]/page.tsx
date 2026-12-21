@@ -5,7 +5,7 @@ import Link from 'next/link';
 import WeeklyAchievementNotice from '@/components/WeeklyAchievementNotice';
 import { getWeeklyProgress as calculateWeeklyProgress } from '@/lib/weekly-progress';
 import { useStore } from '@/lib/store';
-import { getWeekKey, localDateStr, getWeekDateRange, koreanDateStr } from '@/lib/utils';
+import { getWeekKey, localDateStr, getWeekDateRange, koreanDateStr, getPrevWeek } from '@/lib/utils';
 import { BookOpen, ClipboardCheck, Calendar, CheckCircle, XCircle, Clock, TrendingUp, Award } from 'lucide-react';
 
 export default function StudentDashboard() {
@@ -45,7 +45,7 @@ export default function StudentDashboard() {
     const hw = state.dayHomeworks.find(h =>
       h.studentId === id &&
       h.week === week &&
-      h.day === (todayScheduled as any)
+      h.day === todayScheduled
     );
     const test = state.testRecords.find(t => t.studentId === id && t.date === todayStr);
 
@@ -74,7 +74,7 @@ export default function StudentDashboard() {
       const hw = state.dayHomeworks.find(h =>
         h.studentId === id &&
         h.week === week &&
-        h.day === (scheduledDay as any)
+        h.day === scheduledDay
       );
       const test = state.testRecords.find(t => t.studentId === id && t.date === dateStr);
 
@@ -105,6 +105,7 @@ export default function StudentDashboard() {
 
   const weeklyDollars = progress.earned;
   const maxDollars = progress.maximum;
+  const previousWeekProgress = calculateWeeklyProgress(state, student, getPrevWeek(week));
   const gradeColor = (pct: number) => pct >= 80 ? '#16a34a' : pct >= 60 ? '#d97706' : '#dc2626';
 
   return (
@@ -216,6 +217,15 @@ export default function StudentDashboard() {
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', marginBottom: 4 }}>보유 달러</div>
             <div style={{ fontSize: 48, fontWeight: 900, lineHeight: 1 }}>${student.dollars}</div>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', marginTop: 8 }}>이번 주 예상 지급액 ${weeklyDollars}</div>
+            {progress.remaining > 0 && progress.awarded > 0 && (
+              <div style={{ fontSize: 13, color: '#fde68a', marginTop: 4, fontWeight: 700 }}>추가 달러 ${progress.remaining} 지급 대기</div>
+            )}
+            {previousWeekProgress.remaining > 0 && previousWeekProgress.awarded > 0 && (
+              <div style={{ fontSize: 13, color: '#fde68a', marginTop: 4, fontWeight: 700 }}>
+                지난 주 추가 달러 ${previousWeekProgress.remaining}
+                {previousWeekProgress.payableAdditionalExamDollars > 0 ? ` · 추가 시험 $${previousWeekProgress.payableAdditionalExamDollars}` : ''}
+              </div>
+            )}
           </div>
           <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: 14, padding: '10px 12px', textAlign: 'center' }}>
             <Award size={26} color="white" style={{ display: 'block', margin: '0 auto' }} />

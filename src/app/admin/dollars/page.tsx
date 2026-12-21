@@ -4,7 +4,7 @@ import { useSelectedWeek } from '@/lib/use-selected-week';
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { getWeeklyProgress } from '@/lib/weekly-progress';
+import { getWeekConfirmedTestIds, getWeeklyProgress } from '@/lib/weekly-progress';
 import { useStore } from '@/lib/store';
 import { DollarSign, Award, CheckCircle, XCircle, Star, X, ShoppingCart, Plus, Trash2, Package } from 'lucide-react';
 import WeekSelector from '@/components/WeekSelector';
@@ -67,7 +67,7 @@ export default function DollarsPage() {
   };
 
   const progressFor = (studentId: string) => getWeeklyProgress(state, state.students.find(s => s.id === studentId)!, week);
-  const calcDollars = (studentId: string) => progressFor(studentId).earned;
+  const calcDollars = (studentId: string) => progressFor(studentId).remaining;
   const getAwardBreakdown = (studentId: string): AwardEntry[] => progressFor(studentId).breakdown.filter(c => c.earned > 0).map(c => ({ name: c.name, amount: c.earned }));
 
   const getMonthlyData = () => {
@@ -99,8 +99,10 @@ export default function DollarsPage() {
   const getAchievementCounts = (studentId: string) => progressFor(studentId);
   const conditionMet = (studentId: string, type: string) => progressFor(studentId).breakdown.some(c => c.type === type && c.met);
 
-  const isStudentAwarded = (studentId: string) => {
-    return (state.awardRecords || []).some(a => a.studentId === studentId && a.week === week);
+  const isStudentAwarded = (studentId: string) => progressFor(studentId).remaining === 0 && progressFor(studentId).awarded > 0;
+  const hasPartialAward = (studentId: string) => {
+    const progress = progressFor(studentId);
+    return progress.awarded > 0 && progress.remaining > 0;
   };
 
   const getWeeklyDollarBreakdown = (studentId: string) => {
@@ -223,10 +225,23 @@ export default function DollarsPage() {
   const selectedTotal = Array.from(selectedIds).reduce((sum, id) => sum + calcDollars(id), 0);
 
   const awardWeekly = (studentId: string) => {
-    const amount = calcDollars(studentId);
+    const progress = progressFor(studentId);
+    const amount = progress.remaining;
     if (amount === 0) return;
     const student = state.students.find(s => s.id === studentId);
-    dispatch({ type: 'AWARD_DOLLARS', payload: { studentId, amount, week } });
+    const additional = progress.awarded > 0;
+    dispatch({
+      type: 'AWARD_DOLLARS',
+      payload: {
+        studentId,
+        amount,
+        week,
+        includedTestIds: getWeekConfirmedTestIds(state, studentId, week),
+        reason: additional
+          ? (progress.payableAdditionalExamDollars > 0 ? '추가 달러 (시험 승인 반영)' : '추가 달러')
+          : '주간 달러 지급',
+      },
+    });
     setAwardSummary([{ name: student?.name || '', amount }]);
   };
 
@@ -234,17 +249,26 @@ export default function DollarsPage() {
     const results: AwardEntry[] = [];
     const skipped: string[] = [];
     selectedIds.forEach(id => {
-      if (isStudentAwarded(id)) {
+      const progress = progressFor(id);
+      if (progress.remaining === 0) {
         const student = state.students.find(s => s.id === id);
-        skipped.push(student?.name || '');
+        if (progress.awarded > 0) skipped.push(student?.name || '');
         return;
       }
-      const amount = calcDollars(id);
-      if (amount > 0) {
-        const student = state.students.find(s => s.id === id);
-        dispatch({ type: 'AWARD_DOLLARS', payload: { studentId: id, amount, week } });
-        results.push({ name: student?.name || '', amount });
-      }
+      const student = state.students.find(s => s.id === id);
+      dispatch({
+        type: 'AWARD_DOLLARS',
+        payload: {
+          studentId: id,
+          amount: progress.remaining,
+          week,
+          includedTestIds: getWeekConfirmedTestIds(state, id, week),
+          reason: progress.awarded > 0
+            ? (progress.payableAdditionalExamDollars > 0 ? '추가 달러 (시험 승인 반영)' : '추가 달러')
+            : '주간 달러 지급',
+        },
+      });
+      results.push({ name: student?.name || '', amount: progress.remaining });
     });
     if (results.length === 0) return alert(`선택한 학생 중 지급할 달러가 없습니다${skipped.length > 0 ? `\n(이미 지급됨: ${skipped.join(', ')})` : ''}`);
     if (skipped.length > 0) alert(`${skipped.join(', ')}은(는) 이미 지급되어 건너뜁니다`);
@@ -397,6 +421,27 @@ export default function DollarsPage() {
             )}
           </div>
 
+          {(() => {
+            const previousWeek = getPrevWeek(week);
+            const retroStudents = state.students
+              .map(student => ({ student, progress: getWeeklyProgress(state, student, previousWeek) }))
+              .filter(row => row.progress.remaining > 0 && row.progress.awarded > 0);
+            if (retroStudents.length === 0) return null;
+            const extraExam = retroStudents.reduce((sum, row) => sum + row.progress.payableAdditionalExamDollars, 0);
+            return (
+              <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 14, padding: '12px 16px', marginBottom: 16 }}>
+                <div style={{ fontWeight: 800, fontSize: 14, color: '#c2410c' }}>지난 주 추가 달러가 남아 있습니다</div>
+                <div style={{ fontSize: 13, color: '#9a3412', marginTop: 4 }}>
+                  {retroStudents.map(row => row.student.name).join(', ')} · 미지급 ${retroStudents.reduce((sum, row) => sum + row.progress.remaining, 0)}
+                  {extraExam > 0 ? ` (추가 시험 달러 $${extraExam})` : ''}
+                </div>
+                <button onClick={() => setWeek(previousWeek)} style={{ marginTop: 8, padding: '6px 12px', borderRadius: 8, border: 'none', background: '#ea580c', color: 'white', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+                  지난 주 지급 화면으로 이동
+                </button>
+              </div>
+            );
+          })()}
+
           {awardSummary && (
             <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 14, padding: '14px 18px', marginBottom: 16 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
@@ -469,7 +514,6 @@ export default function DollarsPage() {
                 </thead>
                 <tbody>
                   {state.students.map((student, idx) => {
-                    const amount = calcDollars(student.id);
                     const { attendanceCount, homeworkCount, testCount, total } = getAchievementCounts(student.id);
                     const bonusEarned = bonusConditions.reduce((s, c) => s + (conditionMet(student.id, c.type) ? c.amount : 0), 0);
                     const bonusMet = bonusConditions.filter(c => conditionMet(student.id, c.type)).length;
@@ -491,6 +535,9 @@ export default function DollarsPage() {
                           <span style={{ fontWeight: 700, color: testCount > 0 ? '#0369a1' : '#94a3b8' }}>
                             {testCount}/{total}
                           </span>
+                          {progressFor(student.id).payableAdditionalExamDollars > 0 && (
+                            <div style={{ fontSize: 10, fontWeight: 700, color: '#c2410c', marginTop: 2 }}>추가 시험 +${progressFor(student.id).payableAdditionalExamDollars}</div>
+                          )}
                         </td>
                         {bonusConditions.length > 0 && (
                           <td style={{ padding: '12px 14px', textAlign: 'center' }}>
@@ -532,11 +579,13 @@ export default function DollarsPage() {
                         <td style={{ padding: '12px 14px', textAlign: 'right', background: '#f0f9ff', fontWeight: 800 }}>
                           {(() => {
                             const pendingAmount = calcDollars(student.id);
+                            const extraExam = progressFor(student.id).payableAdditionalExamDollars;
                             return (
                               <span
                                 onClick={() => setAwardDetailModal({ studentId: student.id, studentName: student.name })}
                                 style={{ color: pendingAmount > 0 ? '#0ea5e9' : '#94a3b8', fontSize: 15, cursor: 'pointer', textDecoration: 'underline' }}>
                                 ${pendingAmount}
+                                {extraExam > 0 && <div style={{ fontSize: 10, fontWeight: 700, color: '#c2410c' }}>추가 시험 ${extraExam}</div>}
                               </span>
                             );
                           })()}
@@ -632,13 +681,18 @@ export default function DollarsPage() {
                     )}
 
                     <div style={{ background: amount > 0 ? '#f3e8ff' : '#f8fafc', borderRadius: 10, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, border: `1px solid ${amount > 0 ? '#ddd6fe' : '#e2e8f0'}` }}>
-                      <span style={{ fontSize: 13, color: '#64748b', fontWeight: 600 }}>이번 주 지급 예정</span>
+                      <span style={{ fontSize: 13, color: '#64748b', fontWeight: 600 }}>{hasPartialAward(student.id) ? '추가 지급 예정' : '이번 주 지급 예정'}</span>
                       <span style={{ fontSize: 20, fontWeight: 900, color: amount > 0 ? '#7c3aed' : '#94a3b8' }}>+${amount}</span>
                     </div>
+                    {progressFor(student.id).payableAdditionalExamDollars > 0 && (
+                      <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 10, padding: '8px 12px', marginBottom: 10, fontSize: 12, fontWeight: 700, color: '#c2410c' }}>
+                        뒤늦게 승인된 시험 {progressFor(student.id).unreflectedTestCount}건 · 추가 시험 달러 +${progressFor(student.id).payableAdditionalExamDollars}
+                      </div>
+                    )}
 
-                    <button onClick={e => { e.stopPropagation(); awardWeekly(student.id); }} disabled={amount === 0 || isStudentAwarded(student.id)}
-                      style={{ width: '100%', padding: '10px', borderRadius: 8, border: 'none', background: isStudentAwarded(student.id) ? '#d1d5db' : (amount > 0 ? 'linear-gradient(135deg, #7c3aed, #6d28d9)' : '#e2e8f0'), color: (amount > 0 && !isStudentAwarded(student.id)) ? 'white' : '#94a3b8', cursor: (amount > 0 && !isStudentAwarded(student.id)) ? 'pointer' : 'not-allowed', fontWeight: 700, fontSize: 14 }}>
-                      {isStudentAwarded(student.id) ? '✅ 이미 지급됨' : `주간 달러 지급 (+$${amount})`}
+                    <button onClick={e => { e.stopPropagation(); awardWeekly(student.id); }} disabled={amount === 0}
+                      style={{ width: '100%', padding: '10px', borderRadius: 8, border: 'none', background: amount === 0 && isStudentAwarded(student.id) ? '#d1d5db' : (amount > 0 ? 'linear-gradient(135deg, #7c3aed, #6d28d9)' : '#e2e8f0'), color: amount > 0 ? 'white' : '#94a3b8', cursor: amount > 0 ? 'pointer' : 'not-allowed', fontWeight: 700, fontSize: 14 }}>
+                      {amount === 0 && isStudentAwarded(student.id) ? '✅ 이미 지급됨' : hasPartialAward(student.id) ? `추가 달러 지급 (+$${amount})` : `주간 달러 지급 (+$${amount})`}
                     </button>
 
                     <div style={{ marginTop: 10 }}>
@@ -1015,7 +1069,8 @@ export default function DollarsPage() {
             <div style={{ background: '#f8fafc', borderRadius: 12, padding: 14, marginBottom: 16 }}>
               {(() => {
                 const breakdown = getAwardBreakdown(awardDetailModal.studentId);
-                const total = breakdown.reduce((s, a) => s + a.amount, 0);
+                const progress = progressFor(awardDetailModal.studentId);
+                const total = progress.remaining;
 
                 return (
                   <div>
@@ -1030,9 +1085,21 @@ export default function DollarsPage() {
                           </div>
                         ))
                       )}
+                      {progress.awarded > 0 && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'white', borderRadius: 8, border: '1px solid #e2e8f0' }}>
+                          <span style={{ fontSize: 13, fontWeight: 600, color: '#374151' }}>이미 지급된 금액</span>
+                          <span style={{ fontSize: 14, fontWeight: 800, color: '#64748b' }}>-${progress.awarded}</span>
+                        </div>
+                      )}
+                      {progress.payableAdditionalExamDollars > 0 && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: '#fff7ed', borderRadius: 8, border: '1px solid #fed7aa' }}>
+                          <span style={{ fontSize: 13, fontWeight: 600, color: '#c2410c' }}>추가 시험 달러 · 뒤늦은 승인 {progress.unreflectedTestCount}건</span>
+                          <span style={{ fontSize: 14, fontWeight: 800, color: '#c2410c' }}>+${progress.payableAdditionalExamDollars}</span>
+                        </div>
+                      )}
                     </div>
                     <div style={{ padding: '12px 14px', borderRadius: 10, background: '#f0fdf4', border: '1.5px solid #bbf7d0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: 13, fontWeight: 700, color: '#15803d' }}>예상 지급액</span>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: '#15803d' }}>{progress.awarded > 0 ? '추가 지급액' : '예상 지급액'}</span>
                       <span style={{ fontSize: 18, fontWeight: 900, color: '#15803d' }}>+${total}</span>
                     </div>
                   </div>

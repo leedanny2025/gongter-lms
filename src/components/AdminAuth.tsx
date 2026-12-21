@@ -1,22 +1,24 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { ShieldCheck, KeyRound, Eye, EyeOff } from 'lucide-react';
 
 const ADMIN_PIN = '8552';
 const SESSION_KEY = 'admin_auth_v2';
 
-export function useAdminAuth() {
-  const [authed, setAuthed] = useState(false);
-  const [checked, setChecked] = useState(false);
+function subscribeAdminAuth(onStoreChange: () => void) {
+  window.addEventListener('storage', onStoreChange);
+  return () => window.removeEventListener('storage', onStoreChange);
+}
 
-  useEffect(() => {
-    // 초기화: sessionStorage에서 인증 상태 읽기
-    const stored = sessionStorage.getItem(SESSION_KEY);
-    const isAuthed = stored === 'authenticated_8552';
-    setAuthed(isAuthed);
-    setChecked(true);
-  }, []);
+function getAdminAuthSnapshot() {
+  return sessionStorage.getItem(SESSION_KEY) === 'authenticated_8552';
+}
+
+export function useAdminAuth() {
+  const authed = useSyncExternalStore(subscribeAdminAuth, getAdminAuthSnapshot, () => false);
+  const checked = useSyncExternalStore(() => () => {}, () => true, () => false);
+  const [, setAuthVersion] = useState(0);
 
   const login = (pin: string): boolean => {
     // PIN 길이 확인
@@ -31,13 +33,13 @@ export function useAdminAuth() {
 
     // 로그인 성공
     sessionStorage.setItem(SESSION_KEY, 'authenticated_8552');
-    setAuthed(true);
+    setAuthVersion(v => v + 1);
     return true;
   };
 
   const logout = () => {
     sessionStorage.removeItem(SESSION_KEY);
-    setAuthed(false);
+    setAuthVersion(v => v + 1);
   };
 
   return { authed, checked, login, logout };

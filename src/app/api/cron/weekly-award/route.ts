@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getWeekKey } from '@/lib/utils';
+import { getPrevWeek, getWeekKey } from '@/lib/utils';
+import { getWeekConfirmedTestIds, getWeeklyProgress } from '@/lib/weekly-progress';
+import { initialData } from '@/lib/mockData';
+import type { AppData, AttitudeDollarSettings, AttendanceRecord, AwardRecord, DayHomework, DollarCondition, MakeupRequest, PurchaseRecord, ShopItem, Student, StudentReport, TestRecord, AttitudeRecord } from '@/lib/types';
 
 const FB_URL = 'https://gongteo--lms-default-rtdb.firebaseio.com';
 
@@ -14,6 +17,32 @@ async function fbWrite(path: string, data: unknown) {
     headers: { 'Content-Type': 'application/json' },
     body: data === null ? undefined : JSON.stringify(data),
   });
+}
+
+function toArr<T>(val: unknown): T[] {
+  if (!val) return [];
+  if (Array.isArray(val)) return val.filter(Boolean) as T[];
+  return Object.values(val as object).filter(Boolean) as T[];
+}
+
+function toAppData(data: Record<string, unknown>, currentWeek: string): AppData {
+  const conditions = toArr<DollarCondition>(data.conditions);
+  return {
+    students: toArr<Student>(data.students),
+    dollarConditions: conditions.length ? conditions : initialData.dollarConditions,
+    dayHomeworks: toArr<DayHomework>(data.homework),
+    testRecords: toArr<TestRecord>(data.tests),
+    attendanceRecords: toArr<AttendanceRecord>(data.attendance),
+    attitudeRecords: toArr<AttitudeRecord>(data.attitude),
+    makeupRequests: toArr<MakeupRequest>(data.makeup),
+    attitudeDollarSettings: ((data.settings as Record<string, unknown> | undefined)?.attitudeDollar as AttitudeDollarSettings) ?? initialData.attitudeDollarSettings,
+    weeklyReports: [],
+    reports: toArr<StudentReport>(data.reports),
+    currentWeek,
+    shopItems: toArr<ShopItem>(data.shopItems),
+    purchases: toArr<PurchaseRecord>(data.purchases),
+    awardRecords: toArr<AwardRecord>(data.awardRecords),
+  };
 }
 
 export async function GET(req: NextRequest) {
@@ -33,69 +62,64 @@ export async function GET(req: NextRequest) {
     }
 
     const currentWeek = getWeekKey();
-    const students = (data as Record<string, unknown>).students as Record<string, unknown> | undefined;
-    const dollarConditions = (data as Record<string, unknown>).dollarConditions as Record<string, unknown>[] | undefined;
-    const awardRecords = ((data as Record<string, unknown>).awardRecords as Record<string, unknown>[] | undefined) || [];
-
-    if (!students || !dollarConditions || dollarConditions.length === 0) {
+    const previousWeek = getPrevWeek(currentWeek);
+    const state = toAppData(data as Record<string, unknown>, currentWeek);
+    if (state.students.length === 0 || state.dollarConditions.length === 0) {
       return NextResponse.json({ ok: true, message: 'no conditions or students' });
     }
 
-    // 계산 함수들
-    const enabledConditions = (dollarConditions as Record<string, unknown>[]).filter((c: Record<string, unknown>) => c.enabled);
+    const awardedStudents: { studentId: string; week: string; amount: number }[] = [];
+    const newAwardRecords = [...state.awardRecords];
+    const weeksToSettle = [previousWeek, currentWeek];
 
-    // 각 학생에게 달러 지급 및 지급 기록 생성
-    const awardedStudents: string[] = [];
-    const newAwardRecords = [...awardRecords];
+    for (const week of weeksToSettle) {
+      for (const student of state.students) {
+        const progress = getWeeklyProgress({ ...state, awardRecords: newAwardRecords }, student, week);
+        if (progress.remaining <= 0) continue;
 
-    await Promise.all(
-      Object.entries(students).map(async ([studentId, student]) => {
-        const s = student as Record<string, unknown>;
-
-        // 이미 이번 주에 지급되었는지 확인
-        const alreadyAwarded = (awardRecords as Record<string, unknown>[]).some(
-          (a: Record<string, unknown>) => a.studentId === studentId && a.week === currentWeek
-        );
-
-        if (alreadyAwarded) return;
-
-        // 지급 예정액 사용 (weeklyPendingDollars)
-        const pendingDollars = Number(s.weeklyPendingDollars) || 0;
-        if (pendingDollars <= 0) return;
-
-        // 학생 달러 업데이트 및 주별 지급액 기록, 지급 예정액 리셋
-        const currentDollars = Number(s.dollars) || 0;
-        const updatedWeeklyAwarded = { ...(s.weeklyDollarsAwarded as Record<string, number> || {}), [currentWeek]: pendingDollars };
-
-        await fbWrite(`lms/students/${studentId}`, {
-          ...s,
-          dollars: currentDollars + pendingDollars,
-          weeklyDollarsAwarded: updatedWeeklyAwarded,
-          weeklyPendingDollars: 0, // 지급 후 리셋
-        });
-
-        // 지급 기록 추가
-        newAwardRecords.push({
-          id: Date.now().toString() + Math.random(),
-          studentId,
-          studentName: s.name || '',
-          amount: pendingDollars,
-          week: currentWeek,
+        const additional = progress.awarded > 0;
+        const amount = progress.remaining;
+        const awardRecord: AwardRecord = {
+          id: `${Date.now()}-${student.id}-${week}-${Math.random().toString(36).slice(2, 8)}`,
+          studentId: student.id,
+          studentName: student.name,
+          amount,
+          week,
           awardedAt: new Date().toISOString(),
-        });
+          reason: additional
+            ? (progress.payableAdditionalExamDollars > 0 ? '추가 달러 (시험 승인 반영)' : '추가 달러')
+            : '주간 달러 지급',
+          includedTestIds: getWeekConfirmedTestIds({ ...state, awardRecords: newAwardRecords }, student.id, week),
+        };
 
-        awardedStudents.push(studentId);
-      })
-    );
+        const currentDollars = Number(student.dollars) || 0;
+        const updatedWeeklyAwarded = {
+          ...(student.weeklyDollarsAwarded || {}),
+          [week]: (student.weeklyDollarsAwarded?.[week] || 0) + amount,
+        };
+        const updatedStudent = {
+          ...student,
+          dollars: currentDollars + amount,
+          weeklyDollarsAwarded: updatedWeeklyAwarded,
+          weeklyPendingDollars: 0,
+        };
 
-    // 지급 기록 저장
-    if (newAwardRecords.length > awardRecords.length) {
+        await fbWrite(`lms/students/${student.id}`, updatedStudent);
+        student.dollars = updatedStudent.dollars;
+        student.weeklyDollarsAwarded = updatedWeeklyAwarded;
+        newAwardRecords.push(awardRecord);
+        awardedStudents.push({ studentId: student.id, week, amount });
+      }
+    }
+
+    if (newAwardRecords.length > state.awardRecords.length) {
       await fbWrite('lms/awardRecords', newAwardRecords);
     }
 
     return NextResponse.json({
       ok: true,
       week: currentWeek,
+      previousWeek,
       awardedCount: awardedStudents.length,
       awardedStudents,
     });

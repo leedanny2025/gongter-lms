@@ -194,7 +194,7 @@ export default function StudentAttendancePage() {
                     ].map(s => (
                       <button
                         key={s.value}
-                        onClick={() => setStatus(s.value as any)}
+                        onClick={() => setStatus(s.value as 'present' | 'late' | 'absent')}
                         style={{
                           flex: 1, padding: '8px', borderRadius: 8, border: `1.5px solid ${status === s.value ? s.color : '#e2e8f0'}`,
                           background: status === s.value ? `${s.color}15` : 'white',

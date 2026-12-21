@@ -158,6 +158,8 @@ export interface AwardRecord {
   amount: number;
   week: string;
   awardedAt: string;
+  reason?: string;
+  includedTestIds?: string[];
 }
 
 export interface AppData {

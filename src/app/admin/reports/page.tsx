@@ -425,6 +425,12 @@ function WeeklyReport({ studentId, week, sections, printRef }: {
 }) {
   const { state, dispatch } = useStore();
   const student = state.students.find(s => s.id === studentId);
+  const reportId = `report-${studentId}-weekly-${week}`;
+  const existing = (state.reports || []).find(r => r.id === reportId);
+  const [notes, setNotes] = useState(existing?.teacherNotes ?? '');
+  const [requests, setRequests] = useState(existing?.teacherRequests ?? '');
+  const [saved, setSaved] = useState(false);
+
   if (!student) return null;
 
   const { label: weekLabel, start, end } = getWeekDateRange(week);
@@ -453,12 +459,6 @@ function WeeklyReport({ studentId, week, sections, printRef }: {
   const hwDone = hwRecs.filter(h => h.status === 'confirmed' || h.status === 'approved').length;
   const confirmedTests = testRecs.filter(t => t.score !== null && t.maxScore > 0);
   const avgPct = confirmedTests.length > 0 ? Math.round(confirmedTests.reduce((s, t) => s + (t.score! / t.maxScore) * 100, 0) / confirmedTests.length) : null;
-
-  const reportId = `report-${studentId}-weekly-${week}`;
-  const existing = (state.reports || []).find(r => r.id === reportId);
-  const [notes, setNotes] = useState(existing?.teacherNotes ?? '');
-  const [requests, setRequests] = useState(existing?.teacherRequests ?? '');
-  const [saved, setSaved] = useState(false);
 
   const handleSave = () => {
     dispatch({ type: 'SAVE_REPORT', payload: { id: reportId, studentId, studentName: student.name, type: 'weekly', period: week, teacherNotes: notes, teacherRequests: requests, createdAt: existing?.createdAt ?? new Date().toISOString(), updatedAt: new Date().toISOString() } as StudentReport });
@@ -651,9 +651,15 @@ function MonthlyReport({ studentId, monthKey, sections, printRef }: {
 }) {
   const { state, dispatch } = useStore();
   const student = state.students.find(s => s.id === studentId);
+  const weeks = useMemo(() => getWeeksInMonth(monthKey), [monthKey]);
+  const reportId = `report-${studentId}-monthly-${monthKey}`;
+  const existing = (state.reports || []).find(r => r.id === reportId);
+  const [notes, setNotes] = useState(existing?.teacherNotes ?? '');
+  const [requests, setRequests] = useState(existing?.teacherRequests ?? '');
+  const [saved, setSaved] = useState(false);
+
   if (!student) return null;
 
-  const weeks = useMemo(() => getWeeksInMonth(monthKey), [monthKey]);
   const scheduledDays = (student.scheduleDays && student.scheduleDays.length > 0)
     ? student.scheduleDays
     : Array.from(new Set(state.students.flatMap(s => s.scheduleDays || [])));
@@ -697,12 +703,6 @@ function MonthlyReport({ studentId, monthKey, sections, printRef }: {
   const attitudeNet = totalPos + totalNeg;
   const attRate = totalScheduled > 0 ? Math.round((totalPresent / totalScheduled) * 100) : 0;
   const hwRate = totalHwAll > 0 ? Math.round((totalHwDone / totalHwAll) * 100) : 0;
-
-  const reportId = `report-${studentId}-monthly-${monthKey}`;
-  const existing = (state.reports || []).find(r => r.id === reportId);
-  const [notes, setNotes] = useState(existing?.teacherNotes ?? '');
-  const [requests, setRequests] = useState(existing?.teacherRequests ?? '');
-  const [saved, setSaved] = useState(false);
 
   const handleSave = () => {
     dispatch({ type: 'SAVE_REPORT', payload: { id: reportId, studentId, studentName: student.name, type: 'monthly', period: monthKey, teacherNotes: notes, teacherRequests: requests, createdAt: existing?.createdAt ?? new Date().toISOString(), updatedAt: new Date().toISOString() } as StudentReport });

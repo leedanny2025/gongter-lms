@@ -366,7 +366,7 @@ export default function StudentHomeworkPage() {
     if (rangeItems.length === 0) { alert('항목을 하나 이상 추가해주세요'); return; }
     const get = (cat: CatKey) => rangeItems.filter(i => i.cat === cat).map(i => i.text).join('\n');
     const record: DayHomework = {
-      id: existing?.id || `h${Date.now()}`,
+      id: existing?.id || `h-${id}-${week}-${activeDay}`,
       studentId: id, studentName: student?.name || '', week, day: activeDay,
       computer: get('computer'), textbook: get('textbook'),
       vocabulary: get('vocabulary'), other: get('other'),

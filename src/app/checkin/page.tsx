@@ -36,24 +36,22 @@ function CheckInContent() {
 
   useEffect(() => {
     if (!idParam) return;
-    if (state.students.length === 0) { refresh(); return; }
-    const student = state.students.find(s => s.id === idParam);
-    if (student && step === 'enter') {
-      setSelectedStudent(student);
-      setStep('confirm');
-    }
-  }, [idParam, state.students]);
+    if (state.students.length === 0) { refresh(); }
+  }, [idParam, state.students, refresh]);
+  const paramStudent = idParam ? state.students.find(s => s.id === idParam) ?? null : null;
+  const activeStudent = selectedStudent ?? paramStudent;
+  const activeStep = step === 'enter' && paramStudent ? 'confirm' : step;
 
   const todayStr = localDateStr(now);
   const timeStr = localTimeStr(now);
   const currentDayKey = ['sun','mon','tue','wed','thu','fri','sat'][now.getDay()];
-  const schedTime = selectedStudent
-    ? (selectedStudent.scheduleTimes?.[currentDayKey] || selectedStudent.scheduleTime || '')
+  const schedTime = activeStudent
+    ? (activeStudent.scheduleTimes?.[currentDayKey] || activeStudent.scheduleTime || '')
     : '';
   const isLate = schedTime ? timeStr > schedTime : false;
 
-  const alreadyChecked = selectedStudent
-    ? state.attendanceRecords.find(a => a.studentId === selectedStudent.id && a.date === todayStr)
+  const alreadyChecked = activeStudent
+    ? state.attendanceRecords.find(a => a.studentId === activeStudent.id && a.date === todayStr)
     : null;
 
   const submitName = () => {
@@ -73,7 +71,7 @@ function CheckInContent() {
   };
 
   const confirmCheckIn = () => {
-    if (!selectedStudent) return;
+    if (!activeStudent) return;
     const actual = new Date();
     const actualDate = localDateStr(actual);
     const actualTime = localTimeStr(actual);
@@ -81,15 +79,15 @@ function CheckInContent() {
     if (checkType === 'checkin') {
       if (alreadyChecked) return;
       const actualDayKey = ['sun','mon','tue','wed','thu','fri','sat'][actual.getDay()];
-      const actualSchedTime = selectedStudent.scheduleTimes?.[actualDayKey] || selectedStudent.scheduleTime || '';
+      const actualSchedTime = activeStudent.scheduleTimes?.[actualDayKey] || activeStudent.scheduleTime || '';
       const actualLate = actualSchedTime ? actualTime > actualSchedTime : false;
       dispatch({
         type: 'ADD_ATTENDANCE',
         payload: {
           id: `a${Date.now()}`,
-          studentId: selectedStudent.id,
-          studentName: selectedStudent.name,
-          classGroup: selectedStudent.classGroup,
+          studentId: activeStudent.id,
+          studentName: activeStudent.name,
+          classGroup: activeStudent.classGroup,
           date: actualDate,
           checkInTime: actualTime,
           status: actualLate ? 'late' : 'present',
@@ -112,9 +110,9 @@ function CheckInContent() {
           type: 'ADD_ATTENDANCE',
           payload: {
             id: `a${Date.now()}`,
-            studentId: selectedStudent.id,
-            studentName: selectedStudent.name,
-            classGroup: selectedStudent.classGroup,
+            studentId: activeStudent.id,
+            studentName: activeStudent.name,
+            classGroup: activeStudent.classGroup,
             date: actualDate,
             checkInTime: '',
             checkOutTime: actualTime,
@@ -156,7 +154,7 @@ function CheckInContent() {
       <div style={{ background: 'white', borderRadius: 24, width: '100%', maxWidth: 400, overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.15)' }}>
 
         {/* STEP: 이름 기입 */}
-        {step === 'enter' && (
+        {activeStep === 'enter' && (
           <div style={{ padding: '32px 24px' }}>
             <div style={{ textAlign: 'center', marginBottom: 24 }}>
               <div style={{ width: 56, height: 56, borderRadius: '50%', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
@@ -206,7 +204,7 @@ function CheckInContent() {
         )}
 
         {/* STEP: 동명이인 선택 */}
-        {step === 'pick' && (
+        {activeStep === 'pick' && (
           <div style={{ padding: '24px 20px' }}>
             <h3 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 800 }}>본인을 선택하세요</h3>
             <p style={{ margin: '0 0 16px', fontSize: 13, color: '#94a3b8' }}>같은 이름이 여러 명 있습니다</p>
@@ -231,13 +229,13 @@ function CheckInContent() {
         )}
 
         {/* STEP: 확인 */}
-        {step === 'confirm' && selectedStudent && (
+        {activeStep === 'confirm' && activeStudent && (
           <div style={{ padding: '28px 20px', textAlign: 'center' }}>
             <div style={{ width: 72, height: 72, borderRadius: '50%', background: '#dbeafe', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 900, color: '#1e40af', margin: '0 auto 16px' }}>
-              {selectedStudent.name[0]}
+              {activeStudent.name[0]}
             </div>
-            <div style={{ fontSize: 24, fontWeight: 800, marginBottom: 4 }}>{selectedStudent.name}</div>
-            <div style={{ fontSize: 14, color: '#64748b', marginBottom: 24 }}>{selectedStudent.grade} · {selectedStudent.classGroup}</div>
+            <div style={{ fontSize: 24, fontWeight: 800, marginBottom: 4 }}>{activeStudent.name}</div>
+            <div style={{ fontSize: 14, color: '#64748b', marginBottom: 24 }}>{activeStudent.grade} · {activeStudent.classGroup}</div>
 
             {!alreadyChecked && (
               <div style={{ marginBottom: 20 }}>
@@ -313,7 +311,7 @@ function CheckInContent() {
         )}
 
         {/* STEP: 완료 */}
-        {step === 'done' && selectedStudent && (
+        {activeStep === 'done' && activeStudent && (
           <div style={{ padding: '36px 20px', textAlign: 'center' }}>
             <div style={{
               width: 80, height: 80, borderRadius: '50%',
@@ -332,7 +330,7 @@ function CheckInContent() {
                 ? (isLate ? '지각 처리 완료' : '입실 완료! ✓')
                 : '퇴실 완료! ✓'}
             </div>
-            <div style={{ fontSize: 16, color: '#374151', marginBottom: 4 }}>{selectedStudent.name}</div>
+            <div style={{ fontSize: 16, color: '#374151', marginBottom: 4 }}>{activeStudent.name}</div>
             <div style={{
               fontSize: 20, fontWeight: 800,
               color: checkType === 'checkin' ? (isLate ? '#d97706' : '#16a34a') : '#0369a1',
