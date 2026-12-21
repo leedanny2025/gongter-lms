@@ -52,6 +52,13 @@ export const initialData: AppData = {
   ],
   testRecords: [
     {
+      id: 'mock-pronunciation-progress-001', studentId: 'student-001', studentName: '김철수',
+      subject: 'GK003 TIME 03 진도', score: null, maxScore: 100, submittedByStudent: false,
+      status: 'confirmed', confirmedAt: new Date().toISOString(), week: getWeekKey(),
+      date: new Date().toISOString().split('T')[0], kind: 'course-progress',
+      courseId: 'GK003', time: 3, volume: 1,
+    },
+    {
       id: 'test-001',
       studentId: 'student-001',
       studentName: '김철수',

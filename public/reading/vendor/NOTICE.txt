@@ -1,0 +1,5 @@
+Vosk-browser 0.0.8 (https://github.com/ccoreilly/vosk-browser), Apache License 2.0.
+Vosk and Kaldi speech recognition engines. English acoustic/language model:
+vosk-model-small-en-us-0.15, Alpha Cephei, Apache License 2.0.
+Source: https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+The original model files are repacked, unchanged, as a gzip-compressed tar archive.

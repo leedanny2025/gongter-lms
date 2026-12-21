@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>영어 읽기 연습 · 공터 영어</title>
+  <link rel="stylesheet" href="./reading.css">
+  <script type="module" src="./reading.js"></script>
+</head>
+<body>
+  <main>
+    <a id="back" href="/student" hidden>← 숙제 제출</a>
+    <header><p>GK003 · TIME 03 · 연습용 예문</p><h1>영어 읽기 연습</h1></header>
+    <section class="passage" aria-label="읽을 지문">
+      <h2 lang="en">A sunny day</h2>
+      <p id="passage" lang="en">It is sunny today. I can see a red bird in the tree.</p>
+    </section>
+    <section aria-labelledby="speak">
+      <h2 id="speak">소리 내어 읽어 보세요</h2>
+      <p>녹음을 마치면 내 목소리를 듣고, 읽은 문장을 글자로 확인할 수 있어요.</p>
+      <div class="actions">
+        <button id="record" class="primary">녹음 시작</button>
+        <button id="stop" hidden>녹음 마치기</button>
+        <span id="timer">최대 2분</span>
+      </div>
+      <label class="file">녹음 파일 선택<input id="file" type="file" accept="audio/*,.m4a,.wav,.mp3,.webm"></label>
+      <div id="review" hidden>
+        <audio id="player" aria-label="내 녹음 듣기" controls></audio>
+        <button id="recognize" class="primary">영어로 인식하기</button>
+        <p class="hint">처음 인식할 때 약 47MB를 내려받아요. 음성은 이 기기에서만 처리해요.</p>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="result" hidden aria-labelledby="result-title">
+      <h2 id="result-title">이렇게 들렸어요</h2>
+      <p id="transcript" lang="en"></p>
+      <p id="comparison"></p>
+    </section>
+  </main>
+</body>
+</html>

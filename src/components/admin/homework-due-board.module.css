@@ -1,0 +1,17 @@
+.board{background:#fff;border:1px solid #dbe4ef;border-radius:18px;padding:20px;margin:0 0 20px;box-shadow:0 3px 12px #0f172a0a;color:#1e293b}
+.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.eyebrow{font-size:10px;font-weight:900;letter-spacing:.1em;color:#4f46e5}
+.heading h2{font-size:19px;margin:5px 0}
+.heading p{color:#64748b;font-size:13px;margin:0 0 15px;line-height:1.5}
+.datePicker{display:flex;align-items:flex-end;gap:7px;flex:none}
+.datePicker label{display:grid;gap:5px;font-size:12px;font-weight:800;color:#334155}
+.datePicker input{min-height:42px;border:1px solid #94a3b8;border-radius:9px;padding:7px 10px;font:inherit;background:#fff;color:#0f172a}
+.datePicker button,.actions button{min-height:42px;border:1px solid #cbd5e1;border-radius:9px;padding:8px 12px;background:#fff;color:#334155;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.summary{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}.summary span{background:#f1f5f9;border-radius:9px;padding:8px 11px;font-size:12px}.summary strong{color:#312e81}
+.empty{padding:15px;background:#f8fafc;border-radius:10px;color:#64748b;font-size:13px;margin:0}
+.list{display:grid;gap:9px;max-height:520px;overflow:auto}
+.row{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;display:grid;gap:9px}
+.rowMain{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.name{border:0;background:none;padding:0;color:#1e293b;text-decoration:underline;font:inherit;font-size:15px;font-weight:900;cursor:pointer}.status,.stage{border-radius:99px;padding:4px 8px;font-size:11px;font-weight:800}.status{background:#fef3c7;color:#92400e}.status[data-submitted=true]{background:#dcfce7;color:#166534}.stage{background:#eef2ff;color:#3730a3}
+.dates{display:flex;gap:12px;flex-wrap:wrap;color:#64748b;font-size:12px}.dates b{color:#334155;margin-left:4px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.actions button{min-height:36px}.actions .primary{background:#4338ca;border-color:#4338ca;color:white}
+@media(max-width:650px){.board{padding:16px}.heading{display:block}.datePicker{margin-bottom:14px}.datePicker label{flex:1}.datePicker input{width:100%}.dates{display:grid;gap:4px}}
