@@ -556,7 +556,7 @@ export default function TestsPage() {
           >
             <CheckCircle size={16} /> 선택 승낙 ({selectedPlan.approvable.length})
           </button>
-          <button className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: 6 }} onClick={() => setShowAdd(true)}>
+          <button type="button" className={styles.addScoreButton} onClick={() => setShowAdd(true)}>
             <Plus size={16} /> 점수 입력
           </button>
         </div>
