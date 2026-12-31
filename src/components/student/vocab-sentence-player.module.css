@@ -1,0 +1,33 @@
+.close { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -6px; color: #77838f; }
+.scene { margin: 0 0 14px; font-size: 17px; line-height: 1.6; color: #5f6b76; }
+.line { margin: 0 0 20px; font-size: 21px; line-height: 1.5; }
+.blank { color: #0b6fa4; }
+.listen { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border: 2px solid #e5e5e5; border-radius: 13px; background: #fff; color: #0b6fa4; vertical-align: middle; cursor: pointer; }
+.answer { font-size: 18px !important; }
+.word { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 10px 0 14px; }
+.word > span { font-size: 44px; }
+.word h1 { margin: 0; font-size: 36px; font-weight: 800; }
+.word p { flex-basis: 100%; margin: 0; color: #3f8f04; font-size: 18px; font-weight: 800; }
+.dialog { display: grid; gap: 12px; margin: 0 0 26px; }
+.dialog > div { max-width: 88%; box-sizing: border-box; border-radius: 18px; padding: 12px 16px; }
+.dialog small { color: #5f6b76; font-weight: 800; }
+.dialog p { margin: 4px 0; font-size: 18px; }
+.dialog span { color: #5f6b76; font-size: 14px; }
+.left { justify-self: start; background: #f0f3f7; }
+.right { justify-self: end; background: #ddf4ff; }
+.subtitle { margin: 0 0 12px; font-size: 18px; font-weight: 800; }
+.phrases { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 12px; }
+.phrases li { display: flex; align-items: center; gap: 12px; }
+.phrases li > div { flex: 1; min-width: 0; }
+.phrases li p { margin: 3px 0 0; font-size: 15px; line-height: 1.5; }
+.phrases span, .phrases small { color: #5f6b76; }
+.hint { margin: 0 0 12px; border-radius: 12px; background: #fff7dc; padding: 11px 14px; color: #7a4d00; font-weight: 700; }
+.letters { font-family: ui-monospace, Menlo, monospace; letter-spacing: .12em; white-space: nowrap; }
+.tips, .done { border-radius: 15px; padding: 14px 16px; margin: 14px 0; line-height: 1.6; }
+.tips { background: #fff0e3; color: #8a4209; }
+.done { background: #eefadf; color: #2f6d02; }
+.tips p, .done p { margin: 6px 0 0; }
+.done ul { margin: 10px 0 0; color: #3c3c3c; }
+.textButton { display: block; box-sizing: border-box; width: 100%; margin-top: 8px; padding: 10px; border: 0; background: none; color: #0b6fa4; font-weight: 800 !important; cursor: pointer; }
+/* 문장이 다 찼을 때 남은 카드는 놓은 카드와 달리 글자가 보여야 한다. */
+.unused.unused:disabled { background: #fff; color: #6b7680; }

@@ -1,0 +1,268 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --muted: #f1f5f9;
+  --muted-fg: #64748b;
+  --primary: #6366f1;
+  --primary-dark: #4f46e5;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --sidebar: #1e293b;
+  --text: #0f172a;
+  --text-sub: #374151;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html { -webkit-text-size-adjust: 100%; touch-action: auto; }
+
+/* Make buttons and links respond faster to touch */
+button, a, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: rgba(99, 102, 241, 0.16); }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  margin: 0; padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -webkit-overflow-scrolling: touch;
+}
+
+html, body {
+  position: relative;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ── Card ── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+
+/* ── Buttons ── */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 10px; cursor: pointer; font-weight: 600; transition: opacity 0.15s, transform 0.1s; touch-action: manipulation; }
+.btn:active { transform: scale(0.97); opacity: 0.9; }
+.btn-primary { background: var(--primary); color: white; padding: 10px 18px; font-size: 14px; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-success { background: var(--success); color: white; padding: 7px 14px; font-size: 13px; }
+.btn-danger  { background: var(--danger);  color: white; padding: 7px 14px; font-size: 13px; }
+.btn-outline { background: transparent; color: var(--text); padding: 7px 14px; font-size: 13px; border: 1px solid var(--border); }
+.btn-ghost   { background: transparent; border: none; padding: 6px 10px; color: var(--muted-fg); font-size: 13px; cursor: pointer; }
+.btn-sm      { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+/* ── Badges ── */
+.badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.badge-pending  { background: #fef3c7; color: #92400e; }
+.badge-approved { background: #d1fae5; color: #065f46; }
+.badge-rejected { background: #fee2e2; color: #991b1b; }
+.badge-confirmed{ background: #dbeafe; color: #1e40af; }
+.badge-present  { background: #d1fae5; color: #065f46; }
+.badge-late     { background: #fef3c7; color: #92400e; }
+.badge-absent   { background: #fee2e2; color: #991b1b; }
+.badge-blue     { background: #dbeafe; color: #1e40af; }
+
+/* ── Form ── */
+input, select, textarea {
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 15px;
+  outline: none;
+  width: 100%;
+  background: white;
+  color: var(--text);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  -webkit-appearance: none;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+}
+input[type="date"], input[type="time"] { cursor: pointer; }
+input[type="checkbox"].exam-select-checkbox {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  margin: 0;
+  border-radius: 4px;
+  border: 1.5px solid #94a3b8;
+  background: white;
+  -webkit-appearance: auto;
+  appearance: auto;
+  accent-color: #0f766e;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+input[type="checkbox"].exam-select-checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* ── Table ── */
+table {
+  border-collapse: collapse;
+  table-layout: auto;
+}
+th {
+  text-align: left;
+  padding: 10px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted-fg);
+  border-bottom: 1px solid var(--border);
+  background: var(--muted);
+  white-space: nowrap;
+}
+td {
+  padding: 12px 16px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #f8fafc; }
+
+/* ── Mobile table horizontal scroll ── */
+@media (max-width: 768px) {
+  table {
+    width: auto;
+    min-width: 100%;
+    display: table;
+  }
+  th, td {
+    white-space: nowrap;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+}
+
+/* ── Modal ── */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100; padding: 20px; overflow-y: auto;
+}
+.modal {
+  background: white; border-radius: 20px; padding: 24px 20px;
+  width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+}
+@media (max-width: 640px) {
+  .modal-backdrop { align-items: flex-start; padding-top: 60px; }
+  .modal { border-radius: 24px 24px 0 0; max-width: 100%; margin-bottom: env(safe-area-inset-bottom); }
+}
+
+/* ── Scroll ── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+/* ── Sidebar (desktop) ── */
+.sidebar { background: var(--sidebar); color: #f1f5f9; }
+
+/* ── Mobile safe area ── */
+.pb-safe { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+/* ── Responsive helpers ── */
+.desktop-only { display: block; }
+.mobile-only  { display: none; }
+@media (max-width: 768px) {
+  .desktop-only { display: none !important; }
+  .mobile-only  { display: block !important; }
+}
+
+/* ── Admin layout responsive ── */
+@media (max-width: 768px) {
+  .admin-sidebar { display: none !important; }
+  .admin-content { padding: 16px 12px 90px !important; min-width: 0 !important; }
+  .card { border-radius: 12px; padding: 14px; }
+  /* 테이블 가로 스크롤 */
+  table { font-size: 13px; }
+  th, td { padding: 8px 10px !important; }
+}
+
+/* ── Mobile grid helpers ── */
+@media (max-width: 768px) {
+  .m-col-1 { grid-template-columns: 1fr !important; }
+  .m-col-2 { grid-template-columns: 1fr 1fr !important; }
+}
+
+/* ── Shop layout (달러 구매 탭) ── */
+.shop-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 768px) {
+  .shop-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Mobile nav scrollable ── */
+.mobile-nav-inner {
+  display: flex;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  width: 100%;
+}
+.mobile-nav-inner::-webkit-scrollbar { display: none; }
+.mobile-nav-item {
+  flex: 0 0 auto;
+  min-width: 60px;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 10px 4px;
+  text-decoration: none;
+  gap: 3px;
+}
+
+/* ── Touch-friendly buttons ── */
+@media (max-width: 768px) {
+  .btn, button { min-height: 40px; }
+  .btn-primary { padding: 12px 18px; }
+}
+
+/* ── Animations ── */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.fade-up { animation: fadeUp 0.2s ease; }
+
+/* ── Print ── */
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+}
+
+/* Phones and touch tablets, including iPads wider than the mobile breakpoint.
+   Keep native scrolling/pinch zoom; do not intercept pointer/touch gestures. */
+@media (any-pointer: coarse), (max-width: 1024px) {
+  button, .btn, [role="button"], nav a {
+    min-height: 44px !important;
+    min-width: 44px !important;
+  }
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+    min-height: 44px !important;
+    font-size: 16px !important;
+  }
+  button:active, [role="button"]:active, nav a:active {
+    filter: brightness(0.94);
+  }
+
+}
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
+  outline: 3px solid #818cf8;
+  outline-offset: 3px;
+}
