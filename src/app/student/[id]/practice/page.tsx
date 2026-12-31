@@ -7,6 +7,7 @@ import { useStore } from '@/lib/store';
 import PracticePath from '@/components/student/PracticePath';
 import StarGuide from '@/components/student/StarGuide';
 import QuizRecords from '@/components/student/QuizRecords';
+import VocabRecords from '@/components/student/VocabRecords';
 
 export default function StudentPracticePage() {
   const { id } = useParams<{ id: string }>();
@@ -36,5 +37,6 @@ export default function StudentPracticePage() {
       {status.ready && <Link href={`/student/${id}/practice/start`} style={{ display: 'block', textAlign: 'center', padding: '14px 18px', borderRadius: 12, background: '#4f46e5', color: 'white', textDecoration: 'none', fontSize: 15, fontWeight: 800 }}>선생님 지정 퀴즈 시작하기 →</Link>}
     </section> : null}
     <QuizRecords studentId={id} />
+    <VocabRecords studentId={id} />
   </div>;
 }

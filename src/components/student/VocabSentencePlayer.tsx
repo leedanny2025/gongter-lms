@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Volume2, X } from 'lucide-react';
-import { checkTyped, checkWriting, fillGap, orderSentence, shuffle, shuffleChunks } from '@/lib/vocab-sentences/logic';
+import { checkTyped, checkWriting, fillGap, isCorrect, joinChunks, lessonSteps, orderSentence, shuffle, shuffleChunks, writeId } from '@/lib/vocab-sentences/logic';
+import type { VocabSubmission } from '@/lib/vocab-sentences/record';
+import type { VocabPart } from '@/lib/vocab-sentences/lessons';
 import type { ChoiceTask, OrderTask, Step, TypeTask, WordLesson } from '@/lib/vocab-sentences/types';
 import PracticeMascot from './PracticeMascot';
 import { playEffect, SOUND_KEY, speakEnglish, stopSpeech } from './practice-audio';
@@ -17,16 +19,10 @@ type Screen =
 
 function buildScreens(lessons: WordLesson[]): Screen[] {
   return lessons.flatMap((lesson, word): Screen[] => {
-    const task = (name: string, label: string, step: Step): Screen =>
-      ({ id: `${lesson.word}-${name}`, word, label, kind: 'task', step, again: false, retry: false });
     return [
       { id: `${lesson.word}-meet`, word, label: '① 상황 속에서 만나기', kind: 'meet' },
-      task('understand', '② 뜻 짐작하기', lesson.understand),
-      task('natural', '③ 자연스러운 문장 고르기', lesson.natural),
-      task('expression', '④ 짝꿍 표현 찾기', lesson.expression),
-      ...lesson.build.map((step, position) => task(`build-${position}`, `⑤ 문장 조립하기 ${position + 1}/${lesson.build.length}`, step)),
-      task('recall', '⑥ 표현 직접 쓰기', lesson.recall),
-      ...lesson.write.map((_, prompt): Screen => ({ id: `${lesson.word}-write-${prompt}`, word, label: `⑦ 내 문장 쓰기 ${prompt + 1}/${lesson.write.length}`, kind: 'write', prompt })),
+      ...lessonSteps(lesson).map((item): Screen => ({ ...item, word, kind: 'task', again: false, retry: false })),
+      ...lesson.write.map((_, prompt): Screen => ({ id: writeId(lesson, prompt), word, label: `⑦ 내 문장 쓰기 ${prompt + 1}/${lesson.write.length}`, kind: 'write', prompt })),
     ];
   });
 }
@@ -60,7 +56,7 @@ function GapLine({ gap, value }: { gap: string; value?: string }) {
   return <p className={styles.line} lang="en"><b>{before}<span className={styles.blank}>{value || '______'}</span>{after}</b></p>;
 }
 
-type TaskProps<T> = { task: T; label: string; seed: string; onDone: (correct: boolean) => void };
+type TaskProps<T> = { task: T; label: string; seed: string; onDone: (answer: string) => void };
 
 function ChoiceView({ task, label, seed, onDone }: TaskProps<ChoiceTask>) {
   const [picked, setPicked] = useState<string | null>(null);
@@ -84,7 +80,7 @@ function ChoiceView({ task, label, seed, onDone }: TaskProps<ChoiceTask>) {
           className={picked === option.text ? base.picked : ''} onClick={() => setPicked(option.text)}>
           <span aria-hidden="true">{position + 1}</span>{option.text}</button>)}</div>
     </section>
-    <AnswerFooter disabled={!picked} onCheck={() => { setChecked(true); answerSound(correct); }} onNext={() => onDone(correct)}
+    <AnswerFooter disabled={!picked} onCheck={() => { setChecked(true); answerSound(correct); }} onNext={() => onDone(picked!)}
       result={checked ? { correct, answer: correct || english ? undefined : answer.text, sentence, notes: correct ? [answer.note] : [chosen!.note, answer.note] } : undefined} />
   </>;
 }
@@ -94,7 +90,7 @@ function OrderView({ task, label, seed, onDone }: TaskProps<OrderTask>) {
   const [checked, setChecked] = useState(false);
   const cards = shuffleChunks(task, seed);
   const full = placed.length === task.chunks.length;
-  const correct = placed.join('|') === task.chunks.join('|');
+  const correct = isCorrect(task, joinChunks(placed));
   return <>
     <section className={base.content}>
       <span className={base.badge}>{label}</span>
@@ -109,7 +105,7 @@ function OrderView({ task, label, seed, onDone }: TaskProps<OrderTask>) {
         className={full && !placed.includes(chunk) ? styles.unused : ''} disabled={checked || full || placed.includes(chunk)}
         onClick={() => setPlaced(current => [...current, chunk])}>{chunk}</button>)}</div>
     </section>
-    <AnswerFooter disabled={!full} onCheck={() => { setChecked(true); answerSound(correct); }} onNext={() => onDone(correct)}
+    <AnswerFooter disabled={!full} onCheck={() => { setChecked(true); answerSound(correct); }} onNext={() => onDone(joinChunks(placed))}
       result={checked ? { correct, sentence: orderSentence(task.chunks), notes: [task.note] } : undefined} />
   </>;
 }
@@ -125,12 +121,12 @@ function TypeView({ task, label, onDone }: Omit<TaskProps<TypeTask>, 'seed'>) {
       <h1 className={base.task}>{task.korean}</h1>
       <GapLine gap={task.gap} />
       <p className={styles.hint}>빈칸에 들어갈 표현 · <span className={styles.letters} lang="en">{task.hint}</span></p>
-      <form onSubmit={event => { event.preventDefault(); if (checked) onDone(correct); else if (text.trim()) check(); }}>
+      <form onSubmit={event => { event.preventDefault(); if (checked) onDone(text); else if (text.trim()) check(); }}>
         <input aria-label="빈칸에 들어갈 표현" type="text" lang="en" maxLength={100} autoComplete="off" autoCapitalize="off" autoCorrect="off"
           spellCheck={false} value={text} readOnly={checked} placeholder="영어로 써 보세요" onChange={event => setText(event.target.value)} />
       </form>
     </section>
-    <AnswerFooter disabled={!text.trim()} onCheck={check} onNext={() => onDone(correct)}
+    <AnswerFooter disabled={!text.trim()} onCheck={check} onNext={() => onDone(text)}
       result={checked ? { correct, sentence: fillGap(task.gap, task.answers[0]), notes: [task.note] } : undefined} />
   </>;
 }
@@ -193,27 +189,65 @@ function WriteView({ lesson, label, prompt, onDone }: { lesson: WordLesson; labe
   </>;
 }
 
-export default function VocabSentencePlayer({ lessons, title, backUrl, nextUrl }: { lessons: WordLesson[]; title: string; backUrl: string; nextUrl?: string }) {
+function emptySubmission(studentId: string, part: VocabPart, start = false): VocabSubmission {
+  return { id: start ? crypto.randomUUID() : '', studentId, part, startedAt: start ? new Date().toISOString() : '', answers: {}, sentences: {} };
+}
+
+export default function VocabSentencePlayer({ studentId, part, lessons, title, backUrl, nextUrl }: { studentId: string; part: VocabPart; lessons: WordLesson[]; title: string; backUrl: string; nextUrl?: string }) {
   const [initial] = useState(() => buildScreens(lessons));
   const [queue, setQueue] = useState(initial);
   const [index, setIndex] = useState(0);
-  const [firstTry, setFirstTry] = useState(0);
+  const [saving, setSaving] = useState<'saving' | 'saved' | 'failed'>('saving');
+  const [saveError, setSaveError] = useState('');
+  // 화면에 보이지 않다가 마지막에 한 번 보내는 값이라 state가 아니다. id가 같으면 다시 보내도 한 번만 저장된다.
+  const submission = useRef(emptySubmission(studentId, part));
   const [written, setWritten] = useState<{ id: string; sentence: string }[]>([]);
+  const [firstTry, setFirstTry] = useState(0);
+  useEffect(() => { submission.current = emptySubmission(studentId, part, true); }, [studentId, part]);
   useEffect(() => stopSpeech, []);
 
   const screen = queue[index];
   const taskCount = initial.filter(item => item.kind === 'task').length;
 
-  function next(correct = true) {
-    if (screen.kind === 'task') {
-      if (correct && !screen.retry) setFirstTry(count => count + 1);
-      if (!correct) setQueue(current => [...current, { ...screen, again: !screen.again, retry: true }]);
-    }
+  function advance(more = false) {
     stopSpeech();
-    setIndex(current => current + 1);
+    setIndex(index + 1);
+    if (index + 1 === queue.length && !more) void save(submission.current);
+  }
+
+  function answer(value: string) {
+    if (screen.kind !== 'task') return;
+    const correct = isCorrect(screen.again ? screen.step.again : screen.step.task, value);
+    if (!screen.retry) {
+      submission.current.answers[screen.id] = value;
+      if (correct) setFirstTry(count => count + 1);
+    }
+    if (!correct) setQueue(current => [...current, { ...screen, again: !screen.again, retry: true }]);
+    advance(!correct);
+  }
+
+  function write(sentence: string) {
+    submission.current.sentences[screen.id] = sentence;
+    setWritten(current => [...current, { id: screen.id, sentence }]);
+    advance();
+  }
+
+  async function save(value: VocabSubmission) {
+    setSaving('saving');
+    try {
+      const response = await fetch('/api/vocab-records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(response.status === 401
+        ? '로그인 시간이 지났어요. 새 창에서 학생으로 로그인한 뒤 다시 저장하기를 눌러 주세요.' : data.error);
+      setSaving('saved');
+    } catch (cause) {
+      setSaveError(cause instanceof TypeError || cause instanceof SyntaxError ? '인터넷 연결을 확인하고 다시 눌러 주세요.' : (cause as Error).message);
+      setSaving('failed');
+    }
   }
 
   function restart() {
+    submission.current = emptySubmission(studentId, part, true);
     setQueue(initial); setIndex(0); setFirstTry(0); setWritten([]);
   }
 
@@ -224,11 +258,14 @@ export default function VocabSentencePlayer({ lessons, title, backUrl, nextUrl }
       <p className={styles.scene}>문제 {taskCount}개 중 <b>{firstTry}개</b>를 처음에 바로 맞혔어요.{firstTry < taskCount && ' 나머지는 다시 풀어서 모두 해결했어요.'}</p>
       <h2 className={styles.subtitle}>내가 쓴 문장</h2>
       <ul className={styles.phrases}>{written.map(item => <li key={item.id}><Listen text={item.sentence} /><b lang="en">{item.sentence}</b></li>)}</ul>
-      <p className={base.note}>샘플이라 이 기록은 저장되지 않아요.</p>
+      <p role="status" className={saving === 'failed' ? base.error : base.note}>
+        {saving === 'saved' ? '기록이 저장됐어요. 연습 퀴즈 화면에서 다시 볼 수 있어요.' : saving === 'failed' ? `아직 저장되지 않았어요. ${saveError}` : '기록을 저장하는 중…'}</p>
     </section>
     <footer className={base.footer}><div>
-      <Link className={base.mainButton} href={nextUrl || backUrl}>{nextUrl ? '다음 단어 배우기' : '연습 퀴즈로 돌아가기'}</Link>
-      <button type="button" className={styles.textButton} onClick={restart}>처음부터 다시 하기</button>
+      {saving === 'saved' ? <Link className={base.mainButton} href={nextUrl || backUrl}>{nextUrl ? '다음 단어 배우기' : '연습 퀴즈로 돌아가기'}</Link>
+        : <button type="button" className={base.mainButton} disabled={saving === 'saving'} onClick={() => save(submission.current)}>
+          {saving === 'saving' ? '저장 중…' : '다시 저장하기'}</button>}
+      <button type="button" className={styles.textButton} disabled={saving === 'saving'} onClick={restart}>처음부터 다시 하기</button>
     </div></footer>
   </main>;
 
@@ -243,15 +280,14 @@ export default function VocabSentencePlayer({ lessons, title, backUrl, nextUrl }
       <strong>{index + 1} / {queue.length}</strong>
     </header>
     <Fragment key={index}>
-      {screen.kind === 'meet' && <MeetView lesson={lesson} label={label} onDone={() => next()} />}
-      {screen.kind === 'write' && <WriteView lesson={lesson} label={label} prompt={lesson.write[screen.prompt]} onDone={sentence => {
-        setWritten(current => [...current, { id: screen.id, sentence }]); next(); }} />}
+      {screen.kind === 'meet' && <MeetView lesson={lesson} label={label} onDone={() => advance()} />}
+      {screen.kind === 'write' && <WriteView lesson={lesson} label={label} prompt={lesson.write[screen.prompt]} onDone={write} />}
       {screen.kind === 'task' && (() => {
         const task = screen.again ? screen.step.again : screen.step.task;
-        const props = { label, seed: screen.id + index, onDone: next };
+        const props = { label, seed: screen.id + index, onDone: answer };
         return task.kind === 'choice' ? <ChoiceView task={task} {...props} />
           : task.kind === 'order' ? <OrderView task={task} {...props} />
-            : <TypeView task={task} label={label} onDone={next} />;
+            : <TypeView task={task} label={label} onDone={answer} />;
       })()}
     </Fragment>
   </main>;

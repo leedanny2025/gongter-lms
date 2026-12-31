@@ -1,4 +1,4 @@
-import type { OrderTask, TypeTask } from './types';
+import type { OrderTask, Step, Task, TypeTask, WordLesson } from './types';
 
 function hash(text: string) {
   let value = 2166136261;
@@ -44,4 +44,33 @@ export function checkWriting(raw: string, forms: string[]): WritingCheck {
   if (/\bI (hot|cold)\b/i.test(text)) tips.push("I 다음에 am이 필요해요. I'm …이라고 해요.");
   if (/\bit'?s fog\b/i.test(text)) tips.push("'안개가 낀'은 fog가 아니라 foggy예요.");
   return { usedWord, tips };
+}
+
+/** 화면과 서버가 같은 문제 번호를 쓰도록 한곳에서 순서를 정한다. */
+export function lessonSteps(lesson: WordLesson): { id: string; label: string; step: Step }[] {
+  const item = (name: string, label: string, step: Step) => ({ id: `${lesson.word}-${name}`, label, step });
+  return [
+    item('understand', '② 뜻 짐작하기', lesson.understand),
+    item('natural', '③ 자연스러운 문장 고르기', lesson.natural),
+    item('expression', '④ 짝꿍 표현 찾기', lesson.expression),
+    ...lesson.build.map((step, index) => item(`build-${index}`, `⑤ 문장 조립하기 ${index + 1}/${lesson.build.length}`, step)),
+    item('recall', '⑥ 표현 직접 쓰기', lesson.recall),
+  ];
+}
+
+export const writeId = (lesson: WordLesson, index: number) => `${lesson.word}-write-${index}`;
+
+/** 조립한 카드는 | 로 이어 한 문자열로 다룬다. */
+export const joinChunks = (chunks: string[]) => chunks.join('|');
+
+export function isCorrect(task: Task, answer: string) {
+  if (task.kind === 'choice') return Boolean(task.options.find(option => option.text === answer)?.ok);
+  return task.kind === 'order' ? answer === joinChunks(task.chunks) : checkTyped(answer, task);
+}
+
+/** 선생님과 학생이 기록에서 볼 문제, 고른 답, 정답 */
+export function describeAnswer(task: Task, answer: string) {
+  if (task.kind === 'order') return { prompt: task.korean, selected: answer.split('|').join(' '), expected: task.chunks.join(' ') };
+  if (task.kind === 'type') return { prompt: `${task.korean} ${task.gap}`, selected: answer, expected: task.answers[0] };
+  return { prompt: [task.scene, task.gap || task.line].filter(Boolean).join(' '), selected: answer, expected: task.options.find(option => option.ok)!.text };
 }

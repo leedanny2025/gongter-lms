@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { starSummary } from '@/lib/practice-bridge/stars';
 import PracticeQuestionManager from '@/components/admin/PracticeQuestionManager';
+import VocabRecordsOverview from '@/components/admin/VocabRecordsOverview';
 import TextbookPracticeOverview from '@/components/admin/TextbookPracticeOverview';
 
 export default function AdminPracticePage() {
@@ -26,6 +27,7 @@ export default function AdminPracticePage() {
       </label>
       <div style={{ display: 'flex', gap: 16, marginTop: 16, color: '#475569', fontSize: 14 }}><span>완료 <strong>{records.length}회</strong> (연습 버전 {records.filter(item => item.practiceOnly).length}회)</span><span>참여 학생 <strong>{completedStudents}명</strong></span></div>
     </section>
+    <VocabRecordsOverview key={studentId} studentId={studentId} />
     <section style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: 16, padding: '4px 18px' }}>
       {records.length === 0 ? <p style={{ padding: '20px 0', color: '#94a3b8' }}>아직 완료된 퀴즈가 없습니다.</p> : records.map(record => {
         const wrong = record.quizReview?.filter(item => !item.correct) || [];
