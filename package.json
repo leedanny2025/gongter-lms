@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/test-weekly-progress.cjs && node scripts/test-exam-approval-and-dollars.cjs"
+    "test": "node scripts/test-weekly-progress.cjs && node scripts/test-exam-approval-and-dollars.cjs && node scripts/test-vocab-sentences.cjs"
   },
   "dependencies": {
     "date-fns": "^4.1.0",
