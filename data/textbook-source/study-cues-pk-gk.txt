@@ -1,0 +1,124 @@
+# 교재에 한글 뜻이 없는 단어와 문장에 붙인 뜻입니다. 교재 원문이 아니므로 고쳐도 됩니다.
+# 고친 뒤 scripts/add-textbook-lessons.py를 다시 실행하세요.
+[뜻]
+alligator=악어; ant=개미; bat=박쥐; bed=침대; cap=모자; cat=고양이; cup=컵; apple=사과; book=책
+morning=아침; afternoon=오후; evening=저녁; night=밤
+desk=책상; dog=개; egg=달걀; elbow=팔꿈치; fan=선풍기; fish=물고기; duck=오리; dad=아빠; doll=인형; dish=접시
+game=게임; girl=여자아이; hand=손; hat=챙 모자; igloo=이글루; iguana=이구아나; gorilla=고릴라; ink=잉크; hippo=하마
+head=머리; mouth=입; ear=귀; eye=눈; leg=다리; arm=팔
+jacket=재킷; jam=잼; kangaroo=캥거루; key=열쇠; lamp=램프; lemon=레몬; lion=사자; king=왕; jet=제트기; juice=주스; joy=기쁨; jump=뛰다
+map=지도; melon=멜론; nest=둥지; net=그물; octopus=문어; ostrich=타조; mouse=쥐; ox=황소; nut=견과; man=남자; milk=우유; mom=엄마; name=이름; nine=아홉
+red=빨간색; yellow=노란색; green=초록색; blue=파란색; orange=주황색; purple=보라색; brown=갈색; white=하얀색; black=검은색; pink=분홍색; gray=회색
+panda=판다; pen=펜; queen=여왕; question=질문; rabbit=토끼; ring=반지; pig=돼지; quiet=조용한; robot=로봇; piano=피아노; pizza=피자
+sea=바다; sock=양말; tent=텐트; tiger=호랑이; umbrella=우산; under=아래에; vase=꽃병; vest=조끼; sun=해; soap=비누; sand=모래; six=여섯
+up=위로; top=꼭대기; toe=발가락; two=둘; ten=열; us=우리를; uncle=삼촌; ugly=못생긴; van=승합차; violin=바이올린; vine=덩굴
+one=하나; three=셋; four=넷; five=다섯; seven=일곱; eight=여덟
+watch=손목시계; watermelon=수박; box=상자; fox=여우; yacht=요트; zebra=얼룩말; zero=영; window=창문; web=거미줄; wig=가발; worm=벌레; zoo=동물원; ax=도끼; mix=섞다; zipper=지퍼; zigzag=지그재그
+ham=햄; lap=무릎; dam=댐; ram=숫양; nap=낮잠; can=깡통; pan=프라이팬; mat=매트
+spaghetti=스파게티; hamburger=햄버거; sandwich=샌드위치; salad=샐러드
+vet=수의사; wet=젖은; hen=암탉; bib=턱받이; kid=아이; fin=지느러미; rib=갈비뼈; lid=뚜껑; pin=핀
+lip=입술; dip=살짝 담그다; sit=앉다; hit=치다; hip=엉덩이; rip=찢다; hot=뜨거운; cop=경찰관; hop=깡충 뛰다; log=통나무; pot=냄비
+Monday=월요일; Tuesday=화요일; Wednesday=수요일; Thursday=목요일; Friday=금요일; Saturday=토요일; Sunday=일요일; science=과학; swimming=수영
+bug=벌레; mug=머그컵; rub=문지르다; pup=강아지; hug=껴안다; tub=욕조; rug=깔개; run=달리다; bud=꽃봉오리; cut=자르다; mud=진흙; bun=둥근 빵
+bake=굽다; cake=케이크; cape=망토; tape=테이프; cave=동굴; wave=파도; case=상자 모양 통; cane=지팡이; date=날짜; gate=대문; mane=갈기
+bear=곰; monkey=원숭이; elephant=코끼리; giraffe=기린
+line=줄; bike=자전거; hike=산길을 걷다; lime=라임; time=시간; hide=숨다; ride=타다; pipe=파이프; wipe=닦다; bite=물다; kite=연; dive=뛰어들다
+hose=호스; nose=코; hope=희망; rope=밧줄; note=쪽지; vote=투표하다; rose=장미; pole=막대기; sole=발바닥; home=집; cone=원뿔; hole=구멍; mole=두더지; dome=둥근 지붕; bone=뼈
+eleven=열하나; twelve=열둘; thirteen=열셋; fourteen=열넷; fifteen=열다섯; sixteen=열여섯; seventeen=열일곱; eighteen=열여덟; nineteen=열아홉; twenty=스물; thirty=서른; forty=마흔; fifty=쉰; forty-five=마흔다섯; o'clock=정각
+cube=정육면체; tube=관; cute=귀여운; mute=소리가 없는; mule=노새; dune=모래 언덕; tune=곡조; rake=갈퀴; pose=자세
+clam=조개; flag=깃발; blimp=비행선; clap=손뼉 치다; flame=불꽃; flute=플루트; brave=용감한; brick=벽돌; crab=게; frame=액자; bride=신부; crane=두루미; front=앞쪽; frog=개구리; bridge=다리; cross=건너다
+glass=유리잔; globe=지구본; plane=비행기; slide=미끄럼틀; plant=식물; sled=썰매; glove=장갑; plate=접시
+dress=드레스; drive=운전하다; press=누르다; track=길; prize=상; trumpet=트럼펫; print=인쇄하다; truck=트럭; drum=북; printer=프린터
+smell=냄새 맡다; snack=간식; stone=돌; sweet=달콤한; smile=미소 짓다; snake=뱀; stop=멈추다; swim=수영하다
+bang=쾅 치다; bank=은행; song=노래; gong=징; tank=수조; fang=송곳니
+backpack=책가방; eraser=지우개; ruler=자; pencil=연필; notebook=공책
+shape=모양; brush=붓; cherry=체리; bench=긴 의자; chick=병아리; ship=배; catch=잡다; shop=가게; chin=턱
+thick=두꺼운; bath=목욕; whale=고래; wheel=바퀴; thin=얇은; thumb=엄지손가락; math=수학
+bee=벌; feet=두 발; leaf=나뭇잎; meat=고기; seed=씨앗; peel=껍질; seal=바다표범; tree=나무
+boat=작은 배; coat=외투; blow=불다; bowl=그릇; goat=염소; road=도로; toast=토스트; pillow=베개; snow=눈
+sofa=소파; table=식탁; stove=가스레인지; toilet=변기; car=자동차; bedroom=침실; kitchen=부엌; bathroom=욕실; garage=차고; living room=거실
+train=기차; mail=우편물; tray=쟁반; clay=찰흙; nail=손톱; tail=꼬리; rail=철길; rain=비; hay=건초; play=놀다; pray=기도하다
+boil=끓이다; coil=돌돌 감은 것; toy=장난감; soybean=콩; oil=기름; soil=흙; boy=남자아이; point=가리키다; foil=알루미늄 포일; coin=동전
+clown=광대; blouse=블라우스; cloud=구름; owl=부엉이; cow=소; gown=긴 드레스; crown=왕관
+bird=새; letter=편지; singer=가수; nurse=간호사; shirt=셔츠; skirt=치마; ball=공; teddy bear=곰 인형
+cork=코르크; corn=옥수수; farmer=농부; star=별; card=카드; north=북쪽; store=상점; park=공원; fork=포크; horse=말
+cook=요리사; foot=발; hook=갈고리; moon=달; pool=수영장; spoon=숟가락; look=보다; wood=나무 조각; food=음식; goose=거위
+between=사이에; behind=뒤에; next to=옆에; in front of=앞에; door=문; recorder=리코더; roof=지붕; on=위에; rock=바위; capybara=카피바라
+January=1월; February=2월; March=3월; April=4월; May=5월; June=6월; July=7월; August=8월; September=9월; October=10월; November=11월; December=12월; tomorrow=내일
+
+# 단계 1은 PK001과 GK001, 단계 2는 PK002와 GK002에 씁니다.
+[단계 1]
+1|The ant is on the bed.=개미가 침대 위에 있어요.|The cat is on the bed.=고양이가 침대 위에 있어요.|I see a bat.=박쥐가 보여요.
+2|The book is on the bed.=책이 침대 위에 있어요.|The cat has a cap.=고양이에게 모자가 있어요.|I have an apple.=나에게 사과가 있어요.
+3|Good morning, Mom!=엄마, 좋은 아침이에요!|Good night, Dad!=아빠, 안녕히 주무세요!|It is evening now.=지금은 저녁이에요.
+4|I see a fish.=물고기가 보여요.|I see an egg.=달걀이 보여요.|The dog is on the desk.=개가 책상 위에 있어요.
+5|The egg is on the desk.=달걀이 책상 위에 있어요.|The dog sees a fish.=개가 물고기를 봐요.|I have a fan.=나에게 선풍기가 있어요.
+6|Hello, my friend!=안녕, 내 친구야!|Good morning, Dad!=아빠, 좋은 아침이에요!|Good night, Mom!=엄마, 안녕히 주무세요!
+7|I am an iguana.=나는 이구아나예요.|This is my hat.=이것은 내 챙 모자예요.|The iguana is in the igloo.=이구아나가 이글루 안에 있어요.
+8|This is my hand.=이것은 내 손이에요.|The girl has a hat.=여자아이에게 챙 모자가 있어요.|The girl plays a game.=여자아이가 게임을 해요.
+9|It's an arm.=그것은 팔이에요.|This is my head.=이것은 내 머리예요.|I have two legs.=나는 다리가 두 개예요.
+10|The key is in the jacket.=열쇠가 재킷 안에 있어요.|The kangaroo has a lemon.=캥거루에게 레몬이 있어요.|I like jam.=나는 잼을 좋아해요.
+11|The lemon is by the lamp.=레몬이 램프 옆에 있어요.|The kangaroo has a key.=캥거루에게 열쇠가 있어요.|This is my jacket.=이것은 내 재킷이에요.
+12|What are these?=이것들은 무엇이에요?|This is my mouth.=이것은 내 입이에요.|I have two arms.=나는 팔이 두 개예요.
+13|Who has the net?=누가 그물을 가지고 있나요?|The octopus has the melon.=문어가 멜론을 가지고 있어요.|The ostrich is by the nest.=타조가 둥지 옆에 있어요.
+14|The mouse eats a nut.=쥐가 견과를 먹어요.|The octopus has a map.=문어에게 지도가 있어요.|The ox is big.=황소는 커요.
+15|It is green.=그것은 초록색이에요.|The sky is blue.=하늘은 파란색이에요.|My cap is yellow.=내 모자는 노란색이에요.
+16|The queen has a ring.=여왕에게 반지가 있어요.|The panda has a pen.=판다에게 펜이 있어요.|I have a question.=나는 질문이 있어요.
+17|The pig is quiet.=돼지가 조용해요.|The robot has a ring.=로봇에게 반지가 있어요.|The queen sees a panda.=여왕이 판다를 봐요.
+18|It is brown.=그것은 갈색이에요.|It is white.=그것은 하얀색이에요.|It is black.=그것은 검은색이에요.|It is yellow.=그것은 노란색이에요.|The dog is brown.=그 개는 갈색이에요.
+19|The sock is under the tent.=양말이 텐트 아래에 있어요.|The tiger is by the sea.=호랑이가 바닷가에 있어요.|I have an umbrella.=나에게 우산이 있어요.
+20|The tiger has a vest.=호랑이에게 조끼가 있어요.|The vase is under the umbrella.=꽃병이 우산 아래에 있어요.|I see the sea.=바다가 보여요.
+21|I am ten years old.=나는 열 살이에요.|I am eight years old.=나는 여덟 살이에요.|He is ten years old.=그는 열 살이에요.|She is nine years old.=그녀는 아홉 살이에요.|I am six years old.=나는 여섯 살이에요.
+22|I see a yo-yo.=요요가 보여요.|The fox is in the box.=여우가 상자 안에 있어요.|The zebra has a watch.=얼룩말에게 손목시계가 있어요.
+23|The fox eats a watermelon.=여우가 수박을 먹어요.|The box is yellow.=상자는 노란색이에요.|The zebra is on the yacht.=얼룩말이 요트에 있어요.
+24|I am eight years old.=나는 여덟 살이에요.|I have five pens.=나에게 펜이 다섯 개 있어요.|I see two cats.=고양이 두 마리가 보여요.
+25|The ram has jam on his cap.=숫양의 모자에 잼이 묻어 있어요.|The map is on my lap.=지도가 내 무릎 위에 있어요.|I like ham and jam.=나는 햄과 잼을 좋아해요.
+26|The cat is on the mat.=고양이가 매트 위에 있어요.|The man has a fan.=남자에게 선풍기가 있어요.|The bat is in the hat.=박쥐가 챙 모자 안에 있어요.
+27|Do you like hamburgers?=햄버거를 좋아하나요?|I like pizza.=나는 피자를 좋아해요.|We eat spaghetti.=우리는 스파게티를 먹어요.
+28|The red hen is wet.=빨간 암탉이 젖었어요.|The vet has a net.=수의사에게 그물이 있어요.|The pen is on the bed.=펜이 침대 위에 있어요.
+29|The pig has a wig.=돼지에게 가발이 있어요.|The kid has a bib.=아이에게 턱받이가 있어요.|The pin is on the lid.=핀이 뚜껑 위에 있어요.
+30|Do you like hot dogs?=핫도그를 좋아하나요?|I don't like hot dogs.=나는 핫도그를 좋아하지 않아요.|I like salad.=나는 샐러드를 좋아해요.|Do you like pizza?=피자를 좋아하나요?
+31|I see six pigs.=돼지 여섯 마리가 보여요.|Do not hit the box.=상자를 치지 마세요.|We sit on the mat.=우리는 매트 위에 앉아요.
+32|The pot is hot.=냄비가 뜨거워요.|The dog can hop.=개가 깡충 뛸 수 있어요.|The fox is on the log.=여우가 통나무 위에 있어요.
+33|Today is Sunday.=오늘은 일요일이에요.|I have science on Tuesday.=나는 화요일에 과학 수업이 있어요.|We go swimming on Saturday.=우리는 토요일에 수영하러 가요.
+34|The bug is in the mug.=벌레가 머그컵 안에 있어요.|The pup is in the tub.=강아지가 욕조 안에 있어요.|I hug my pup.=나는 내 강아지를 껴안아요.
+35|The nut is in the mud.=견과가 진흙 속에 있어요.|I run in the sun.=나는 햇볕 아래에서 달려요.|I cut the bun.=나는 둥근 빵을 잘라요.
+36|It's Monday.=월요일이에요.|Today is Saturday.=오늘은 토요일이에요.|I like Sunday.=나는 일요일을 좋아해요.|I play on Friday.=나는 금요일에 놀아요.
+
+[단계 2]
+1|I bake a cake.=나는 케이크를 구워요.|The cape is in the cave.=망토가 동굴 안에 있어요.|I see a big wave.=큰 파도가 보여요.
+2|I see a name on the case.=통 위에 이름이 보여요.|I see a name on the cake.=케이크 위에 이름이 보여요.|Look at the date!=날짜를 보세요!
+3|The giraffe is tall.=기린은 키가 커요.|The monkey is on the elephant.=원숭이가 코끼리 위에 있어요.|I see a bear.=곰이 보여요.
+4|I have nine limes.=나에게 라임이 아홉 개 있어요.|It is time to hike.=산길을 걸을 시간이에요.|This is my bike.=이것은 내 자전거예요.
+5|Five kids ride to the cave.=다섯 아이가 동굴까지 타고 가요.|They dive in the lake.=그들은 호수에 뛰어들어요.|I have five kites.=나에게 연이 다섯 개 있어요.
+6|Is it a lion?=그것은 사자인가요?|Yes, it is.=네, 그래요.|It is a lion.=그것은 사자예요.|Is it a tiger?=그것은 호랑이인가요?
+7|He puts the hose to his nose.=그는 호스를 코에 대요.|Jane sees a note and a rose.=제인은 쪽지와 장미를 봐요.|The rope is long.=밧줄이 길어요.|I have a note.=나에게 쪽지가 있어요.
+8|The hole is the mole's home.=그 구멍은 두더지의 집이에요.|He drops the bone in the hole.=그는 뼈를 구멍에 떨어뜨려요.|The cone is by the pole.=원뿔이 막대기 옆에 있어요.|The dome is big.=둥근 지붕이 커요.
+9|How many presents are there?=선물이 몇 개 있나요?|There are twelve cupcakes.=컵케이크가 열두 개 있어요.|There are fifteen pens.=펜이 열다섯 개 있어요.
+10|The mule is cute.=노새가 귀여워요.|The cube is in the tube.=정육면체가 관 안에 있어요.|I see a big dune.=큰 모래 언덕이 보여요.
+11|I like this tune.=나는 이 곡조를 좋아해요.|The line is long.=줄이 길어요.|The hole is big.=구멍이 커요.
+12|There are sixteen cupcakes.=컵케이크가 열여섯 개 있어요.|There are eighteen books.=책이 열여덟 권 있어요.|There are twenty pens.=펜이 스무 개 있어요.
+13|The flag is blue.=깃발은 파란색이에요.|The blimp is black.=비행선은 검은색이에요.|I see a clam.=조개가 보여요.
+14|The frog lives by the cliff.=개구리는 절벽 옆에 살아요.|The crab is on the brick.=게가 벽돌 위에 있어요.|The bride is brave.=신부는 용감해요.
+15|It's four fifteen.=4시 15분이에요.|It's eight thirty.=8시 30분이에요.|It's eight forty-five.=8시 45분이에요.|It's ten o'clock.=10시 정각이에요.
+16|The plant is in the glass.=식물이 유리잔 안에 있어요.|I see a big plane.=큰 비행기가 보여요.|The globe is by the slide.=지구본이 미끄럼틀 옆에 있어요.
+17|Trace plays the trumpet.=트레이스는 트럼펫을 연주해요.|Grace and Trace get the top prize!=그레이스와 트레이스가 최고상을 받아요!|I see a big truck.=큰 트럭이 보여요.
+18|It's nine o-five.=9시 5분이에요.|It's nine fifteen.=9시 15분이에요.|It's nine fifty.=9시 50분이에요.
+19|The snake can swim.=뱀은 수영할 수 있어요.|The snack is sweet.=간식이 달콤해요.|I see a big stone.=큰 돌이 보여요.
+20|The fish is in the tank.=물고기가 수조 안에 있어요.|The king is at the bank.=왕이 은행에 있어요.|The bank is pink.=은행은 분홍색이에요.
+21|It is your eraser.=그것은 너의 지우개야.|It is his ruler.=그것은 그의 자예요.|My book is in the backpack.=내 책은 책가방 안에 있어요.|This is my pencil.=이것은 내 연필이에요.
+22|The cherry is on the bench.=체리가 긴 의자 위에 있어요.|I like this shape.=나는 이 모양을 좋아해요.|This is my brush.=이것은 내 붓이에요.
+23|Some whales have teeth.=어떤 고래는 이빨이 있어요.|The wheel is thick.=바퀴가 두꺼워요.|I take a bath.=나는 목욕을 해요.
+24|Whose eraser is this?=이것은 누구의 지우개인가요?|Whose backpack is this?=이것은 누구의 책가방인가요?|It is her notebook.=그것은 그녀의 공책이에요.|It is my ruler.=그것은 내 자예요.
+25|The bee is on the leaf.=벌이 나뭇잎 위에 있어요.|The seed is by the tree.=씨앗이 나무 옆에 있어요.|The seal eats meat.=바다표범이 고기를 먹어요.
+26|The hungry goat is on the road.=배고픈 염소가 도로에 있어요.|He sees toast.=그는 토스트를 봐요.|He sees soap.=그는 비누를 봐요.|The bowl is in the boat.=그릇이 작은 배 안에 있어요.
+27|The sofa is in the living room.=소파는 거실에 있어요.|The bed is in the bedroom.=침대는 침실에 있어요.|The stove is in the kitchen.=가스레인지는 부엌에 있어요.
+28|We play in the rain.=우리는 빗속에서 놀아요.|The clay is gray.=찰흙은 회색이에요.|The mail is on the tray.=우편물이 쟁반 위에 있어요.
+29|The boy plants a toy in the soil.=남자아이가 장난감을 흙에 심어요.|The toy is on the foil.=장난감이 알루미늄 포일 위에 있어요.|We boil the soybeans.=우리는 콩을 끓여요.
+30|Where is the bed?=침대는 어디에 있나요?|Where is the sofa?=소파는 어디에 있나요?|It's in the living room.=거실에 있어요.|It's in the kitchen.=부엌에 있어요.
+31|The king has a magic crown.=왕에게 마법 왕관이 있어요.|The clown has a magic gown.=광대에게 마법 드레스가 있어요.|He is a mouse.=그는 쥐예요.|The blouse is brown.=블라우스는 갈색이에요.
+32|The nurse has a letter.=간호사에게 편지가 있어요.|The bird is purple.=새는 보라색이에요.|The girl is a singer.=여자아이는 가수예요.
+33|I have a teddy bear.=나에게 곰 인형이 있어요.|Do you have a ball?=너에게 공이 있니?|I have a robot.=나에게 로봇이 있어요.
+34|The horse eats corn.=말이 옥수수를 먹어요.|The car is by the store.=자동차가 상점 옆에 있어요.|I have a card.=나에게 카드가 있어요.
+35|The cook has a book.=요리사에게 책이 있어요.|My foot is on the wood.=내 발이 나무 조각 위에 있어요.|The food is hot.=음식이 뜨거워요.
+36|Yes, I do.=네, 그래요.|I have a teddy bear.=나에게 곰 인형이 있어요.|Do you have a kite?=너에게 연이 있니?|I have a doll.=나에게 인형이 있어요.

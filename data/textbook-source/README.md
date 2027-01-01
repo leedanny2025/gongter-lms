@@ -15,7 +15,9 @@ GK005 재생성 파일은 객관식 8문항에서 두 오답 보기가 중복됩
 
 학생 화면에 열리는 교재는 **GK003 Vol.1~3**, GK004 Vol.1~3, GK005 Vol.1~3, GR101 Vol.1, GR103 Vol.1~3입니다. GK003 Vol.2~3(TIME 13~36)은 별도로 확보한 `GK003 Unit·Time별 학습 정리`의 단원·쪽수·어휘·문장·문법을 근거로 새로 작성했습니다. 말하기 장면과 일부 영어 지문은 교재의 표현과 줄거리를 토대로 만든 복습용 문장입니다. 새 문항은 `src/lib/practice-bridge/gk003-volumes.ts`에서 유지합니다.
 
-첨부된 `공터_미등록교재_TIME별_단어_문장_핵심문법.xlsx`의 ‘교재 텍스트 추출’, ‘기존 정리본’, ‘본문 대조’ 자료에서 추가 퀴즈를 만들었습니다. `python3 scripts/import-textbook-study.py /path/to/workbook.xlsx`로 문법 과정의 입력 자료를 갱신합니다. GR101 TIME 13·25와 GR102 TIME 01은 대조된 내용을 근거로 새 복습 지문과 연습문제를 만들었습니다. 기존 GR104 Vol.1 TIME 01~04는 유지합니다.
+첨부된 `공터_미등록교재_TIME별_단어_문장_핵심문법.xlsx`의 ‘교재 텍스트 추출’, ‘기존 정리본’, ‘본문 대조’ 자료에서 추가 퀴즈를 만들었습니다. 지금은 원본 PDF와 대조한 `공터_41권_원본대조_수정본_CSV`(2027-01-01)를 사용하며, `python3 scripts/import-textbook-study.py /path/to/folder`로 문법 과정의 입력 자료를 갱신합니다. `학습사용판정`이 보류·확인 필요인 행은 퀴즈에 넣지 않습니다. GR101 TIME 13·25와 GR102 TIME 01은 대조된 내용을 근거로 새 복습 지문과 연습문제를 만들었습니다. 기존 GR104 Vol.1 TIME 01~04는 유지합니다.
+
+`공터_54권_단계별_원본대조_수정본`(PK·GK·GR·Basic·Intermediate 엑셀 5개)에서는 `python3 scripts/add-textbook-lessons.py /path/to/folder`로 기존 퀴즈가 없던 369개 TIME을 추가합니다(`src/lib/practice-bridge/workbook/more-lessons.json`). 검토 상태가 보류·재확인인 행은 쓰지 않고, 대조된 단어나 문장이 하나도 없는 TIME은 열지 않습니다. 엑셀에 비어 있는 뜻·해석과 모자란 복습 문장은 교재 원문이 아니라 새로 쓴 것으로, `study-cues-*.txt`에 모아 두었습니다. 고칠 때는 이 파일을 고치고 스크립트를 다시 실행합니다. GR102·GR104의 모자란 문장은 같은 지문을 다루는 Intermediate 2·4의 같은 TIME에서 가져옵니다.
 
 OCR 후보, 목차만 있는 TIME, 정답을 뒷받침하는 어휘·문장 자료가 부족한 TIME은 퀴즈 등록에서 제외했습니다.
 

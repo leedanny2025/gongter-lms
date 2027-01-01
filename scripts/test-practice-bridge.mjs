@@ -94,12 +94,15 @@ assert.ok(coverage.GR102.includes(1));
 assert.ok(buildTextbookLesson('BASIC1', 1).questions.length === 25);
 assert.deepEqual(coverage.GK003, Array.from({ length: 36 }, (_, index) => index + 1));
 assert.equal(buildTextbookLesson('GK003', 37), null);
-assert.deepEqual(coverage.GR104, [1, 2, 3, 4]);
-assert.equal(buildTextbookLesson('GR104', 5), null);
+assert.deepEqual(Object.fromEntries(Object.entries(coverage).map(([course, times]) => [course, times.length])), {
+  PK001: 30, PK002: 34, GK001: 32, GK002: 36, GK003: 36, GK004: 36, GK005: 36, GR101: 22, GR102: 30, GR103: 36, GR104: 35,
+  BASIC1: 36, BASIC2: 36, BASIC3: 36, INTERMEDIATE1: 36, INTERMEDIATE2: 36, INTERMEDIATE3: 36, INTERMEDIATE4: 36 });
+// Nothing in these TIMEs could be checked against the textbook, so they stay closed.
+for (const [course, time] of [['PK001', 5], ['GK001', 2], ['GR101', 14], ['GR104', 8]]) assert.equal(buildTextbookLesson(course, time), null);
 const gr104Source = load('src/lib/practice-bridge/gr104-vol1.ts').gr104Vol1Questions();
 assert.equal(gr104Source.length, 60);
 assert.equal(new Set(gr104Source.map(q => q.id)).size, 60);
-for (const time of coverage.GR104) {
+for (const time of [1, 2, 3, 4]) {
   const source = gr104Source.filter(q => q.textbookTime === time);
   assert.deepEqual(Object.fromEntries(['단어', '문장', '독해', '활용영작'].map(kind => [kind, source.filter(q => q.kind === kind).length])),
     { '단어': 5, '문장': 4, '독해': 4, '활용영작': 2 });

@@ -1,18 +1,20 @@
-"""Extract small, traceable quiz inputs from the supplied study workbook.
+"""Extract small, traceable quiz inputs from the corrected textbook tables.
 
-Run: python3 scripts/import-textbook-study.py /path/to/workbook.xlsx
-The workbook itself is not copied into the repository.
+Run: python3 scripts/import-textbook-study.py /path/to/folder
+The folder holds 수정본_단어.csv, 수정본_문장.csv and 수정본_핵심 문법.csv.
+The tables themselves are not copied into the repository.
 """
+import csv
 import json
 import re
 import sys
 from collections import defaultdict
 from pathlib import Path
 
-from openpyxl import load_workbook
-
 DEST = Path(__file__).resolve().parents[1] / "src/lib/practice-bridge/workbook"
 GOOD = {"교재 텍스트 추출", "기존 정리본", "본문 대조"}
+# Every other verdict means the row is on hold and must stay out of quizzes.
+CHECKED = "원문 대조됨·TIME/뜻/용도 검토"
 BOOKS = [*(f"Basic {n}" for n in range(1, 4)), *(f"Intermediate {n}" for n in range(1, 5))]
 # Brief Korean cues and word glosses reviewed against the matching workbook rows.
 REVIEWED = {
@@ -51,14 +53,17 @@ def clean(value):
 
 
 def main():
-    workbook = load_workbook(sys.argv[1], read_only=True, data_only=True)
+    folder = Path(sys.argv[1])
     lessons = defaultdict(lambda: [[], [], []])
     for lane, name in enumerate(("단어", "문장", "핵심 문법")):
-        for row in workbook[name].values:
-            if len(row) < 11 or row[10] not in GOOD:
+        with open(folder / f"수정본_{name}.csv", encoding="utf-8-sig", newline="") as table:
+            rows = list(csv.DictReader(table))
+        for row in rows:
+            if row["기존상태"] not in GOOD or row["학습사용판정"] != CHECKED:
                 continue
-            _, _, book, part, raw_time, kind, value, translation, filename, page, _ = row[:11]
-            time_match = re.fullmatch(r"TIME (\d{2})", str(raw_time))
+            book, part, kind, value, page = (row[key] for key in ("교재", "권파트", "구분", "원본항목", "쪽"))
+            translation = row["뜻해석설명"]
+            time_match = re.fullmatch(r"TIME (\d{2})", row["교재TIME"])
             if book not in BOOKS or not time_match or not value:
                 continue
             time = int(time_match[1])

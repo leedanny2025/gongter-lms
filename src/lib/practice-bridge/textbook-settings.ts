@@ -1,7 +1,7 @@
 export type TextbookDifficulty = 'easy' | 'standard' | 'challenge';
 export const DEFAULT_TEXTBOOK_DIFFICULTIES: TextbookDifficulty[] = ['easy', 'standard', 'standard', 'easy', 'standard', 'challenge'];
 
-const textbookCourseId = /^(?:GK\d{3}|GR\d{3}|BASIC[1-3]|INTERMEDIATE[1-4])$/;
+const textbookCourseId = /^(?:PK\d{3}|GK\d{3}|GR\d{3}|BASIC[1-3]|INTERMEDIATE[1-4])$/;
 const FB_URL = 'https://gongteo--lms-default-rtdb.firebaseio.com';
 
 export function validTextbookDifficulties(value: unknown): value is TextbookDifficulty[] {
