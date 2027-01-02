@@ -169,7 +169,9 @@ def main():
             written += sum(row[0].casefold() not in own_lines for row in sentences)
             topic = topic_of(topics.get((course.replace("PK", "GK"), time)) or topics.get((course, time), ""))
             lessons[time] = [study[:8], sentences, [[topic, "", ""]] if 1 < len(topic) <= 54 else []]
-        result[course.upper().replace(" ", "")] = lessons
+        # GK001, GK002 and the GR books now come from import-glossary-lessons.py; here they only support the others.
+        if not course.startswith(("GK", "GR")):
+            result[course.upper().replace(" ", "")] = lessons
         print(course, len(lessons), "closed:", *(t for t in range(1, 37) if t not in lessons and t not in IN_BANK.get(course, ()) and (not course.startswith(("Basic", "Inter")) or (course, t) in cues)))
     print("sentences from the same TIME:", from_book, "others:", written)
     for course, items in unknown.items():

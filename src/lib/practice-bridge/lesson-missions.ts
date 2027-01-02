@@ -3,7 +3,7 @@ import type { QuizQuestion, QuizSkill } from './quiz';
 import { mix, sentenceWords, withPassage, formatSourcePrompt, feedback, type SourceQuestion } from './textbook-extra';
 import type { TextbookDifficulty } from './textbook-settings';
 
-export type Pair = { english: string; meaning: string; alternatives?: string[]; accepted?: string[] };
+export type Pair = { english: string; meaning: string; korean?: string; alternatives?: string[]; accepted?: string[] };
 
 function distinct(rows: Pair[]) {
   return rows.filter((row, index) => row.english && row.meaning &&
@@ -41,6 +41,12 @@ function structureFeedback(line: Pair) {
   return [words + ' → ' + line.meaning, cue].filter(Boolean).join('\n');
 }
 
+// "I am fine." is as right as "I'm fine."
+function fullForms(text: string) {
+  return text.replace(/\b([Cc])an't\b/g, '$1annot').replace(/n't\b/g, ' not').replace(/\b([Ll])et's\b/g, '$1et us').replace(/\bI'm\b/g, 'I am')
+    .replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/\b(it|he|she|that|what|where|who|how|there|here)'s\b/gi, '$1 is');
+}
+
 export function buildMissions(courseId: string, time: number, levels: TextbookDifficulty[], terms: Pair[], lines: Pair[], readings: SourceQuestion[]) {
   const gr = courseId.startsWith('GR');
   const seed = courseId + '-' + time + '-';
@@ -64,7 +70,7 @@ export function buildMissions(courseId: string, time: number, levels: TextbookDi
   }
 
   function wordFeedback(term: Pair) {
-    const gloss = '‘' + term.english + '’의 뜻은 ‘' + term.meaning + '’예요.';
+    const gloss = '‘' + term.english + '’의 뜻은 ‘' + (term.korean || term.meaning) + '’예요.';
     const extra = scene.extraWords.find(word => word.english === term.english);
     if (extra) return gloss + '\n' + extra.gap.replace('___', extra.english) + ' → ' + extra.translation;
     if (term.english === keyWord) return gloss + '\n' + scene.transfer[3];
@@ -83,7 +89,8 @@ export function buildMissions(courseId: string, time: number, levels: TextbookDi
   }
 
   const pairRows = distinct([...terms.slice(2), terms[0], sceneWord, terms[1]]).slice(0, levels[0] === 'easy' ? 2 : 3);
-  const labels = pairRows.map(row => gr ? row.meaning : row.english);
+  // Long definitions push the cards off a phone screen, so those show the Korean meaning.
+  const labels = pairRows.map(row => !gr ? row.english : row.korean && row.meaning.length > 45 ? row.korean : row.meaning);
   const answers = pairRows.map(row => gr ? row.english : row.meaning);
   const match: QuizQuestion = { id: seed + 'pairs', type: 'match', skill: 'vocabulary', prompt: gr ? 'Match each word to its meaning.' : '단어와 뜻을 연결해요.',
     matchLabels: labels, answer: answers, options: mix(answers, seed + 'pairs'), explanation: pairRows.map(wordFeedback).join('\n') };
@@ -157,7 +164,7 @@ export function buildMissions(courseId: string, time: number, levels: TextbookDi
     const id = seed + 'build-' + index;
     if (index === 3 && levels[4] === 'challenge') {
       return { id, type: 'write', answerMode: 'sentence', skill: 'structure', prompt: '배운 표현으로 한 문장을 써요.\n' + line.meaning,
-        options: [], answer: [line.english], acceptedAnswers: [...(line.accepted || []), line.english.replace(/\b(I am|[Yy]ou are|[Ww]e are|[Tt]hey are|[Hh]e is|[Ss]he is|[Ii]t is|[Ww]ho is|[Ww]hat is|[Hh]ow is)\b/g, value => value.replace(' am', "'m").replace(' are', "'re").replace(' is', "'s"))], explanation: structureFeedback(line) };
+        options: [], answer: [line.english], acceptedAnswers: [...(line.accepted || []), line.english.replace(/\b(I am|[Yy]ou are|[Ww]e are|[Tt]hey are|[Hh]e is|[Ss]he is|[Ii]t is|[Ww]ho is|[Ww]hat is|[Hh]ow is)\b/g, value => value.replace(' am', "'m").replace(' are', "'re").replace(' is', "'s")), fullForms(line.english)], explanation: structureFeedback(line) };
     }
     const cards = sentenceWords(line.english);
     const answer = levels[4] === 'easy' && cards.length >= 5

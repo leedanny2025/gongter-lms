@@ -95,10 +95,18 @@ assert.ok(buildTextbookLesson('BASIC1', 1).questions.length === 25);
 assert.deepEqual(coverage.GK003, Array.from({ length: 36 }, (_, index) => index + 1));
 assert.equal(buildTextbookLesson('GK003', 37), null);
 assert.deepEqual(Object.fromEntries(Object.entries(coverage).map(([course, times]) => [course, times.length])), {
-  PK001: 30, PK002: 34, GK001: 32, GK002: 36, GK003: 36, GK004: 36, GK005: 36, GR101: 22, GR102: 30, GR103: 36, GR104: 35,
+  PK001: 30, PK002: 34, GK001: 36, GK002: 36, GK003: 36, GK004: 36, GK005: 36, GR101: 36, GR102: 36, GR103: 36, GR104: 36,
   BASIC1: 36, BASIC2: 36, BASIC3: 36, INTERMEDIATE1: 36, INTERMEDIATE2: 36, INTERMEDIATE3: 36, INTERMEDIATE4: 36 });
 // Nothing in these TIMEs could be checked against the textbook, so they stay closed.
-for (const [course, time] of [['PK001', 5], ['GK001', 2], ['GR101', 14], ['GR104', 8]]) assert.equal(buildTextbookLesson(course, time), null);
+for (const [course, time] of [['PK001', 5], ['PK002', 3]]) assert.equal(buildTextbookLesson(course, time), null);
+// GK001-GR104 ask the words and sentences of the glossary workbook.
+const glossary = load('src/lib/practice-bridge/workbook/glossary-lessons.json');
+assert.equal(Object.keys(glossary).length, 9);
+for (const [course, lessons] of Object.entries(glossary)) for (const [time, [words, lines]] of Object.entries(lessons)) {
+  const asked = buildTextbookLesson(course, Number(time)).questions;
+  assert.equal(asked[0].answer[0], course.startsWith('GR') ? words[0][0] : words[0][1], course + ' ' + time);
+  assert.equal(asked.find(question => question.id.endsWith('interpret-0')).answer[0], lines[0][1], course + ' ' + time);
+}
 const gr104Source = load('src/lib/practice-bridge/gr104-vol1.ts').gr104Vol1Questions();
 assert.equal(gr104Source.length, 60);
 assert.equal(new Set(gr104Source.map(q => q.id)).size, 60);
@@ -119,6 +127,7 @@ for (const [course, times] of Object.entries(coverage)) {
       assert.equal(qs.length, 25, context);
       assert.equal(new Set(qs.map(q => q.id)).size, 25, context);
       assert.equal(qs[1].type, 'match');
+      assert.equal(new Set(qs[1].matchLabels).size, qs[1].matchLabels.length, context);
       assert.ok(qs.slice(0, 14).every(q => q.skill === 'vocabulary'));
       assert.ok(qs.slice(6, 11).every(q => q.prompt.includes('_____')));
       assert.ok(qs.slice(11, 13).every(q => q.prompt.includes('\n\n')));
