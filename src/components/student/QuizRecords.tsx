@@ -2,7 +2,7 @@
 
 import { useStore } from '@/lib/store';
 import type { TestRecord } from '@/lib/types';
-import { textbookLessonOf } from '@/lib/practice-bridge/game-progress';
+import { repeatCount, textbookLessonOf } from '@/lib/practice-bridge/game-progress';
 import { levelOf, starSummary } from '@/lib/practice-bridge/stars';
 
 function Review({ record }: { record: TestRecord }) {
@@ -14,11 +14,12 @@ function Review({ record }: { record: TestRecord }) {
   </details>;
 }
 
-function replayUrl(record: TestRecord, practiceOnly: boolean) {
-  const lesson = textbookLessonOf(record.subject);
+function replayUrl(record: TestRecord, practiceOnly: boolean, records: TestRecord[]) {
+  const repeated = record.subject.match(/^(.+) 교재 TIME (\d{2}) 반복 연습 퀴즈$/);
+  const lesson = repeated ? { courseName: repeated[1], time: Number(repeated[2]) } : textbookLessonOf(record.subject);
   if (!lesson) return null;
   const courseId = lesson.courseName.replace(' ', '').toUpperCase();
-  return `/student/${record.studentId}/practice/textbook/start?courseId=${encodeURIComponent(courseId)}&time=${lesson.time}&level=${levelOf(record).id}${practiceOnly ? '&mode=practice' : ''}`;
+  return `/student/${record.studentId}/practice/textbook/start?courseId=${encodeURIComponent(courseId)}&time=${lesson.time}&${repeated ? `repeat=${repeatCount(records, record.studentId, lesson.courseName, lesson.time)}` : `level=${levelOf(record).id}`}${practiceOnly ? '&mode=practice' : ''}`;
 }
 
 /** Finished quizzes, newest first. The practice version keeps its own list. */
@@ -32,7 +33,7 @@ export default function QuizRecords({ studentId, practiceOnly = false }: { stude
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}><div><strong style={{ color: '#1e293b' }}>{record.subject}</strong><div style={{ color: '#64748b', fontSize: 12, marginTop: 5 }}>{record.date} · {record.quizCorrectCount ?? '—'}/{record.quizReview?.length ?? 15} 정답</div><div style={{ color: '#a56a00', fontSize: 13, fontWeight: 800, marginTop: 5 }}>{starSummary(record)}</div></div><strong style={{ color: '#4f46e5', fontSize: 22, whiteSpace: 'nowrap' }}>{record.score}점</strong></div>
       <Review record={record} />
       {/* The start route creates a lesson, so it must not be prefetched by next/link. */}
-      {replayUrl(record, practiceOnly) && <a href={replayUrl(record, practiceOnly)!} style={{ display: 'inline-block', marginTop: 12, padding: '10px 16px', borderRadius: 12, border: '2px solid #58cc02', color: '#2f6d02', fontSize: 14, fontWeight: 800, textDecoration: 'none' }}>다시 하기</a>}
+      {replayUrl(record, practiceOnly, state.testRecords) && <a href={replayUrl(record, practiceOnly, state.testRecords)!} style={{ display: 'inline-block', marginTop: 12, padding: '10px 16px', borderRadius: 12, border: '2px solid #58cc02', color: '#2f6d02', fontSize: 14, fontWeight: 800, textDecoration: 'none' }}>다시 하기</a>}
     </article>)}
   </section>;
 }

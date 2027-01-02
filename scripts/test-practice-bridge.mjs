@@ -96,12 +96,13 @@ assert.deepEqual(coverage.GK003, Array.from({ length: 36 }, (_, index) => index 
 assert.equal(buildTextbookLesson('GK003', 37), null);
 assert.deepEqual(Object.fromEntries(Object.entries(coverage).map(([course, times]) => [course, times.length])), {
   PK001: 30, PK002: 34, GK001: 36, GK002: 36, GK003: 36, GK004: 36, GK005: 36, GR101: 36, GR102: 36, GR103: 36, GR104: 36,
-  BASIC1: 36, BASIC2: 36, BASIC3: 36, INTERMEDIATE1: 36, INTERMEDIATE2: 36, INTERMEDIATE3: 36, INTERMEDIATE4: 36 });
+  BASIC1: 36, BASIC2: 36, BASIC3: 36, INTERMEDIATE1: 36, INTERMEDIATE2: 36, INTERMEDIATE3: 36, INTERMEDIATE4: 36,
+  ADVANCED1: 36, ADVANCED2: 36, ADVANCED3: 36, ADVANCED4: 36 });
 // Nothing in these TIMEs could be checked against the textbook, so they stay closed.
 for (const [course, time] of [['PK001', 5], ['PK002', 3]]) assert.equal(buildTextbookLesson(course, time), null);
-// GK001-GR104 ask the words and sentences of the glossary workbook.
+// These courses ask the words and sentences of the glossary workbooks.
 const glossary = load('src/lib/practice-bridge/workbook/glossary-lessons.json');
-assert.equal(Object.keys(glossary).length, 9);
+assert.equal(Object.keys(glossary).length, 20);
 for (const [course, lessons] of Object.entries(glossary)) for (const [time, [words, lines]] of Object.entries(lessons)) {
   const asked = buildTextbookLesson(course, Number(time)).questions;
   assert.equal(asked[0].answer[0], course.startsWith('GR') ? words[0][0] : words[0][1], course + ' ' + time);
@@ -154,6 +155,36 @@ for (const [course, times] of Object.entries(coverage)) {
       assert.equal(result.score, 100, context);
     }
   }
+}
+// Repeat practice: every set uses only the books' own words and sentences, each asked more than once.
+const { buildRepeatLesson, repeatRounds } = load('src/lib/practice-bridge/repeat-lesson.ts');
+const { repeatPartner, repeatQuestionCount } = load('src/lib/practice-bridge/repeat-courses.ts');
+assert.equal(repeatPartner('BASIC1'), 'GK003');
+assert.equal(repeatPartner('GK003'), 'BASIC1');
+assert.equal(repeatPartner('ADVANCED1'), undefined);
+let repeatSets = 0;
+for (const [course, times] of Object.entries(coverage)) for (const time of times) {
+  const rounds = repeatRounds(course, time);
+  assert.ok(rounds >= 2, course + ' ' + time);
+  const firstWords = new Set();
+  for (let round = 0; round < rounds; round++, repeatSets++) {
+    const set = buildRepeatLesson(course, time, round);
+    const context = `${course} TIME ${time} set ${round}`;
+    assert.equal(set.questions.length, repeatQuestionCount, context);
+    assert.equal(new Set(set.questions.map(q => q.id)).size, repeatQuestionCount, context);
+    for (const q of set.questions) {
+      assert.ok(q.prompt && q.explanation && q.answer.every(Boolean), context);
+      assert.equal(new Set(q.options).size, q.options.length, context);
+      if (q.type === 'vocabulary') assert.ok(q.options.length === 3 && q.options.includes(q.answer[0]), context + q.prompt);
+      if (q.id.includes('-fill-')) assert.ok(q.prompt.includes('_____'), context + q.prompt);
+      if (q.type === 'match') assert.equal(new Set(q.matchLabels).size, 3, context);
+    }
+    firstWords.add(set.questions[0].prompt);
+    const answers = set.questions.map(q => ({ questionId: q.id, selected: [...q.answer] }));
+    assert.equal(gradePracticeSubmission({ ...submission, contentVersion: set.version, difficulties: set.stageDifficulties, answers }, now, set).score, 100, context);
+  }
+  assert.ok(firstWords.size >= 2, course + ' ' + time + ' moves on to other words');
+  assert.equal(buildRepeatLesson(course, time, rounds).version, buildRepeatLesson(course, time, 0).version);
 }
 const challengeLesson = buildTextbookLesson('GK003', 1, ['challenge', 'easy', 'standard', 'easy', 'challenge', 'challenge']);
 const challengeAnswers = challengeLesson.questions.map(question => ({ questionId: question.id, selected: [...question.answer] }));
@@ -211,6 +242,14 @@ const played4 = [
   const later = game.practiceProgress(days, 's1', '2026-12-20');
   assert.deepEqual([later.stars, later.bonusCount, later.streak], [36, 2, 0]);
 }
+{
+  const again = played('2026-12-30', game.repeatSubject('GK003', 1), 100, 22);
+  const progress = game.practiceProgress([again], 's1', '2026-12-30');
+  assert.deepEqual([progress.stars, progress.best.size, progress.latest], [6, 0, null], 'repeat practice earns stars but passes no TIME');
+  assert.equal(game.repeatCount([again], 's1', 'GK003', 1), 1);
+  const set = buildRepeatLesson('GK003', 1, 0);
+  assert.equal(`${set.course_id} ${set.lesson_id} 연습 퀴즈`, game.repeatSubject('GK003', 1));
+}
 const beforePractice = game.practiceProgress(played4, 's1', '2026-12-30');
 assert.equal(beforePractice.streak, 2, 'yesterday keeps the streak alive until today ends');
 assert.equal(beforePractice.stars, 12);
@@ -251,4 +290,5 @@ try {
 } finally { globalThis.fetch = bridgeFetch; }
 const lessonCount = Object.values(coverage).reduce((total, times) => total + times.length, 0);
 console.log('Coverage:', Object.fromEntries(Object.entries(coverage).map(([id, times]) => [id, times.length])));
+console.log('Repeat practice sets:', repeatSets);
 console.log('PASS: signed launch, ' + lessonCount + ' textbook TIME lessons with 25 questions, skill coverage, card ordering and difficulty-aware grading');

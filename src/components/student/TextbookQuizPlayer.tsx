@@ -306,9 +306,9 @@ export default function TextbookQuizPlayer({ studentId, ticket, level: levelId, 
   if (!lesson || !question) return null;
 
   const isGR = lesson.course_id.startsWith('GR');
-  const isGrammar = /^(Basic|Intermediate) /.test(lesson.course_id);
-  const stageNames = lesson.stageSizes ? textbookStages.map(stage => stage.name) : isGrammar ? ['단어 짝 찾기', '문장 만들기', '표현 복습', '영어로 쓰기'] : isGR ? ['영어로 뜻 찾기', '이야기 속 문장', '사건의 단서 찾기', '내가 쓰는 한 문장']
-    : ['단어 짝 찾기', '문장 만들기', '문장과 이야기', '영어 한 문장 쓰기'];
+  const isGrammar = /^(Basic|Intermediate|Advanced) /.test(lesson.course_id);
+  const stageNames = lesson.stageNames ?? (lesson.stageSizes ? textbookStages.map(stage => stage.name) : isGrammar ? ['단어 짝 찾기', '문장 만들기', '표현 복습', '영어로 쓰기'] : isGR ? ['영어로 뜻 찾기', '이야기 속 문장', '사건의 단서 찾기', '내가 쓰는 한 문장']
+    : ['단어 짝 찾기', '문장 만들기', '문장과 이야기', '영어 한 문장 쓰기']);
   const level = levelOf({ quizLevel: levelId });
   const skillSummary = result?.review.reduce((summary, item) => {
     if (item.skill) {
@@ -341,7 +341,7 @@ export default function TextbookQuizPlayer({ studentId, ticket, level: levelId, 
         <h1>{stageNames[stageIndex] || '마지막 도전'}</h1>
         <p>{lesson.stageSizes?.[stageIndex] ?? 5}문제 · {level.icon} {level.name}</p>
         {stageIndex === 0 && <p><b>{PASS_SCORE}점부터 통과 · 별 최대 {3 * level.times}개</b></p>}
-        <p className={styles.note}>{lesson.course_id} · {lesson.lesson_id}{isGrammar && stageIndex === 0 && <><br />{lesson.content_notice}</>}</p>
+        <p className={styles.note}>{lesson.course_id} · {lesson.lesson_id}{(isGrammar || lesson.stageNames) && stageIndex === 0 && <><br />{lesson.content_notice}</>}</p>
         {practiceOnly && stageIndex === 0 && <p className={styles.note}>연습 버전이에요. 결과는 연습 기록에 남아요.</p>}
       </section>
       <footer className={styles.footer}><button className={styles.mainButton} onClick={startStage}>{stageIndex ? '계속하기' : '시작하기'}</button></footer>
