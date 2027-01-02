@@ -27,13 +27,20 @@ function load(file) {
 }
 
 const { buildTextbookLesson, textbookQuizCoverage } = load('src/lib/practice-bridge/textbook.ts');
+const { buildRepeatLesson, repeatRounds } = load('src/lib/practice-bridge/repeat-lesson.ts');
 const { answerToRead, audioFile, isEnglish } = load('src/components/student/practice-audio.ts');
 
 // The same texts TextbookQuizPlayer.tsx passes to speakEnglish.
 const phrases = new Set(["Let's go!"]);
 const levels = [undefined, 'easy', 'standard', 'challenge'].map(level => level && Array(6).fill(level));
-for (const [courseId, times] of Object.entries(textbookQuizCoverage())) for (const time of times) for (const level of levels)
-  for (const question of buildTextbookLesson(courseId, time, level).questions) {
+function* lessons() {
+  for (const [courseId, times] of Object.entries(textbookQuizCoverage())) for (const time of times) {
+    for (const level of levels) yield buildTextbookLesson(courseId, time, level);
+    for (let round = 0; round < repeatRounds(courseId, time); round++) yield buildRepeatLesson(courseId, time, round);
+  }
+}
+for (const lesson of lessons())
+  for (const question of lesson.questions) {
     const parts = question.prompt.split('\n\n');
     const [instruction, ...cueLines] = (parts.length >= 3 ? parts.at(-1) : question.prompt).split('\n');
     const texts = [cueLines.length ? cueLines.find(isEnglish) : instruction, ...question.options, ...(question.matchLabels || []),
@@ -62,9 +69,16 @@ const { env } = tool('@huggingface/transformers');
 env.cacheDir = path.resolve(toolDir, 'models');
 const voice = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'fp32', device: 'cpu' });
 fs.mkdirSync('public/practice-audio', { recursive: true });
+// Word cards such as "Hot," "hot" and "hot." sound the same, so one recording serves all of them.
+const sound = text => text.split(' ').length > 2 || /[?!]/.test(text) ? text
+  : text.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9)]+$/g, '').replace(/^[A-Z][a-z]/, start => start.toLowerCase());
+const recorded = new Map([...files].filter(([file]) => fs.existsSync(file)).map(([file, text]) => [sound(text), file]));
+const groups = new Map();
+for (const [file, text] of missing) groups.set(sound(text), [...(groups.get(sound(text)) || []), file]);
 const silence = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05';
 let done = 0;
-for (const [file, text] of missing.filter((_, i) => i % shards === shard)) {
+for (const [text, [file, ...same]] of [...groups].filter((_, i) => i % shards === shard)) {
+  if (recorded.has(text)) { for (const copy of [file, ...same]) fs.copyFileSync(recorded.get(text), copy); continue; }
   // "crayon(s)" is read as "crayon", and a sentence ending makes a lone word sound finished.
   const line = text.replace(/\(s\)/g, '');
   // The voice rushes through sentences, so those are slowed down for young learners.
@@ -76,6 +90,7 @@ for (const [file, text] of missing.filter((_, i) => i % shards === shard)) {
   // ffmpeg very occasionally hangs on its input; a second run gets through.
   try { convert(); } catch { convert(); }
   fs.renameSync(`${file}.part`, file);
+  for (const copy of same) fs.copyFileSync(file, copy);
   if (++done % 100 === 0) console.log(done);
 }
 console.log('recorded', done);

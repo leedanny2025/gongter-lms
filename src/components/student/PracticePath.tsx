@@ -4,9 +4,10 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import { Check, Flame, Play, Star, Trophy } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { koreanDateStr } from '@/lib/utils';
-import { lessonKey, practiceProgress } from '@/lib/practice-bridge/game-progress';
+import { lessonKey, practiceProgress, repeatCount } from '@/lib/practice-bridge/game-progress';
 import { quizLevels } from '@/lib/practice-bridge/stars';
 import { textbookCourseName, textbookVolumeLabel } from '@/lib/practice-bridge/textbook-labels';
+import { repeatPartner, repeatQuestionCount } from '@/lib/practice-bridge/repeat-courses';
 import { textbookQuestionCount } from '@/lib/practice-bridge/textbook-stages';
 import { playEffect, SOUND_KEY } from './practice-audio';
 import PracticeMascot from './PracticeMascot';
@@ -17,6 +18,7 @@ type Coverage = Record<string, number[]>;
 const plannedVolumes: Record<string, number> = {
   PK001: 3, PK002: 3, GK001: 3, GK002: 3, GK003: 3, GR101: 3, GR102: 3, GR104: 3,
   BASIC1: 3, BASIC2: 3, BASIC3: 3, INTERMEDIATE1: 3, INTERMEDIATE2: 3, INTERMEDIATE3: 3, INTERMEDIATE4: 3,
+  ADVANCED1: 3, ADVANCED2: 3, ADVANCED3: 3, ADVANCED4: 3,
 };
 const zigzag = [0, 44, 66, 44, 0, -44, -66, -44];
 const volumeOf = (time: number) => Math.ceil(time / 12);
@@ -170,6 +172,18 @@ export default function PracticePath({ studentId, practiceOnly = false }: { stud
               <span>{level.icon} {level.name}</span>
               {starting === href ? <small role="status"><i className={styles.spinner} aria-hidden />준비 중…</small> : <small>{best?.grades[level.id] ? `통과! 별 ${best.grades[level.id]! * level.times}개` : `별 최대 ${3 * level.times}개`}</small>}</a>;
             })}
+            {(() => {
+              const count = repeatCount(state.testRecords, studentId, courseName, time);
+              const href = `/student/${studentId}/practice/textbook/start?courseId=${encodeURIComponent(courseId)}&time=${time}&repeat=${count}${practiceOnly ? '&mode=practice' : ''}`;
+              const partner = repeatPartner(courseId);
+              return <div className={styles.repeat}>
+                <p>{partner ? `비슷한 수준의 ${textbookCourseName(partner)}도 함께 나와요` : '이 교재의 단어와 문장만 여러 번 연습해요'}</p>
+                <a href={href} data-state={starting === href ? 'starting' : starting ? 'waiting' : undefined}
+                  aria-disabled={starting ? true : undefined} onClick={event => start(event, href)}>
+                  <span>🔁 반복 연습</span>
+                  {starting === href ? <small role="status"><i className={styles.spinner} aria-hidden />준비 중…</small> : <small>{count ? `${count}번 했어요` : `${repeatQuestionCount}문제`}</small>}</a>
+              </div>;
+            })()}
           </div>}
         </li>;
       })}

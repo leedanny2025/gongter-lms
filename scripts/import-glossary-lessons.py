@@ -1,8 +1,9 @@
-"""Build the GK001-GR104 practice lessons from the checked glossary workbook.
+"""Build the GK, GR and Grammar & Writing practice lessons from the two checked glossary workbooks.
 
-Run: python3 scripts/import-glossary-lessons.py /path/to/GK001-GR104_단어_문장_문법_정리.xlsx   (needs openpyxl)
-Only its '단어' and '문장' sheets are used. Their words, meanings, sentences and translations are kept as written.
-The workbook itself is not copied into the repository.
+Run: python3 scripts/import-glossary-lessons.py <GK001-GR104_단어_문장_문법_정리.xlsx> <Grammar_Writing_단어_문장_문법_정리.xlsx>
+(needs openpyxl)
+Only the '단어' and '문장' sheets are used. Their words, meanings, sentences and translations are kept as written.
+The workbooks themselves are not copied into the repository.
 """
 import json
 import re
@@ -17,7 +18,7 @@ DEST = ROOT / "src/lib/practice-bridge/workbook/glossary-lessons.json"
 DEFINITIONS = json.loads((ROOT / "data/textbook-source/gr-english-definitions.json").read_text(encoding="utf-8"))
 LEVELS = {"기본": 0, "심화": 1, "추가": 2, "보충": 3}
 # Korean spelling slips in the workbook.
-SPELLING = {"이글루에요": "이글루예요", "꼬리에요": "꼬리예요", "친구에요": "친구예요"}
+SPELLING = {"이글루에요": "이글루예요", "꼬리에요": "꼬리예요", "친구에요": "친구예요", "해 질 녁": "해 질 녘", "사 는 하등": "사는 하등"}
 
 
 def clean(value):
@@ -53,8 +54,9 @@ def unique(rows):
     return found
 
 
-def main():
-    book = openpyxl.load_workbook(sys.argv[1], read_only=True, data_only=True)
+def reading_lessons(path):
+    """GK001-GR104."""
+    book = openpyxl.load_workbook(path, read_only=True, data_only=True)
     words, lines, titles = defaultdict(list), defaultdict(list), {}
     skipped = []
     for row in table(book["단어"]):
@@ -99,12 +101,61 @@ def main():
                 review = [[part[column][i] for i in range(40) for part in unit if i < len(part[column])] for column in (0, 1)]
                 review[1].sort(key=lambda row: not orderable(row[0]))
                 lessons[time] = [unique(review[0][6:] + review[0][:6])[:12], unique(review[1])[:12], [["단원 복습", "", ""]]]
+    print("cut lines left out:", Counter(skipped))
+    return result
+
+
+def grammar_lessons(path):
+    """Basic 1-3, Intermediate 1-4 and Advanced 1-4."""
+    book = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    own, shared, lines, topics = defaultdict(list), defaultdict(list), defaultdict(lambda: defaultdict(list)), {}
+    _, *overview = (row for row in book["한눈에 보기"].values if any(row))
+    for course, _, label, topic, *_ in overview:
+        if topic and re.fullmatch(r"TIME \d+", str(label)):
+            topics[course, times_of(label)[0]] = clean(topic)
+    for row in table(book["단어"]):
+        times = times_of(row["TIME"])
+        # "visited (visit)" is asked as "visited".
+        word = re.sub(r"\s*\([^)]*\)", "", clean(row["단어"])).strip()
+        if "~" in word:
+            continue
+        for time in times:
+            (own if len(times) == 1 else shared)[row["교재"], time].append([word, clean(row["뜻"]), ""])
+    for row in table(book["문장"]):
+        text = clean(row["문장"])
+        key = row["교재"], times_of(row["TIME"])[0]
+        if row["주제"]:
+            topics.setdefault(key, clean(row["주제"]))
+        if re.search(r"""[.!?]["')]?$""", text) and len(text) <= 160 and "°" not in text:
+            lines[key][row["구분"]].append([text, clean(row["해석"]), ""])
+
+    result = defaultdict(dict)
+    for course in dict.fromkeys(course for course, _ in own):
+        for time in range(1, 37):
+            unit = [other for other in range((time - 1) // 4 * 4 + 1, (time - 1) // 4 * 4 + 5) if other != time]
+            # One line of each kind in turn, so statements, negatives and questions all come up.
+            kinds = [unique(rows) for rows in lines[course, time].values()]
+            sentences = [rows[i] for i in range(60) for rows in kinds if i < len(rows)]
+            if sum(orderable(row[0]) for row in sentences) < 6:
+                sentences += [row for other in unit for rows in lines[course, other].values() for row in rows]
+            sentences.sort(key=lambda row: not orderable(row[0]))
+            common = shared[course, time]
+            turn = (time - 1) % 4 * 4
+            study = own[course, time] + common[turn:] + common[:turn]
+            if len(study) < 8:
+                study += [rows[i] for i in range(20) for rows in (own[course, other] for other in unit) if i < len(rows)]
+            result[course.upper().replace(" ", "")][time] = [unique(study)[:20], unique(sentences)[:12],
+                                                             [[topics.get((course, time)) or "단원 복습", "", ""]]]
+    return result
+
+
+def main():
+    result = {**reading_lessons(sys.argv[1]), **grammar_lessons(sys.argv[2])}
     result = {course: {time: lessons[time] for time in sorted(lessons)} for course, lessons in result.items()}
     for course, lessons in result.items():
         print(course, len(lessons), "TIMEs, fewest words", min(len(row[0]) for row in lessons.values()),
               "sentences", min(len(row[1]) for row in lessons.values()),
               "orderable", min(sum(orderable(line[0]) for line in row[1]) for row in lessons.values()))
-    print("cut lines left out:", Counter(skipped))
     DEST.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 

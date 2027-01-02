@@ -41,6 +41,8 @@
 .card a:active, .card a[data-state='starting'] { transform: translateY(4px) scale(0.98); border-bottom-color: transparent; background: #ffe27a; color: #5c3b00; }
 .card a[data-state='starting'] small { display: flex; align-items: center; gap: 7px; font-size: 15px; color: #5c3b00; }
 .card a[data-state='waiting'] { opacity: 0.45; }
+.repeat { margin-top: 16px; padding-top: 12px; border-top: 2px solid #ffffff55; }
+.repeat p { margin: 0; line-height: 1.5; }
 .card a:focus-visible { outline: 4px solid #1cb0f6; outline-offset: 3px; }
 .spinner { width: 14px; height: 14px; border: 3px solid #5c3b0040; border-top-color: #5c3b00; border-radius: 50%; animation: spin 0.7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

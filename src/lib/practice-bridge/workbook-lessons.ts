@@ -19,7 +19,7 @@ const books: Record<string, Course> = {
 // scripts/add-textbook-lessons.py keeps only lessons with enough words and translated sentences.
 const more: Record<string, Course> = moreLessons;
 
-// scripts/import-glossary-lessons.py: GK001-GR104 from the teacher's word and sentence list, which comes first.
+// scripts/import-glossary-lessons.py: the teacher's word and sentence lists, which come first.
 const glossary: Record<string, Course> = glossaryLessons;
 
 export function workbookMaterial(courseId: string, time: number) {

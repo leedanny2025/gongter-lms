@@ -20,7 +20,7 @@ function chooseScene(terms: Pair[], lines: Pair[], seed: string) {
   return mix(scenes, seed).map(scene => ({ scene, rank: score(scene) })).sort((a, b) => b.rank - a.rank)[0].scene;
 }
 
-function structureFeedback(line: Pair) {
+export function structureFeedback(line: Pair) {
   const simple = line.english.match(/^(I|You|We|They|He|She|It) (am|are|is|was|were|have|has|like|likes|play|plays|need|needs|want|wants|see|sees|visit|visits|feel|feels|go|goes)\b/i);
   const words = line.english;
   const clause = simple ? '‘' + simple[1] + '’가 주어이고 그 뒤의 ‘' + simple[2] + '’가 동사예요.' : '';

@@ -12,6 +12,14 @@ export function textbookLessonOf(subject: string) {
   return match ? { courseName: match[1], time: Number(match[2]) } : null;
 }
 
+/** Repeat practice has its own subject, so it earns stars without marking the TIME as passed. */
+export const repeatSubject = (courseName: string, time: number) => `${courseName} 교재 TIME ${String(time).padStart(2, '0')} 반복 연습 퀴즈`;
+
+export function repeatCount(records: PracticeRecord[], studentId: string, courseName: string, time: number) {
+  const subject = repeatSubject(courseName, time);
+  return records.filter(record => record.studentId === studentId && record.kind === 'quiz-practice' && record.subject === subject).length;
+}
+
 /** Most stars earned in one game, and the best grade (1 to 3) on each level passed. */
 export type LessonBest = { stars: number; grades: Partial<Record<QuizLevel, number>> };
 
