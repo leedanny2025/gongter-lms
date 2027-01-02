@@ -19,6 +19,8 @@ GK005 재생성 파일은 객관식 8문항에서 두 오답 보기가 중복됩
 
 `공터_54권_단계별_원본대조_수정본`(PK·GK·GR·Basic·Intermediate 엑셀 5개)에서는 `python3 scripts/add-textbook-lessons.py /path/to/folder`로 기존 퀴즈가 없던 369개 TIME을 추가합니다(`src/lib/practice-bridge/workbook/more-lessons.json`). 검토 상태가 보류·재확인인 행은 쓰지 않고, 대조된 단어나 문장이 하나도 없는 TIME은 열지 않습니다. 엑셀에 비어 있는 뜻·해석과 모자란 복습 문장은 교재 원문이 아니라 새로 쓴 것으로, `study-cues-*.txt`에 모아 두었습니다. 고칠 때는 이 파일을 고치고 스크립트를 다시 실행합니다. GR102·GR104의 모자란 문장은 같은 지문을 다루는 Intermediate 2·4의 같은 TIME에서 가져옵니다.
 
+GK001~GK005와 GR101~GR104의 단어·뜻·문장·해석은 `GK001-GR104_단어_문장_문법_정리.xlsx`(2027-01-02)를 그대로 따릅니다. `python3 scripts/import-glossary-lessons.py /path/to/file.xlsx`로 `src/lib/practice-bridge/workbook/glossary-lessons.json`을 다시 만들며, 이 자료가 위의 다른 자료보다 우선합니다. 여러 TIME이 한 면을 함께 쓰면 단어와 문장을 나누어 먼저 냅니다. 단어 목록이 없는 GR의 단원 마지막 TIME(4, 8, 12…)은 같은 단원의 앞 세 TIME을 복습합니다. 문법 시트는 쓰지 않습니다.
+
 OCR 후보, 목차만 있는 TIME, 정답을 뒷받침하는 어휘·문장 자료가 부족한 TIME은 퀴즈 등록에서 제외했습니다.
 
 학생에게 교재 TIME마다 **20문항**을 제공합니다. 기존 과정은 문제은행 15문항과 복습 5문항을 사용하고, Basic·Intermediate는 검수 가능한 어휘와 문장 자료에서 20문항을 만듭니다. GK005에서 이야기 지문이 없는 TIME은 이야기 내용을 임의로 만들지 않고 문장 구조·활용 문제로 구성합니다. 관리자 화면에서 과정별 네 단계(각 5문항)의 난이도를 저장할 수 있으며, 다음 퀴즈 시작부터 적용됩니다. 교재 퀴즈는 LMS 안에서 열립니다.

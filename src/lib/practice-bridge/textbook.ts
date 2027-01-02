@@ -26,8 +26,7 @@ export function textbookQuizCoverage() {
     const [courseId, time] = key.split(':');
     (coverage[courseId] ||= []).push(Number(time));
   }
-  for (const times of Object.values(coverage)) times.sort((a, b) => a - b);
-  return coverage;
+  return Object.fromEntries(Object.entries(coverage).map(([course, times]) => [course, [...new Set(times)].sort((a, b) => a - b)]));
 }
 
 export function buildTextbookLesson(courseId: string, textbookTime: number,
@@ -37,7 +36,7 @@ export function buildTextbookLesson(courseId: string, textbookTime: number,
   const workbook = workbookCoverage[courseId]?.includes(textbookTime) ? workbookMaterial(courseId, textbookTime) : undefined;
   if (!workbook && source.length !== 15) return null;
   const gr = courseId.startsWith('GR');
-  const terms: Pair[] = workbook ? workbook[0].map(([english, meaning]) => ({ english, meaning }))
+  const terms: Pair[] = workbook ? workbook[0].map(([english, meaning, , korean]) => ({ english, meaning, korean }))
     : source.flatMap(row => {
       if (!row.prompt.startsWith(gr ? '🧩' : '🌱')) return [];
       const quoted = row.prompt.match(/["“](.+?)["”]|['‘](.+)['’]/);

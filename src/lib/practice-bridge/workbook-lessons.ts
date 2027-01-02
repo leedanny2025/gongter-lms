@@ -7,6 +7,7 @@ import intermediate2 from './workbook/intermediate2.json';
 import intermediate3 from './workbook/intermediate3.json';
 import intermediate4 from './workbook/intermediate4.json';
 import moreLessons from './workbook/more-lessons.json';
+import glossaryLessons from './workbook/glossary-lessons.json';
 
 type Course = Record<string, string[][][]>;
 const books: Record<string, Course> = {
@@ -18,7 +19,11 @@ const books: Record<string, Course> = {
 // scripts/add-textbook-lessons.py keeps only lessons with enough words and translated sentences.
 const more: Record<string, Course> = moreLessons;
 
+// scripts/import-glossary-lessons.py: GK001-GR104 from the teacher's word and sentence list, which comes first.
+const glossary: Record<string, Course> = glossaryLessons;
+
 export function workbookMaterial(courseId: string, time: number) {
+  if (glossary[courseId]?.[time]) return glossary[courseId][time];
   const lesson = books[courseId]?.[time];
   return lesson && ready(lesson) ? lesson : more[courseId]?.[time];
 }
@@ -39,9 +44,9 @@ function ready([words, lines]: string[][][]) {
 }
 
 export function workbookTimes(): Record<string, number[]> {
-  const courses = [...new Set([...Object.keys(books), ...Object.keys(more)])];
+  const courses = [...new Set([...Object.keys(books), ...Object.keys(more), ...Object.keys(glossary)])];
   return Object.fromEntries(courses.map(course => {
-    const times = new Set([...Object.keys(books[course] || {}), ...Object.keys(more[course] || {})].map(Number));
+    const times = new Set([...Object.keys(books[course] || {}), ...Object.keys(more[course] || {}), ...Object.keys(glossary[course] || {})].map(Number));
     return [course, [...times].filter(time => workbookMaterial(course, time))];
   }));
 }
